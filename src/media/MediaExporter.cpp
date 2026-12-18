@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -160,7 +161,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
 {
     ExportResult res;
     if (options.inputPath.isEmpty()) {
-        res.error = QStringLiteral("Input file path is empty.");
+        res.error = QCoreApplication::translate("Obscam", "Input file path is empty.");
         return res;
     }
 
@@ -214,13 +215,13 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     const QByteArray inUtf8 = options.inputPath.toUtf8();
     int err = avformat_open_input(&inFmt, inUtf8.constData(), nullptr, nullptr);
     if (err < 0) {
-        res.error = QStringLiteral("Unable to open input file (%1).").arg(avErrStr(err));
+        res.error = QCoreApplication::translate("Obscam", "Unable to open input file (%1).").arg(avErrStr(err));
         cleanup(false);
         return res;
     }
     err = avformat_find_stream_info(inFmt, nullptr);
     if (err < 0) {
-        res.error = QStringLiteral("Unable to read stream metadata (%1).").arg(avErrStr(err));
+        res.error = QCoreApplication::translate("Obscam", "Unable to read stream metadata (%1).").arg(avErrStr(err));
         cleanup(false);
         return res;
     }
@@ -242,7 +243,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         inVideoIdx = -1;
     }
     if (inVideoIdx < 0 && inAudioIdx < 0) {
-        res.error = QStringLiteral("The input file contains no exportable video or audio streams.");
+        res.error = QCoreApplication::translate("Obscam", "The input file contains no exportable video or audio streams.");
         cleanup(false);
         return res;
     }
@@ -267,7 +268,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     }
     const double spanSec = endSec - startSec;
     if (spanSec < 0.02) {
-        res.error = QStringLiteral("Selected trim range is too short to export.");
+        res.error = QCoreApplication::translate("Obscam", "Selected trim range is too short to export.");
         cleanup(false);
         return res;
     }
@@ -277,7 +278,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     const QByteArray outUtf8 = res.outputPath.toUtf8();
     err = avformat_alloc_output_context2(&outFmt, nullptr, muxer.toLatin1().constData(), outUtf8.constData());
     if (err < 0 || !outFmt) {
-        res.error = QStringLiteral("Unable to initialize %1 output (%2).").arg(muxer, avErrStr(err));
+        res.error = QCoreApplication::translate("Obscam", "Unable to initialize %1 output (%2).").arg(muxer, avErrStr(err));
         cleanup(false);
         return res;
     }
@@ -295,19 +296,19 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         AVStream *ivs = inFmt->streams[inVideoIdx];
         const AVCodec *vc = avcodec_find_decoder(ivs->codecpar->codec_id);
         if (!vc) {
-            res.error = QStringLiteral("Unsupported input video codec.");
+            res.error = QCoreApplication::translate("Obscam", "Unsupported input video codec.");
             cleanup(false);
             return res;
         }
         vDec = avcodec_alloc_context3(vc);
         if (!vDec || avcodec_parameters_to_context(vDec, ivs->codecpar) < 0) {
-            res.error = QStringLiteral("Failed to configure video decoder.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to configure video decoder.");
             cleanup(false);
             return res;
         }
         vDec->thread_count = 0;
         if (avcodec_open2(vDec, vc, nullptr) < 0) {
-            res.error = QStringLiteral("Failed to open video decoder.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to open video decoder.");
             cleanup(false);
             return res;
         }
@@ -369,14 +370,14 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
             openedEnc = tryOpenVideoEnc("libx264", false);
         }
         if (!openedEnc) {
-            res.error = QStringLiteral("No compatible H.264 encoder is available.");
+            res.error = QCoreApplication::translate("Obscam", "No compatible H.264 encoder is available.");
             cleanup(false);
             return res;
         }
 
         outVideoStream = avformat_new_stream(outFmt, nullptr);
         if (!outVideoStream || avcodec_parameters_from_context(outVideoStream->codecpar, vEnc) < 0) {
-            res.error = QStringLiteral("Failed to create output video stream.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to create output video stream.");
             cleanup(false);
             return res;
         }
@@ -385,7 +386,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
 
         vOutFrame = av_frame_alloc();
         if (!vOutFrame) {
-            res.error = QStringLiteral("Out of memory allocating video frame.");
+            res.error = QCoreApplication::translate("Obscam", "Out of memory allocating video frame.");
             cleanup(false);
             return res;
         }
@@ -393,7 +394,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         vOutFrame->width = dstW;
         vOutFrame->height = dstH;
         if (av_frame_get_buffer(vOutFrame, 32) < 0) {
-            res.error = QStringLiteral("Out of memory allocating video buffer.");
+            res.error = QCoreApplication::translate("Obscam", "Out of memory allocating video buffer.");
             cleanup(false);
             return res;
         }
@@ -407,14 +408,14 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         const AVStream *ias = inFmt->streams[inAudioIdx];
         const AVCodec *ac = avcodec_find_decoder(ias->codecpar->codec_id);
         if (!ac) {
-            res.error = QStringLiteral("Unsupported input audio codec.");
+            res.error = QCoreApplication::translate("Obscam", "Unsupported input audio codec.");
             cleanup(false);
             return res;
         }
         aDec = avcodec_alloc_context3(ac);
         if (!aDec || avcodec_parameters_to_context(aDec, ias->codecpar) < 0
             || avcodec_open2(aDec, ac, nullptr) < 0) {
-            res.error = QStringLiteral("Failed to open audio decoder.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to open audio decoder.");
             cleanup(false);
             return res;
         }
@@ -441,13 +442,13 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
 
         const AVCodec *aec = avcodec_find_encoder_by_name(aEncName);
         if (!aec) {
-            res.error = QStringLiteral("Audio encoder '%1' is unavailable.").arg(QString::fromLatin1(aEncName));
+            res.error = QCoreApplication::translate("Obscam", "Audio encoder '%1' is unavailable.").arg(QString::fromLatin1(aEncName));
             cleanup(false);
             return res;
         }
         aEnc = avcodec_alloc_context3(aec);
         if (!aEnc) {
-            res.error = QStringLiteral("Out of memory allocating audio encoder.");
+            res.error = QCoreApplication::translate("Obscam", "Out of memory allocating audio encoder.");
             cleanup(false);
             return res;
         }
@@ -471,7 +472,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         }
         err = avcodec_open2(aEnc, aec, nullptr);
         if (err < 0) {
-            res.error = QStringLiteral("Failed to open audio encoder '%1' (%2).")
+            res.error = QCoreApplication::translate("Obscam", "Failed to open audio encoder '%1' (%2).")
                             .arg(QString::fromLatin1(aEncName), avErrStr(err));
             cleanup(false);
             return res;
@@ -482,7 +483,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
 
         outAudioStream = avformat_new_stream(outFmt, nullptr);
         if (!outAudioStream || avcodec_parameters_from_context(outAudioStream->codecpar, aEnc) < 0) {
-            res.error = QStringLiteral("Failed to create output audio stream.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to create output audio stream.");
             cleanup(false);
             return res;
         }
@@ -498,7 +499,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
                                   &inLayout, aDec->sample_fmt, qMax(8000, aDec->sample_rate), 0, nullptr);
         av_channel_layout_uninit(&inLayout);
         if (err < 0 || !swr || swr_init(swr) < 0) {
-            res.error = QStringLiteral("Failed to initialize audio resampler.");
+            res.error = QCoreApplication::translate("Obscam", "Failed to initialize audio resampler.");
             cleanup(false);
             return res;
         }
@@ -507,7 +508,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         fifo = av_audio_fifo_alloc(aEnc->sample_fmt, aEnc->ch_layout.nb_channels, audioFrameSize * 4);
         aOutFrame = av_frame_alloc();
         if (!fifo || !aOutFrame) {
-            res.error = QStringLiteral("Out of memory allocating audio FIFO.");
+            res.error = QCoreApplication::translate("Obscam", "Out of memory allocating audio FIFO.");
             cleanup(false);
             return res;
         }
@@ -517,7 +518,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     if (!(outFmt->oformat->flags & AVFMT_NOFILE)) {
         err = avio_open(&outFmt->pb, outUtf8.constData(), AVIO_FLAG_WRITE);
         if (err < 0) {
-            res.error = QStringLiteral("Unable to create output file (%1).").arg(avErrStr(err));
+            res.error = QCoreApplication::translate("Obscam", "Unable to create output file (%1).").arg(avErrStr(err));
             cleanup(false);
             return res;
         }
@@ -530,7 +531,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     err = avformat_write_header(outFmt, &muxOpts);
     av_dict_free(&muxOpts);
     if (err < 0) {
-        res.error = QStringLiteral("Unable to write output header (%1).").arg(avErrStr(err));
+        res.error = QCoreApplication::translate("Obscam", "Unable to write output header (%1).").arg(avErrStr(err));
         cleanup(true);
         return res;
     }
@@ -540,7 +541,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     outPkt = av_packet_alloc();
     decFrame = av_frame_alloc();
     if (!inPkt || !outPkt || !decFrame) {
-        res.error = QStringLiteral("Out of memory allocating transfer buffers.");
+        res.error = QCoreApplication::translate("Obscam", "Out of memory allocating transfer buffers.");
         cleanup(true);
         return res;
     }
@@ -590,11 +591,11 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
             aOutFrame->sample_rate = outSampleRate;
             av_channel_layout_copy(&aOutFrame->ch_layout, &aEnc->ch_layout);
             if (av_frame_get_buffer(aOutFrame, 0) < 0) {
-                if (errOut) *errOut = QStringLiteral("Out of memory allocating audio output frame.");
+                if (errOut) *errOut = QCoreApplication::translate("Obscam", "Out of memory allocating audio output frame.");
                 return false;
             }
             if (av_audio_fifo_read(fifo, reinterpret_cast<void **>(aOutFrame->data), take) < take) {
-                if (errOut) *errOut = QStringLiteral("Failed to read resampled audio samples.");
+                if (errOut) *errOut = QCoreApplication::translate("Obscam", "Failed to read resampled audio samples.");
                 return false;
             }
             aOutFrame->pts = nextAudioPts;
@@ -638,12 +639,12 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
             swsSrcFmt = f->format;
         }
         if (!sws) {
-            if (errOut) *errOut = QStringLiteral("Failed to initialize video pixel converter.");
+            if (errOut) *errOut = QCoreApplication::translate("Obscam", "Failed to initialize video pixel converter.");
             return false;
         }
 
         if (av_frame_make_writable(vOutFrame) < 0) {
-            if (errOut) *errOut = QStringLiteral("Failed to prepare output video frame.");
+            if (errOut) *errOut = QCoreApplication::translate("Obscam", "Failed to prepare output video frame.");
             return false;
         }
         if (dstW != srcW || dstH != srcH) {
@@ -699,7 +700,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         int convLine = 0;
         if (av_samples_alloc_array_and_samples(&convData, &convLine, aEnc->ch_layout.nb_channels,
                                                maxOut, aEnc->sample_fmt, 0) < 0) {
-            if (errOut) *errOut = QStringLiteral("Out of memory allocating resample buffer.");
+            if (errOut) *errOut = QCoreApplication::translate("Obscam", "Out of memory allocating resample buffer.");
             return false;
         }
         const int got = swr_convert(swr, convData, maxOut,
@@ -723,7 +724,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
                 }
                 if (av_audio_fifo_realloc(fifo, av_audio_fifo_size(fifo) + keep) < 0
                     || av_audio_fifo_write(fifo, reinterpret_cast<void **>(shifted), keep) < keep) {
-                    if (errOut) *errOut = QStringLiteral("Failed to write samples into audio FIFO.");
+                    if (errOut) *errOut = QCoreApplication::translate("Obscam", "Failed to write samples into audio FIFO.");
                     ok = false;
                 } else {
                     audioSamplesPushed += keep;
@@ -841,13 +842,15 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         return res;
     }
     if (!ok) {
-        res.error = runErr.isEmpty() ? QStringLiteral("Export failed during encoding.") : runErr;
+        res.error = runErr.isEmpty() ? QCoreApplication::translate("Obscam", "Export failed during encoding.") : runErr;
         cleanup(true);
         return res;
     }
 
     if (inVideoIdx >= 0 && videoPacketsWritten == 0) {
-        res.error = QStringLiteral("No readable video footage was found in the selected range. The source file may be damaged or truncated.");
+        res.error = QCoreApplication::translate(
+            "Obscam",
+            "No readable video footage was found in the selected range. The source file may be damaged or truncated.");
         if (readError && !readErrMsg.isEmpty()) {
             res.error += QStringLiteral(" (%1)").arg(readErrMsg);
         }
@@ -855,7 +858,9 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         return res;
     }
     if (inVideoIdx < 0 && inAudioIdx >= 0 && audioPacketsWritten == 0) {
-        res.error = QStringLiteral("No readable audio data was found in the selected range. The source file may be damaged or truncated.");
+        res.error = QCoreApplication::translate(
+            "Obscam",
+            "No readable audio data was found in the selected range. The source file may be damaged or truncated.");
         if (readError && !readErrMsg.isEmpty()) {
             res.error += QStringLiteral(" (%1)").arg(readErrMsg);
         }
@@ -867,7 +872,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         const int trc = av_write_trailer(outFmt);
         headerWritten = false;
         if (trc < 0) {
-            res.error = QStringLiteral("Unable to finalize output file (%1).").arg(avErrStr(trc));
+            res.error = QCoreApplication::translate("Obscam", "Unable to finalize output file (%1).").arg(avErrStr(trc));
             cleanup(true);
             return res;
         }
@@ -875,7 +880,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     if (outFmt && outFmt->oformat && !(outFmt->oformat->flags & AVFMT_NOFILE) && outFmt->pb) {
         const int crc = avio_closep(&outFmt->pb);
         if (crc < 0) {
-            res.error = QStringLiteral("Unable to close output file (%1).").arg(avErrStr(crc));
+            res.error = QCoreApplication::translate("Obscam", "Unable to close output file (%1).").arg(avErrStr(crc));
             cleanup(true);
             return res;
         }
@@ -884,7 +889,7 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     cleanup(false);
     const QFileInfo outFi(res.outputPath);
     if (!outFi.exists() || outFi.size() <= 0) {
-        res.error = QStringLiteral("Exported file was empty.");
+        res.error = QCoreApplication::translate("Obscam", "Exported file was empty.");
         QFile::remove(res.outputPath);
         return res;
     }
@@ -914,11 +919,13 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
     if (missingVideoHead || missingVideoTail || missingAudioOnly || missingAudioTrack || earlyReadFail) {
         res.partial = true;
         if (missingAudioTrack && !missingVideoHead && !missingVideoTail && !earlyReadFail) {
-            res.warning = QStringLiteral(
+            res.warning = QCoreApplication::translate(
+                "Obscam",
                 "Audio in the selected range was missing or unreadable. Exported %1 s of video without complete audio (original file left unchanged).")
                 .arg(QString::number(actualSec, 'f', 2));
         } else {
-            res.warning = QStringLiteral(
+            res.warning = QCoreApplication::translate(
+                "Obscam",
                 "The source file appears damaged or truncated. Exported %1 s of the requested %2 s (original file left unchanged).")
                 .arg(QString::number(actualSec, 'f', 2), QString::number(spanSec, 'f', 2));
         }

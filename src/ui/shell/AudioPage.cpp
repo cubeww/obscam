@@ -22,7 +22,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     root->setContentsMargins(0, 14, 0, 16);
     root->setSpacing(0);
 
-    auto *h1 = new QLabel(QStringLiteral("Audio-only Record"), this);
+    auto *h1 = new QLabel(tr("Audio-only Record"), this);
     h1->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h1);
     root->addSpacing(8);
@@ -36,7 +36,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     recGrid->setVerticalSpacing(7);
     recGrid->setColumnStretch(0, 1);
 
-    m_recCheck = new QCheckBox(QStringLiteral("Record/Stop Hotkey"), this);
+    m_recCheck = new QCheckBox(tr("Record/Stop Hotkey"), this);
     m_recField = new HotkeyField(this);
     m_recField->setFixedWidth(171);
     connect(m_recCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -51,7 +51,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     recGrid->addWidget(m_recCheck, 0, 0);
     recGrid->addWidget(m_recField, 0, 1);
 
-    m_pauseCheck = new QCheckBox(QStringLiteral("Pause Hotkey"), this);
+    m_pauseCheck = new QCheckBox(tr("Pause Hotkey"), this);
     m_pauseField = new HotkeyField(this);
     m_pauseField->setFixedWidth(171);
     connect(m_pauseCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -66,7 +66,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     recGrid->addWidget(m_pauseCheck, 1, 0);
     recGrid->addWidget(m_pauseField, 1, 1);
 
-    auto *recBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *recBtn = new QPushButton(tr("Settings"), this);
     recBtn->setObjectName(QStringLiteral("ActionBtn"));
     recBtn->setFixedSize(171, 28);
     recBtn->setCursor(Qt::PointingHandCursor);
@@ -75,7 +75,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     root->addLayout(recGrid);
 
     root->addSpacing(56);
-    auto *h2 = new QLabel(QStringLiteral("Format"), this);
+    auto *h2 = new QLabel(tr("Format"), this);
     h2->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h2);
     root->addSpacing(8);
@@ -90,13 +90,13 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
     fmtGrid->setColumnMinimumWidth(0, 108);
     fmtGrid->setColumnStretch(1, 1);
 
-    fmtGrid->addWidget(new QLabel(QStringLiteral("File Type"), this), 0, 0);
+    fmtGrid->addWidget(new QLabel(tr("File Type"), this), 0, 0);
     m_fileType = new QLabel(this);
     m_fileType->setObjectName(QStringLiteral("SummaryBox"));
     m_fileType->setFixedHeight(28);
     fmtGrid->addWidget(m_fileType, 0, 1);
 
-    fmtGrid->addWidget(new QLabel(QStringLiteral("Audio"), this), 1, 0, Qt::AlignTop);
+    fmtGrid->addWidget(new QLabel(tr("Audio"), this), 1, 0, Qt::AlignTop);
     m_audioSummary = new QLabel(this);
     m_audioSummary->setObjectName(QStringLiteral("SummaryBox"));
     m_audioSummary->setFixedHeight(52);
@@ -104,7 +104,7 @@ AudioPage::AudioPage(AppState *state, QWidget *parent)
 
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    auto *fmtBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *fmtBtn = new QPushButton(tr("Settings"), this);
     fmtBtn->setObjectName(QStringLiteral("ActionBtn"));
     fmtBtn->setFixedSize(171, 28);
     fmtBtn->setCursor(Qt::PointingHandCursor);

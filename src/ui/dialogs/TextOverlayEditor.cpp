@@ -110,7 +110,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     , m_draft(current)
     , m_videoSize(videoSize.width() >= 16 ? videoSize : QSize(1920, 1080))
 {
-    setWindowTitle(QStringLiteral("Text overlay settings"));
+    setWindowTitle(tr("Text overlay settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags((windowFlags() & ~Qt::WindowContextHelpButtonHint) | Qt::MSWindowsFixedSizeDialogHint);
@@ -130,7 +130,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     m_preview->setMinimumSize(596, 408);
     mainRow->addWidget(m_preview, 1);
 
-    auto *box = new QGroupBox(QStringLiteral("Settings"), this);
+    auto *box = new QGroupBox(tr("Settings"), this);
     box->setFixedWidth(298);
     auto *bl = new QVBoxLayout(box);
     bl->setContentsMargins(12, 16, 12, 12);
@@ -145,7 +145,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
         b->setCheckable(true);
         b->setIcon(makeHAlignIcon(i));
         b->setIconSize({18, 14});
-        b->setToolTip(i == 0 ? QStringLiteral("Align left") : (i == 1 ? QStringLiteral("Align center") : QStringLiteral("Align right")));
+        b->setToolTip(i == 0 ? tr("Align left") : (i == 1 ? tr("Align center") : tr("Align right")));
         connect(b, &QToolButton::clicked, this, [this, i]() {
             m_draft.hAlign = i;
             updateAlignButtons();
@@ -161,7 +161,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
         b->setCheckable(true);
         b->setIcon(makeVAlignIcon(i));
         b->setIconSize({18, 14});
-        b->setToolTip(i == 0 ? QStringLiteral("Align top") : (i == 1 ? QStringLiteral("Align middle") : QStringLiteral("Align bottom")));
+        b->setToolTip(i == 0 ? tr("Align top") : (i == 1 ? tr("Align middle") : tr("Align bottom")));
         connect(b, &QToolButton::clicked, this, [this, i]() {
             m_draft.vAlign = i;
             updateAlignButtons();
@@ -181,7 +181,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     });
     bl->addWidget(m_textEdit);
 
-    m_macroBtn = new QPushButton(QStringLiteral("Add text macro (Date, Time...)"), box);
+    m_macroBtn = new QPushButton(tr("Add text macro (Date, Time...)"), box);
     m_macroBtn->setFixedHeight(26);
     connect(m_macroBtn, &QPushButton::clicked, this, &TextOverlayEditor::openMacroMenu);
     bl->addWidget(m_macroBtn);
@@ -194,7 +194,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     g->setColumnStretch(1, 1);
     g->setColumnMinimumWidth(2, 34);
 
-    g->addWidget(new QLabel(QStringLiteral("Font:"), box), 0, 0);
+    g->addWidget(new QLabel(tr("Font:"), box), 0, 0);
     m_fontBtn = new QPushButton(m_draft.fontFamily, box);
     m_fontBtn->setFixedHeight(26);
     connect(m_fontBtn, &QPushButton::clicked, this, [this]() {
@@ -203,7 +203,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
         cur.setItalic(m_draft.italic);
         cur.setPointSize(12);
         bool ok = false;
-        const QFont chosen = QFontDialog::getFont(&ok, cur, this, QStringLiteral("Select Font"));
+        const QFont chosen = QFontDialog::getFont(&ok, cur, this, tr("Select Font"));
         if (ok) {
             m_draft.fontFamily = chosen.family();
             m_draft.bold = chosen.bold();
@@ -214,7 +214,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     });
     g->addWidget(m_fontBtn, 0, 1, 1, 2);
 
-    g->addWidget(new QLabel(QStringLiteral("Size:"), box), 1, 0);
+    g->addWidget(new QLabel(tr("Size:"), box), 1, 0);
     m_sizeSlider = new QSlider(Qt::Horizontal, box);
     m_sizeSlider->setRange(6, 80);
     m_sizeSlider->setValue(m_draft.fontSize);
@@ -228,7 +228,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     g->addWidget(m_sizeSlider, 1, 1);
     g->addWidget(m_sizeVal, 1, 2);
 
-    g->addWidget(new QLabel(QStringLiteral("Margin:"), box), 2, 0);
+    g->addWidget(new QLabel(tr("Margin:"), box), 2, 0);
     m_marginSlider = new QSlider(Qt::Horizontal, box);
     m_marginSlider->setRange(0, 250);
     m_marginSlider->setValue(qRound(m_draft.marginPct * 10.0));
@@ -242,7 +242,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     g->addWidget(m_marginSlider, 2, 1);
     g->addWidget(m_marginVal, 2, 2);
 
-    g->addWidget(new QLabel(QStringLiteral("Alpha:"), box), 3, 0);
+    g->addWidget(new QLabel(tr("Alpha:"), box), 3, 0);
     m_alphaSlider = new QSlider(Qt::Horizontal, box);
     m_alphaSlider->setRange(0, 100);
     m_alphaSlider->setValue(m_draft.transparencyPct);
@@ -258,11 +258,11 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
 
     g->setRowMinimumHeight(4, 6);
 
-    g->addWidget(new QLabel(QStringLiteral("Text color:"), box), 5, 0);
+    g->addWidget(new QLabel(tr("Text color:"), box), 5, 0);
     m_textColorBtn = new QPushButton(box);
     m_textColorBtn->setFixedSize(60, 22);
     connect(m_textColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.textColor, this, QStringLiteral("Text color"));
+        const QColor c = QColorDialog::getColor(m_draft.textColor, this, tr("Text color"));
         if (c.isValid()) {
             m_draft.textColor = c;
             updateSwatches();
@@ -271,7 +271,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     });
     g->addWidget(m_textColorBtn, 5, 1, 1, 2, Qt::AlignRight);
 
-    m_outlineCheck = new QCheckBox(QStringLiteral("Outline:"), box);
+    m_outlineCheck = new QCheckBox(tr("Outline:"), box);
     m_outlineCheck->setChecked(m_draft.outline);
     connect(m_outlineCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.outline = on;
@@ -282,7 +282,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     m_outlineColorBtn->setFixedSize(60, 22);
     m_outlineColorBtn->setEnabled(m_draft.outline);
     connect(m_outlineColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.outlineColor, this, QStringLiteral("Outline color"));
+        const QColor c = QColorDialog::getColor(m_draft.outlineColor, this, tr("Outline color"));
         if (c.isValid()) {
             m_draft.outlineColor = c;
             updateSwatches();
@@ -292,7 +292,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     g->addWidget(m_outlineCheck, 6, 0);
     g->addWidget(m_outlineColorBtn, 6, 1, 1, 2, Qt::AlignRight);
 
-    m_shadowCheck = new QCheckBox(QStringLiteral("Shadow:"), box);
+    m_shadowCheck = new QCheckBox(tr("Shadow:"), box);
     m_shadowCheck->setChecked(m_draft.shadow);
     connect(m_shadowCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.shadow = on;
@@ -303,7 +303,7 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
     m_shadowColorBtn->setFixedSize(60, 22);
     m_shadowColorBtn->setEnabled(m_draft.shadow);
     connect(m_shadowColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.shadowColor, this, QStringLiteral("Shadow color"));
+        const QColor c = QColorDialog::getColor(m_draft.shadowColor, this, tr("Shadow color"));
         if (c.isValid()) {
             m_draft.shadowColor = c;
             updateSwatches();
@@ -320,11 +320,11 @@ TextOverlayEditor::TextOverlayEditor(const TextOverlayItem &current, const QSize
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(96, 26);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(96, 26);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     btns->addWidget(okBtn);

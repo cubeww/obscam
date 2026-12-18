@@ -1,5 +1,6 @@
 #include "platform/DisplayInfo.h"
 
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QtMath>
@@ -92,7 +93,7 @@ QVector<DisplayDescriptor> DisplayInfo::enumerate()
 
     for (int i = 0; i < list.size(); ++i) {
         list[i].index = i;
-        list[i].label = QStringLiteral("Display %1").arg(i + 1);
+        list[i].label = QCoreApplication::translate("Obscam", "Display %1").arg(i + 1);
     }
     return list;
 }
@@ -104,7 +105,7 @@ DisplayDescriptor DisplayInfo::primaryDisplay()
         return list.first();
     }
     DisplayDescriptor fallback;
-    fallback.label = QStringLiteral("Display 1");
+    fallback.label = QCoreApplication::translate("Obscam", "Display %1").arg(1);
     fallback.deviceName = QStringLiteral("\\\\.\\DISPLAY1");
     fallback.physicalRect = QRect(0, 0, 1920, 1080);
     fallback.workAreaRect = QRect(0, 0, 1920, 1040);

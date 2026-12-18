@@ -34,14 +34,14 @@ CustomSizeDialog::CustomSizeDialog(const QSize &initialSize, const QString &titl
     root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(12);
 
-    auto *box = new QGroupBox(QStringLiteral("Size"), this);
+    auto *box = new QGroupBox(tr("Size"), this);
     auto *bl = new QVBoxLayout(box);
     bl->setContentsMargins(14, 14, 14, 14);
     bl->setSpacing(10);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(8);
-    row->addWidget(new QLabel(QStringLiteral("Width"), box));
+    row->addWidget(new QLabel(tr("Width"), box));
     m_widthEdit = new QLineEdit(QString::number(qMax(16, m_initial.width())), box);
     m_widthEdit->setValidator(new QIntValidator(1, 16384, m_widthEdit));
     m_widthEdit->setAlignment(Qt::AlignCenter);
@@ -49,7 +49,7 @@ CustomSizeDialog::CustomSizeDialog(const QSize &initialSize, const QString &titl
     row->addWidget(m_widthEdit);
 
     row->addWidget(new QLabel(QStringLiteral("×"), box));
-    row->addWidget(new QLabel(QStringLiteral("Height"), box));
+    row->addWidget(new QLabel(tr("Height"), box));
     m_heightEdit = new QLineEdit(QString::number(qMax(16, m_initial.height())), box);
     m_heightEdit->setValidator(new QIntValidator(1, 16384, m_heightEdit));
     m_heightEdit->setAlignment(Qt::AlignCenter);
@@ -57,7 +57,7 @@ CustomSizeDialog::CustomSizeDialog(const QSize &initialSize, const QString &titl
     row->addWidget(m_heightEdit);
     bl->addLayout(row);
 
-    m_keepAspectCheck = new QCheckBox(QStringLiteral("Keep aspect ratio"), box);
+    m_keepAspectCheck = new QCheckBox(tr("Keep aspect ratio"), box);
     bl->addWidget(m_keepAspectCheck);
     root->addWidget(box);
 
@@ -90,10 +90,10 @@ CustomSizeDialog::CustomSizeDialog(const QSize &initialSize, const QString &titl
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(84, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(84, 26);
     connect(okBtn, &QPushButton::clicked, this, &CustomSizeDialog::onAccept);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
@@ -125,8 +125,8 @@ void CustomSizeDialog::onAccept()
     const int w = m_widthEdit->text().trimmed().toInt(&okW);
     const int h = m_heightEdit->text().trimmed().toInt(&okH);
     if (!okW || !okH || w < 16 || h < 16 || w > 16384 || h > 16384) {
-        QMessageBox::warning(this, QStringLiteral("Invalid size"),
-                             QStringLiteral("Please enter a valid width and height between 16 and 16384 pixels."));
+        QMessageBox::warning(this, tr("Invalid size"),
+                             tr("Please enter a valid width and height between 16 and 16384 pixels."));
         return;
     }
     m_result = QSize(w, h);

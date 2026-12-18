@@ -53,15 +53,15 @@ QString stopCodeMessage(int code, const QString &lastError)
     case OBS_OUTPUT_SUCCESS:
         return {};
     case OBS_OUTPUT_BAD_PATH:
-        return QStringLiteral("Invalid output file path.");
+        return QCoreApplication::translate("Obscam", "Invalid output file path.");
     case OBS_OUTPUT_NO_SPACE:
-        return QStringLiteral("Not enough free disk space.");
+        return QCoreApplication::translate("Obscam", "Not enough free disk space.");
     case OBS_OUTPUT_UNSUPPORTED:
-        return QStringLiteral("Selected format or encoder is unsupported.");
+        return QCoreApplication::translate("Obscam", "Selected format or encoder is unsupported.");
     case OBS_OUTPUT_ENCODE_ERROR:
-        return QStringLiteral("An error occurred while encoding.");
+        return QCoreApplication::translate("Obscam", "An error occurred while encoding.");
     default:
-        return QStringLiteral("Recording stopped with error code %1.").arg(code);
+        return QCoreApplication::translate("Obscam", "Recording stopped with error code %1.").arg(code);
     }
 }
 
@@ -116,7 +116,7 @@ RecorderController::RecorderController(AppState *state, ObsEngine *obsEngine, St
         if (m_repeatStillTimer->isActive()) {
             if (!m_state->settings().image.repeatCapture || !m_state->stillCaptureReady()) {
                 m_repeatStillTimer->stop();
-                m_state->showTransientStatus(QStringLiteral("Repeated image capture stopped."));
+                m_state->showTransientStatus(tr("Repeated image capture stopped."));
             } else {
                 const int ms = qMax(100, qRound(m_state->settings().image.repeatIntervalSec * 1000.0));
                 m_repeatStillTimer->setInterval(ms);
@@ -125,18 +125,18 @@ RecorderController::RecorderController(AppState *state, ObsEngine *obsEngine, St
     });
 
     connect(m_still, &StillCapture::captured, this, [this](const QString &path) {
-        m_state->showTransientStatus(QStringLiteral("Image saved: %1").arg(QFileInfo(path).fileName()));
+        m_state->showTransientStatus(tr("Image saved: %1").arg(QFileInfo(path).fileName()));
         emit stillSaved(path);
     });
     connect(m_still, &StillCapture::clipboardCaptured, this, [this](const QImage &image) {
         if (QClipboard *cb = QGuiApplication::clipboard()) {
             cb->setImage(image);
-            m_state->showTransientStatus(QStringLiteral("Screenshot copied to clipboard."));
+            m_state->showTransientStatus(tr("Screenshot copied to clipboard."));
             emit clipboardSaved();
         }
     });
     connect(m_still, &StillCapture::failed, this, [this](const QString &, const QString &err) {
-        m_state->showTransientStatus(QStringLiteral("Image capture failed: %1").arg(err));
+        m_state->showTransientStatus(tr("Image capture failed: %1").arg(err));
     });
 
     syncIdleSources();
@@ -261,7 +261,7 @@ void RecorderController::startImmediate()
 void RecorderController::startInternal(bool skipCountdown)
 {
     if (!m_obs || !m_obs->isInitialized()) {
-        m_state->showTransientStatus(QStringLiteral("libobs is not initialized."));
+        m_state->showTransientStatus(tr("libobs is not initialized."));
         return;
     }
     if (m_state->isSessionActive()) {
@@ -274,7 +274,7 @@ void RecorderController::startInternal(bool skipCountdown)
 
     const CaptureMode mode = m_state->mode();
     if (mode == CaptureMode::None) {
-        m_state->showTransientStatus(QStringLiteral("Select a recording mode first."));
+        m_state->showTransientStatus(tr("Select a recording mode first."));
         return;
     }
 
@@ -410,7 +410,7 @@ void RecorderController::stopRepeatCaptureIfInvalid()
     }
     if (!m_state->settings().image.repeatCapture || !m_state->stillCaptureReady()) {
         m_repeatStillTimer->stop();
-        m_state->showTransientStatus(QStringLiteral("Repeated image capture stopped."));
+        m_state->showTransientStatus(tr("Repeated image capture stopped."));
     }
 }
 
@@ -447,10 +447,13 @@ void RecorderController::onSourceReadyTick()
     constexpr qint64 kWindowReadyTimeoutMs = 3000;
     if (m_sourceReadyClock.elapsed() >= kWindowReadyTimeoutMs) {
         cancelSourceReadyWait();
-        const QString msg = (m_snapshotTarget.windowState == TargetWindowState::Minimized)
-                                ? QStringLiteral("Target window is minimized and did not deliver a frame.")
-                                : QStringLiteral("Timed out waiting for the target window to deliver a frame.");
-        Log::error(kLogCategory, msg);
+        const bool minimized = (m_snapshotTarget.windowState == TargetWindowState::Minimized);
+        Log::error(kLogCategory,
+                   minimized ? QStringLiteral("Target window is minimized and did not deliver a frame.")
+                             : QStringLiteral("Timed out waiting for the target window to deliver a frame."));
+        const QString msg = minimized
+                                ? tr("Target window is minimized and did not deliver a frame.")
+                                : tr("Timed out waiting for the target window to deliver a frame.");
         m_state->setPhase(RecorderPhase::Error);
         m_state->showTransientStatus(msg);
         emit recordingError(msg);
@@ -508,10 +511,11 @@ void RecorderController::finishStartRecording(quint64 sessionId)
 
     if (!obs_output_start(m_session.output)) {
         const char *last = obs_output_get_last_error(m_session.output);
-        err = (last && *last) ? QString::fromUtf8(last) : QStringLiteral("obs_output_start() failed.");
+        const QString logErr = (last && *last) ? QString::fromUtf8(last) : QStringLiteral("obs_output_start() failed.");
+        err = (last && *last) ? logErr : tr("obs_output_start() failed.");
         disconnectOutputSignals();
         m_session.releaseAll();
-        Log::error(kLogCategory, err);
+        Log::error(kLogCategory, logErr);
         m_state->setPhase(RecorderPhase::Error);
         m_state->showTransientStatus(err);
         emit recordingError(err);
@@ -568,7 +572,7 @@ void RecorderController::stop()
         m_pendingStopReason.clear();
         m_externalTimeLimitMs = -1;
         m_state->setPhase(RecorderPhase::Idle);
-        m_state->showTransientStatus(QStringLiteral("Recording cancelled."));
+        m_state->showTransientStatus(tr("Recording cancelled."));
         QTimer::singleShot(0, this, &RecorderController::syncIdleSources);
         return;
     }
@@ -613,7 +617,7 @@ void RecorderController::cancel()
         m_countdownTimer->stop();
         emit countdownUpdated(false, 0, 0.0);
         m_state->setPhase(RecorderPhase::Idle);
-        m_state->showTransientStatus(QStringLiteral("Recording cancelled."));
+        m_state->showTransientStatus(tr("Recording cancelled."));
         return;
     }
     if (phase == RecorderPhase::Recording || phase == RecorderPhase::Paused || phase == RecorderPhase::Starting) {
@@ -646,7 +650,7 @@ void RecorderController::setPaused(bool wantPause)
         return;
     }
     if (!m_session.output || !m_session.supportsPause) {
-        m_state->showTransientStatus(QStringLiteral("Pause is not supported by the active output format."));
+        m_state->showTransientStatus(tr("Pause is not supported by the active output format."));
         return;
     }
     m_sidecarWriter.setPaused(wantPause);
@@ -664,7 +668,7 @@ void RecorderController::captureImage()
         return;
     }
     if (!m_state->stillCaptureReady()) {
-        m_state->showTransientStatus(QStringLiteral("Select a video capture target before taking a screenshot."));
+        m_state->showTransientStatus(tr("Select a video capture target before taking a screenshot."));
         return;
     }
     const Settings &s = m_state->settings();
@@ -688,7 +692,7 @@ void RecorderController::captureToClipboard()
         return;
     }
     if (!m_state->stillCaptureReady()) {
-        m_state->showTransientStatus(QStringLiteral("Select a video capture target before copying a screenshot."));
+        m_state->showTransientStatus(tr("Select a video capture target before copying a screenshot."));
         return;
     }
     const int skip = m_state->isSessionActive() ? 0 : 2;
@@ -713,7 +717,7 @@ void RecorderController::onTargetWindowLost()
 {
     if (m_state->isSessionActive() && m_snapshotMode == CaptureMode::SpecificWindow) {
         Log::info(kLogCategory, QStringLiteral("Bound target window closed during recording; stopping session."));
-        m_state->showTransientStatus(QStringLiteral("Target window closed; recording stopped."));
+        m_state->showTransientStatus(tr("Target window closed; recording stopped."));
         stop();
     }
 }
@@ -722,7 +726,7 @@ void RecorderController::onGameTargetLost()
 {
     if (m_state->isSessionActive() && m_snapshotMode == CaptureMode::Game) {
         Log::info(kLogCategory, QStringLiteral("Hooked game window closed or unhooked during recording; stopping session."));
-        m_state->showTransientStatus(QStringLiteral("Game window closed; recording stopped."));
+        m_state->showTransientStatus(tr("Game window closed; recording stopped."));
         stop();
     }
 }
@@ -736,14 +740,14 @@ void RecorderController::toggleRepeatCapture()
     }
     if (m_repeatStillTimer->isActive()) {
         m_repeatStillTimer->stop();
-        m_state->showTransientStatus(QStringLiteral("Repeated image capture stopped."));
+        m_state->showTransientStatus(tr("Repeated image capture stopped."));
     } else if (!m_state->stillCaptureReady()) {
         captureImage();
     } else {
         captureImage();
         const int ms = qMax(100, qRound(m_state->settings().image.repeatIntervalSec * 1000.0));
         m_repeatStillTimer->start(ms);
-        m_state->showTransientStatus(QStringLiteral("Repeated image capture started."));
+        m_state->showTransientStatus(tr("Repeated image capture started."));
     }
 }
 
@@ -905,7 +909,7 @@ void RecorderController::handleOutputStopped(quint64 sessionId, int code, const 
             QFile::remove(camPath);
         }
         m_state->setPhase(RecorderPhase::Idle);
-        m_state->showTransientStatus(QStringLiteral("Recording cancelled."));
+        m_state->showTransientStatus(tr("Recording cancelled."));
         Log::info(kLogCategory, QStringLiteral("Output session #%1 cancelled and discarded").arg(sessionId));
         return;
     }
@@ -945,8 +949,8 @@ void RecorderController::handleOutputStopped(quint64 sessionId, int code, const 
     Log::info(kLogCategory, QStringLiteral("Output session #%1 saved: %2 (%3 bytes)")
                                 .arg(sessionId).arg(finishedPath).arg(fi.size()));
     m_state->showTransientStatus(wasAuto && !stopReason.isEmpty()
-                                     ? QStringLiteral("%1 — Saved: %2").arg(stopReason, fi.fileName())
-                                     : QStringLiteral("Saved: %1").arg(fi.fileName()));
+                                     ? tr("%1 — Saved: %2").arg(stopReason, fi.fileName())
+                                     : tr("Saved: %1").arg(fi.fileName()));
     emit recordingSaved(finishedPath);
     emit recordingCompleted(finishedPath, wasAuto, postAction);
 }

@@ -336,7 +336,7 @@ bool renameFileExclusive(const QString &oldPath, const QString &newPath, QString
 {
     if (oldPath.isEmpty() || newPath.isEmpty()) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("The file path is empty.");
+            *errorMessage = QCoreApplication::translate("Obscam", "The file path is empty.");
         }
         return false;
     }
@@ -354,24 +354,25 @@ bool renameFileExclusive(const QString &oldPath, const QString &newPath, QString
     const DWORD err = GetLastError();
     if (errorMessage) {
         if (err == ERROR_ALREADY_EXISTS || err == ERROR_FILE_EXISTS) {
-            *errorMessage = QStringLiteral("Cannot create a file when that file already exists.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Cannot create a file when that file already exists.");
         } else if (err == ERROR_SHARING_VIOLATION || err == ERROR_LOCK_VIOLATION) {
-            *errorMessage = QStringLiteral("The file is currently in use by another program.");
+            *errorMessage = QCoreApplication::translate("Obscam", "The file is currently in use by another program.");
         } else if (err == ERROR_ACCESS_DENIED) {
-            *errorMessage = QStringLiteral("Access is denied.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Access is denied.");
         } else if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
-            *errorMessage = QStringLiteral("The original file could not be found.");
+            *errorMessage = QCoreApplication::translate("Obscam", "The original file could not be found.");
         } else if (err == ERROR_INVALID_NAME || err == ERROR_BAD_PATHNAME) {
-            *errorMessage = QStringLiteral("The file name is invalid.");
+            *errorMessage = QCoreApplication::translate("Obscam", "The file name is invalid.");
         } else {
-            *errorMessage = QStringLiteral("Unable to rename file (Windows error %1).").arg(static_cast<unsigned long>(err));
+            *errorMessage = QCoreApplication::translate("Obscam", "Unable to rename file (Windows error %1).")
+                                .arg(static_cast<unsigned long>(err));
         }
     }
     return false;
 #else
     if (QFileInfo::exists(newNative)) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("Cannot create a file when that file already exists.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Cannot create a file when that file already exists.");
         }
         return false;
     }
@@ -400,7 +401,7 @@ bool moveFileToRecycleBin(const QString &filePath, QString *errorMessage)
     }
     if (errorMessage) {
         *errorMessage = f.errorString().isEmpty()
-                            ? QStringLiteral("Unable to move file to the Recycle Bin.")
+                            ? QCoreApplication::translate("Obscam", "Unable to move file to the Recycle Bin.")
                             : f.errorString();
     }
     return false;

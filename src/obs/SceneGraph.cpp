@@ -8,6 +8,7 @@
 #include "platform/DisplayInfo.h"
 #include "platform/WindowTracker.h"
 
+#include <QCoreApplication>
 #include <QSet>
 #include <cstring>
 #include <obs.hpp>
@@ -168,7 +169,7 @@ QVector<MonitorEntry> SceneGraph::enumerateMonitors()
             if (id && *id) {
                 list.push_back(MonitorEntry{
                     QString::fromUtf8(id),
-                    name ? QString::fromUtf8(name) : QStringLiteral("Display %1").arg(i + 1),
+                    name ? QString::fromUtf8(name) : QCoreApplication::translate("Obscam", "Display %1").arg(i + 1),
                     static_cast<int>(i),
                 });
             }
@@ -208,7 +209,7 @@ QVector<VideoDeviceInfo> SceneGraph::enumerateVideoDevices()
 QVector<VideoDeviceFormat> SceneGraph::enumerateDeviceFormats(const QString &deviceId)
 {
     QVector<VideoDeviceFormat> list;
-    list.push_back(VideoDeviceFormat{QStringLiteral("Auto (Device Default)"), QString(), 0, 0, true});
+    list.push_back(VideoDeviceFormat{QCoreApplication::translate("Obscam", "Auto (Device Default)"), QString(), 0, 0, true});
     if (!obs_initialized() || deviceId.isEmpty()) {
         return list;
     }

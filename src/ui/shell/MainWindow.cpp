@@ -1,6 +1,7 @@
 #include "ui/shell/MainWindow.h"
 
 #include "core/AppState.h"
+#include "core/I18n.h"
 #include "core/FormatPresets.h"
 #include "core/Log.h"
 #include "obs/ObsEngine.h"
@@ -60,6 +61,8 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QScreen>
 #include <QShowEvent>
 #include <QStackedWidget>
@@ -67,6 +70,7 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QWindow>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -129,7 +133,7 @@ MainWindow::MainWindow(AppState *state, ObsEngine *obsEngine, RecorderController
         }
         const QSize initial = aroundMouse ? m_state->settings().ui.aroundMouseSize
                                           : m_state->target().regionRect.size();
-        CustomSizeDialog dlg(initial, QStringLiteral("Custom size"), this);
+        CustomSizeDialog dlg(initial, tr("Custom size"), this);
         if (dlg.exec() != QDialog::Accepted) {
             return;
         }
@@ -262,7 +266,7 @@ MainWindow::MainWindow(AppState *state, ObsEngine *obsEngine, RecorderController
 
     // Overhanging 62px circular REC disc (66x66 widget centered at (577, 65)).
     m_recButton = new RecButton(this);
-    m_recButton->setAccessibleName(QStringLiteral("REC"));
+    m_recButton->setAccessibleName(tr("REC"));
     m_recButton->move(544, 32);
     m_recButton->raise();
     connect(m_recButton, &RecButton::clicked, this, [this]() {
@@ -359,7 +363,7 @@ MainWindow::MainWindow(AppState *state, ObsEngine *obsEngine, RecorderController
                 }
                 if (m_tray && !isVisible()) {
                     m_tray->showBalloon(QStringLiteral("Obscam"),
-                                        QStringLiteral("Saved: %1").arg(QFileInfo(filePath).fileName()),
+                                        tr("Saved: %1").arg(QFileInfo(filePath).fileName()),
                                         m_state->settings().general.suppressTrayBalloons);
                 }
                 if (automatic && !m_closing) {
@@ -599,21 +603,21 @@ void MainWindow::refreshRecButton()
     if (phase == RecorderPhase::Recording || phase == RecorderPhase::Paused || phase == RecorderPhase::Stopping) {
         m_recButton->setVisualState(RecButton::VisualState::Recording);
         m_recButton->setEnabled(phase != RecorderPhase::Stopping);
-        m_recButton->setToolTip(QStringLiteral("Stop recording"));
+        m_recButton->setToolTip(tr("Stop recording"));
     } else if (phase == RecorderPhase::Countdown) {
         m_recButton->setVisualState(RecButton::VisualState::Recording);
         m_recButton->setEnabled(true);
-        m_recButton->setToolTip(QStringLiteral("Cancel countdown"));
+        m_recButton->setToolTip(tr("Cancel countdown"));
     } else if (phase == RecorderPhase::Starting) {
         m_recButton->setVisualState(RecButton::VisualState::Ready);
         m_recButton->setEnabled(false);
-        m_recButton->setToolTip(QStringLiteral("Starting recording..."));
+        m_recButton->setToolTip(tr("Starting recording..."));
     } else if (m_state->targetReady() || m_state->mode() == CaptureMode::None) {
         m_recButton->setVisualState(RecButton::VisualState::Ready);
         m_recButton->setEnabled(true);
         m_recButton->setToolTip(m_state->mode() == CaptureMode::None
-                                    ? QStringLiteral("Select a recording area")
-                                    : QStringLiteral("Start recording"));
+                                    ? tr("Select a recording area")
+                                    : tr("Start recording"));
     } else {
         m_recButton->setVisualState(RecButton::VisualState::Waiting);
         m_recButton->setEnabled(false);
@@ -700,7 +704,7 @@ QSize MainWindow::currentCaptureBaseSize() const
 void MainWindow::openFormatSettings(bool forceAudioOnly)
 {
     if (m_state->isSessionActive()) {
-        m_state->showTransientStatus(QStringLiteral("Stop recording before changing format settings."));
+        m_state->showTransientStatus(tr("Stop recording before changing format settings."));
         return;
     }
     const bool audioOnly = forceAudioOnly || (m_state->mode() == CaptureMode::AudioOnly);
@@ -740,15 +744,57 @@ void MainWindow::openAdvancedSettings()
         return;
     }
     const Settings updated = dlg.resultSettings();
+    const QString prevResolvedLang = i18n::activeLanguage();
+    const QString nextResolvedLang = i18n::resolveLanguage(updated.general.language);
     m_state->updateSettings([updated](Settings &s) { s = updated; });
     if (dlg.restartRequested()) {
         m_state->saveSettingsNow();
         if (platform::relaunchSelf(dlg.restartElevated())) {
             close();
         } else {
-            m_state->showTransientStatus(QStringLiteral("Restart was cancelled or failed."));
+            m_state->showTransientStatus(tr("Restart was cancelled or failed."));
         }
         return;
+    }
+    if (nextResolvedLang != prevResolvedLang) {
+        m_state->saveSettingsNow();
+        if (m_state->isSessionActive()) {
+            m_state->showTransientStatus(tr("Language change will take effect after restarting Obscam."));
+        } else {
+            // Construct parentless so MainWindow's DarkTheme.qss does not cascade onto
+            // the native Windows light dialog, then attach transient parent for z-order.
+            QMessageBox msg(nullptr);
+            msg.setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
+            msg.setWindowModality(Qt::ApplicationModal);
+            msg.setIcon(QMessageBox::Question);
+            msg.setWindowTitle(tr("Restart required"));
+            msg.setText(tr("Restart Obscam now to apply the selected language (%1)?")
+                            .arg(i18n::nativeNameForCode(nextResolvedLang)));
+            QPushButton *restartBtn = msg.addButton(tr("Restart now"), QMessageBox::AcceptRole);
+            msg.addButton(tr("Later"), QMessageBox::RejectRole);
+            msg.setDefaultButton(restartBtn);
+            if (platform::isWindowAlwaysOnTop(this)) {
+                msg.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+            }
+            msg.winId();
+            if (this->windowHandle() && msg.windowHandle()) {
+                msg.windowHandle()->setTransientParent(this->windowHandle());
+                msg.adjustSize();
+                const QPoint center = frameGeometry().center();
+                msg.move(center.x() - msg.width() / 2, center.y() - msg.height() / 2);
+            }
+            msg.exec();
+            if (msg.clickedButton() == restartBtn) {
+                const bool elevate = m_state->isElevated()
+                                     || (updated.general.uacPolicy == UacPolicy::AlwaysAdmin);
+                if (platform::relaunchSelf(elevate)) {
+                    close();
+                } else {
+                    m_state->showTransientStatus(tr("Restart was cancelled or failed."));
+                }
+                return;
+            }
+        }
     }
     if (dlg.timerRequested()) {
         armTimer(dlg.requestedTimer());
@@ -768,7 +814,7 @@ void MainWindow::minimizeToTray(bool silent)
         refreshTrayState();
         if (!silent) {
             m_tray->showBalloon(QStringLiteral("Obscam"),
-                                QStringLiteral("Obscam is running in the system tray."),
+                                tr("Obscam is running in the system tray."),
                                 m_state->settings().general.suppressTrayBalloons);
         }
     } else {
@@ -889,12 +935,12 @@ void MainWindow::armTimer(const TimerSettings &ts)
         if (m_state->targetReady() && !m_state->isSessionActive()) {
             m_recorder->startImmediate();
         } else {
-            m_state->showTransientStatus(QStringLiteral("Timer expired, but no recording target was ready."));
+            m_state->showTransientStatus(tr("Timer expired, but no recording target was ready."));
         }
     });
     connect(m_timerWaiting.get(), &TimerWaitingDialog::timerCancelled, this, [this]() {
         m_timerWaiting.reset();
-        m_state->showTransientStatus(QStringLiteral("Timer recording cancelled."));
+        m_state->showTransientStatus(tr("Timer recording cancelled."));
     });
     m_timerWaiting->show();
     m_timerWaiting->raise();
@@ -922,10 +968,10 @@ void MainWindow::onScheduleStartRequested(const ScheduleEntry &entry, int durati
         CaptureTarget t = m_state->target();
         if (entry.displayIndex >= 0 && entry.displayIndex < displays.size()) {
             t.displayId = displays[entry.displayIndex].deviceName;
-            t.displayName = QStringLiteral("Display %1").arg(entry.displayIndex + 1);
+            t.displayName = tr("Display %1").arg(entry.displayIndex + 1);
         } else {
             t.displayId = platform::DisplayInfo::primaryDisplay().deviceName;
-            t.displayName = QStringLiteral("Display 1");
+            t.displayName = tr("Display 1");
         }
         m_state->setTarget(t);
     } else if (entry.targetType == ScheduleTargetType::Rectangle) {
@@ -937,7 +983,7 @@ void MainWindow::onScheduleStartRequested(const ScheduleEntry &entry, int durati
     }
     if (!m_state->targetReady()) {
         m_state->showTransientStatus(
-            QStringLiteral("Scheduled recording '%1' skipped: %2").arg(entry.name, m_state->notReadyReason()));
+            tr("Scheduled recording '%1' skipped: %2").arg(entry.name, m_state->notReadyReason()));
         return;
     }
     if (m_scheduleManager) {
@@ -947,14 +993,14 @@ void MainWindow::onScheduleStartRequested(const ScheduleEntry &entry, int durati
     m_recorder->startImmediate();
     if (m_tray && !isVisible()) {
         m_tray->showBalloon(QStringLiteral("Obscam"),
-                            QStringLiteral("Started scheduled recording: %1").arg(entry.name),
+                            tr("Started scheduled recording: %1").arg(entry.name),
                             m_state->settings().general.suppressTrayBalloons);
     }
 }
 
 void MainWindow::onScheduleStopRequested(PostRecordAction action, const QString &scheduleName)
 {
-    m_recorder->stopWithPostAction(action, QStringLiteral("Scheduled recording '%1' completed").arg(scheduleName));
+    m_recorder->stopWithPostAction(action, tr("Scheduled recording '%1' completed").arg(scheduleName));
 }
 
 void MainWindow::executePostRecordAction(PostRecordAction action)
@@ -992,9 +1038,10 @@ void MainWindow::executePostRecordAction(PostRecordAction action)
 void MainWindow::refreshTrayState()
 {
     if (!m_tray) return;
-    const QString hint = m_scheduleManager ? m_scheduleManager->summaryText() : QString();
-    m_tray->updateState(m_state->phase(), m_state->targetReady(), isVisible() && !isMinimized(),
-                        hint == QLatin1String("There are no scheduled recordings.") ? QString() : hint);
+    const QString hint = (m_scheduleManager && !m_scheduleManager->entries().isEmpty())
+                             ? m_scheduleManager->summaryText()
+                             : QString();
+    m_tray->updateState(m_state->phase(), m_state->targetReady(), isVisible() && !isMinimized(), hint);
 }
 
 void MainWindow::refreshScheduleSummary()
@@ -1026,10 +1073,10 @@ void MainWindow::startFullscreenOnStartup()
     CaptureTarget t = m_state->target();
     if (idx >= 0 && idx < displays.size()) {
         t.displayId = displays[idx].deviceName;
-        t.displayName = QStringLiteral("Display %1").arg(idx + 1);
+        t.displayName = tr("Display %1").arg(idx + 1);
     } else {
         t.displayId = platform::DisplayInfo::primaryDisplay().deviceName;
-        t.displayName = QStringLiteral("Display 1");
+        t.displayName = tr("Display 1");
     }
     m_state->setTarget(t);
     m_state->setMode(CaptureMode::Fullscreen);
@@ -1066,12 +1113,12 @@ void MainWindow::openPresetsMenu()
                 return;
             }
             m_state->updateSettings([fmt](Settings &s) { s.videoFormat = fmt; });
-            m_state->showTransientStatus(QStringLiteral("Preset applied: %1").arg(lbl));
+            m_state->showTransientStatus(tr("Preset applied: %1").arg(lbl));
         });
     }
 
     menu->addSeparator();
-    QMenu *userMenu = menu->addMenu(QStringLiteral("User Presets"));
+    QMenu *userMenu = menu->addMenu(tr("User Presets"));
     const QVector<UserFormatPreset> userPresets = m_state->settings().userPresets;
     if (!userPresets.isEmpty()) {
         for (const UserFormatPreset &up : userPresets) {
@@ -1084,29 +1131,29 @@ void MainWindow::openPresetsMenu()
                     return;
                 }
                 m_state->updateSettings([fmt](Settings &s) { s.videoFormat = fmt; });
-                m_state->showTransientStatus(QStringLiteral("Preset applied: %1").arg(name));
+                m_state->showTransientStatus(tr("Preset applied: %1").arg(name));
             });
         }
         userMenu->addSeparator();
     }
 
-    connect(userMenu->addAction(QStringLiteral("Add a Preset")), &QAction::triggered, this, [this]() {
+    connect(userMenu->addAction(tr("Add a Preset")), &QAction::triggered, this, [this]() {
         QString name;
         const auto existing = m_state->settings().userPresets;
         if (PresetManagerDialog::promptPresetName(
-                QStringLiteral("Add a New Preset"),
-                QStringLiteral("You can save the current format settings as a new preset.\n"
-                               "Enter a name for the new preset."),
+                tr("Add a New Preset"),
+                tr("You can save the current format settings as a new preset.\n"
+                   "Enter a name for the new preset."),
                 QString(), existing, -1, this, &name)) {
             const VideoFormatSettings snap = m_state->settings().videoFormat;
             m_state->updateSettings([name, snap](Settings &s) {
                 s.userPresets.push_back(UserFormatPreset{name, snap});
             });
-            m_state->showTransientStatus(QStringLiteral("Preset saved: %1").arg(name));
+            m_state->showTransientStatus(tr("Preset saved: %1").arg(name));
         }
     });
 
-    connect(userMenu->addAction(QStringLiteral("Edit Presets")), &QAction::triggered, this, [this]() {
+    connect(userMenu->addAction(tr("Edit Presets")), &QAction::triggered, this, [this]() {
         PresetManagerDialog dlg(m_state->settings().userPresets, m_state->settings().videoFormat, this);
         if (dlg.exec() == QDialog::Accepted) {
             const auto updated = dlg.resultPresets();
@@ -1223,8 +1270,8 @@ void MainWindow::toggleRegionVisible()
     m_state->setTarget(t);
     syncOverlaysForMode(false);
     m_state->showTransientStatus(t.regionVisible
-                                     ? QStringLiteral("Rectangle frame shown.")
-                                     : QStringLiteral("Rectangle frame hidden (Ctrl+Alt+H to show)."));
+                                     ? tr("Rectangle frame shown.")
+                                     : tr("Rectangle frame hidden (Ctrl+Alt+H to show)."));
 }
 
 void MainWindow::startAreaSelection()
@@ -1233,7 +1280,7 @@ void MainWindow::startAreaSelection()
         return;
     }
     if (m_state->isSessionActive()) {
-        m_state->showTransientStatus(QStringLiteral("Stop recording before changing the capture area."));
+        m_state->showTransientStatus(tr("Stop recording before changing the capture area."));
         return;
     }
     m_pickerActive = true;
@@ -1248,7 +1295,7 @@ void MainWindow::startAreaSelection()
 void MainWindow::startWindowPicker()
 {
     if (m_state->isSessionActive()) {
-        m_state->showTransientStatus(QStringLiteral("Stop recording before changing the target window."));
+        m_state->showTransientStatus(tr("Stop recording before changing the target window."));
         return;
     }
     m_pickerActive = true;
@@ -1265,7 +1312,7 @@ void MainWindow::openCustomRegionSizeDialog()
     if (m_state->isSessionActive()) {
         return;
     }
-    CustomSizeDialog dlg(m_state->target().regionRect.size(), QStringLiteral("Custom size"), this);
+    CustomSizeDialog dlg(m_state->target().regionRect.size(), tr("Custom size"), this);
     if (dlg.exec() == QDialog::Accepted) {
         CaptureTarget t = m_state->target();
         t.regionRect.setSize(dlg.resultSize());
@@ -1279,7 +1326,7 @@ void MainWindow::openCustomRegionSizeDialog()
 void MainWindow::openDeviceSelectionDialog()
 {
     if (m_state->isSessionActive()) {
-        m_state->showTransientStatus(QStringLiteral("Stop recording before changing the capture device."));
+        m_state->showTransientStatus(tr("Stop recording before changing the capture device."));
         return;
     }
     QWidget *anchor = (m_devicePreview && m_devicePreview->isVisible())
@@ -1348,7 +1395,7 @@ void MainWindow::syncOverlaysForMode(bool allowAutoPicker)
                 return;
             }
             m_state->showTransientStatus(
-                QStringLiteral("Administrator elevation was cancelled; running Game mode as standard user."));
+                tr("Administrator elevation was cancelled; running Game mode as standard user."));
         }
         if (m_gameMonitor) {
             m_gameMonitor->setActive(true);
@@ -1534,7 +1581,7 @@ void MainWindow::setDrawingModeActive(bool active)
     }
     const QRect bounds = currentCaptureBoundsPhysical();
     if (!isScreenMode(m_state->mode()) || !bounds.isValid() || bounds.width() < 16 || bounds.height() < 16) {
-        m_state->showTransientStatus(QStringLiteral("Drawing mode is available in Screen Recording Mode."));
+        m_state->showTransientStatus(tr("Drawing mode is available in Screen Recording Mode."));
         return;
     }
     m_drawingOverlay->setActive(true, bounds);
@@ -1546,7 +1593,7 @@ void MainWindow::toggleWebcamPreview()
 {
     if (!m_webcamPreview) return;
     if (m_state->mode() == CaptureMode::Device) {
-        m_state->showTransientStatus(QStringLiteral("Webcam preview is already shown in Device Recording Mode."));
+        m_state->showTransientStatus(tr("Webcam preview is already shown in Device Recording Mode."));
         return;
     }
     m_webcamPreview->togglePreview();
@@ -1635,7 +1682,7 @@ void MainWindow::onTrackedWindowLost()
     cleared.windowState = TargetWindowState::None;
     m_state->setTarget(cleared);
     m_state->setMode(CaptureMode::None);
-    m_state->showTransientStatus(QStringLiteral("Target window was closed."));
+    m_state->showTransientStatus(tr("Target window was closed."));
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

@@ -485,7 +485,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_screenTile->setFixedSize(72, 60);
     m_screenTile->setIconSize({28, 28});
     m_screenTile->setCursor(Qt::PointingHandCursor);
-    m_screenTile->setToolTip(QStringLiteral("Screen Recording Mode"));
+    m_screenTile->setToolTip(tr("Screen Recording Mode"));
     connect(m_screenTile, &QToolButton::clicked, this, [this]() {
         const CaptureMode sub = m_state->settings().ui.lastScreenSubMode;
         m_state->setModeIfIdle(isScreenMode(sub) ? sub : CaptureMode::Rectangle);
@@ -506,7 +506,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_screenSplit->setIcon(makeTintedIcon(QStringLiteral("chevron-down"), {10, 10}, QColor(0xd8, 0xe6, 0xf8)));
     m_screenSplit->setIconSize({10, 10});
     m_screenSplit->setCursor(Qt::PointingHandCursor);
-    m_screenSplit->setToolTip(QStringLiteral("Select screen or device recording mode"));
+    m_screenSplit->setToolTip(tr("Select screen or device recording mode"));
     connect(m_screenSplit, &QToolButton::clicked, this, &SourceToolbar::showScreenMenu);
     root->addWidget(m_screenSplit);
 
@@ -529,7 +529,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_audioTile->setFixedSize(72, 60);
     m_audioTile->setIconSize({28, 28});
     m_audioTile->setCursor(Qt::PointingHandCursor);
-    m_audioTile->setToolTip(QStringLiteral("Audio-only Recording Mode"));
+    m_audioTile->setToolTip(tr("Audio-only Recording Mode"));
     connect(m_audioTile, &QToolButton::clicked, this, [this]() {
         m_state->setModeIfIdle(CaptureMode::AudioOnly);
         m_state->setSection(MainSection::Home);
@@ -547,7 +547,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_gameTile->setFixedSize(72, 60);
     m_gameTile->setIconSize({28, 28});
     m_gameTile->setCursor(Qt::PointingHandCursor);
-    m_gameTile->setToolTip(QStringLiteral("Game Recording Mode"));
+    m_gameTile->setToolTip(tr("Game Recording Mode"));
     connect(m_gameTile, &QToolButton::clicked, this, [this]() {
         m_state->setModeIfIdle(CaptureMode::Game);
         m_state->setSection(MainSection::Home);
@@ -598,14 +598,14 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     wcMiniCol->setSpacing(2);
     m_wcPersonBtn = new DropdownIconButton(13, false, 0, m_webcamSlot);
     m_wcPersonBtn->setFixedSize(20, 20);
-    m_wcPersonBtn->setToolTip(QStringLiteral("Webcam preview on screen"));
-    m_wcPersonBtn->setAccessibleName(QStringLiteral("Webcam preview on screen"));
+    m_wcPersonBtn->setToolTip(tr("Webcam preview on screen"));
+    m_wcPersonBtn->setAccessibleName(tr("Webcam preview on screen"));
     connect(m_wcPersonBtn, &QToolButton::clicked, this, &SourceToolbar::openWebcamPreviewRequested);
 
     m_wcDocBtn = new DropdownIconButton(13, false, 0, m_webcamSlot);
     m_wcDocBtn->setFixedSize(20, 20);
-    m_wcDocBtn->setToolTip(QStringLiteral("Save webcam video as separate file"));
-    m_wcDocBtn->setAccessibleName(QStringLiteral("Save webcam video as separate file"));
+    m_wcDocBtn->setToolTip(tr("Save webcam video as separate file"));
+    m_wcDocBtn->setAccessibleName(tr("Save webcam video as separate file"));
     connect(m_wcDocBtn, &QToolButton::clicked, this, &SourceToolbar::openWebcamSettingsRequested);
 
     wcMiniCol->addWidget(m_wcPersonBtn);
@@ -615,8 +615,8 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_webcamBtn = new DropdownIconButton(24, true, 11, m_webcamSlot);
     m_webcamBtn->setFixedSize(46, 48);
     m_webcamBtn->setIconYOffset(-2);
-    m_webcamBtn->setToolTip(QStringLiteral("Add webcam overlay"));
-    m_webcamBtn->setAccessibleName(QStringLiteral("Add webcam overlay"));
+    m_webcamBtn->setToolTip(tr("Add webcam overlay"));
+    m_webcamBtn->setAccessibleName(tr("Add webcam overlay"));
     connect(m_webcamBtn, &QToolButton::clicked, this, &SourceToolbar::showWebcamMenu);
     wl->addWidget(m_webcamBtn);
 
@@ -625,8 +625,8 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
 
     m_speakerBtn = new DropdownIconButton(20, true, 10, stdPage);
     m_speakerBtn->setFixedSize(30, 44);
-    m_speakerBtn->setToolTip(QStringLiteral("Add Speaker"));
-    m_speakerBtn->setAccessibleName(QStringLiteral("Add Speaker"));
+    m_speakerBtn->setToolTip(tr("Add Speaker"));
+    m_speakerBtn->setAccessibleName(tr("Add Speaker"));
     connect(m_speakerBtn, &QToolButton::clicked, this, [this]() {
         showAudioMenu(true, m_speakerBtn);
     });
@@ -639,8 +639,8 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
 
     m_micBtn = new DropdownIconButton(20, true, 10, stdPage);
     m_micBtn->setFixedSize(30, 44);
-    m_micBtn->setToolTip(QStringLiteral("Add Microphone"));
-    m_micBtn->setAccessibleName(QStringLiteral("Add Microphone"));
+    m_micBtn->setToolTip(tr("Add Microphone"));
+    m_micBtn->setAccessibleName(tr("Add Microphone"));
     connect(m_micBtn, &QToolButton::clicked, this, [this]() {
         showAudioMenu(false, m_micBtn);
     });
@@ -656,7 +656,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_mouseFxBtn->setFixedSize(36, 44);
     m_mouseFxBtn->setIconSize({20, 20});
     m_mouseFxBtn->setCursor(Qt::PointingHandCursor);
-    m_mouseFxBtn->setToolTip(QStringLiteral("Mouse cursor and click effects"));
+    m_mouseFxBtn->setToolTip(tr("Mouse cursor and click effects"));
     connect(m_mouseFxBtn, &QToolButton::clicked, this, &SourceToolbar::openMouseSettingsRequested);
     sl->addWidget(m_mouseFxBtn, 0, Qt::AlignVCenter);
 
@@ -667,7 +667,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_textBtn->setFixedSize(38, 44);
     m_textBtn->setIconSize({19, 19});
     m_textBtn->setCursor(Qt::PointingHandCursor);
-    m_textBtn->setToolTip(QStringLiteral("Text overlay effects"));
+    m_textBtn->setToolTip(tr("Text overlay effects"));
     connect(m_textBtn, &QToolButton::clicked, this, &SourceToolbar::openTextSettingsRequested);
     sl->addWidget(m_textBtn, 0, Qt::AlignVCenter);
 
@@ -683,8 +683,8 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
 
     m_audioSpeakerBtn = new DropdownIconButton(20, true, 10, audioPage);
     m_audioSpeakerBtn->setFixedSize(30, 44);
-    m_audioSpeakerBtn->setToolTip(QStringLiteral("Add Speaker"));
-    m_audioSpeakerBtn->setAccessibleName(QStringLiteral("Add Speaker"));
+    m_audioSpeakerBtn->setToolTip(tr("Add Speaker"));
+    m_audioSpeakerBtn->setAccessibleName(tr("Add Speaker"));
     connect(m_audioSpeakerBtn, &QToolButton::clicked, this, [this]() {
         showAudioMenu(true, m_audioSpeakerBtn);
     });
@@ -697,8 +697,8 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
 
     m_audioMicBtn = new DropdownIconButton(20, true, 10, audioPage);
     m_audioMicBtn->setFixedSize(30, 44);
-    m_audioMicBtn->setToolTip(QStringLiteral("Add Microphone"));
-    m_audioMicBtn->setAccessibleName(QStringLiteral("Add Microphone"));
+    m_audioMicBtn->setToolTip(tr("Add Microphone"));
+    m_audioMicBtn->setAccessibleName(tr("Add Microphone"));
     connect(m_audioMicBtn, &QToolButton::clicked, this, [this]() {
         showAudioMenu(false, m_audioMicBtn);
     });
@@ -719,7 +719,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_pauseBtn->setFixedSize(36, 44);
     m_pauseBtn->setIconSize({20, 20});
     m_pauseBtn->setCursor(Qt::PointingHandCursor);
-    m_pauseBtn->setToolTip(QStringLiteral("Pause / Resume recording"));
+    m_pauseBtn->setToolTip(tr("Pause / Resume recording"));
     connect(m_pauseBtn, &QToolButton::clicked, this, &SourceToolbar::pauseClicked);
     root->addWidget(m_pauseBtn, 0, Qt::AlignVCenter);
 
@@ -731,7 +731,7 @@ SourceToolbar::SourceToolbar(AppState *state, QWidget *parent)
     m_cameraBtn->setFixedSize(34, 44);
     m_cameraBtn->setIconSize({20, 20});
     m_cameraBtn->setCursor(Qt::PointingHandCursor);
-    m_cameraBtn->setToolTip(QStringLiteral("Capture image (F11)"));
+    m_cameraBtn->setToolTip(tr("Capture image (F11)"));
     connect(m_cameraBtn, &QToolButton::clicked, this, &SourceToolbar::captureImageClicked);
     root->addWidget(m_cameraBtn, 0, Qt::AlignVCenter);
     root->addStretch();
@@ -807,13 +807,13 @@ void SourceToolbar::showScreenMenu()
     // 1. Select a recording area
     QAction *selectAreaAct = menu->addAction(
         makeTintedIcon(QStringLiteral("area-pick"), {28, 28}, Qt::white),
-        QStringLiteral("Select a recording area"));
+        tr("Select a recording area"));
     connect(selectAreaAct, &QAction::triggered, this, &SourceToolbar::selectAreaRequested);
 
     // 2. Rectangle on a screen >
-    QMenu *rectSub = makeSub(QStringLiteral("mode-rectangle"), QStringLiteral("Rectangle on a screen"), 200, true, false,
+    QMenu *rectSub = makeSub(QStringLiteral("mode-rectangle"), tr("Rectangle on a screen"), 200, true, false,
                              [openHomeMode]() { openHomeMode(CaptureMode::Rectangle); });
-    connect(rectSub->addAction(QStringLiteral("Select a recording area")), &QAction::triggered,
+    connect(rectSub->addAction(tr("Select a recording area")), &QAction::triggered,
             this, &SourceToolbar::selectAreaRequested);
     rectSub->addSeparator();
     connect(rectSub->addAction(QStringLiteral("1024x768 (4:3)")), &QAction::triggered, this,
@@ -822,12 +822,12 @@ void SourceToolbar::showScreenMenu()
             [applyRectSize]() { applyRectSize({1280, 720}); });
     connect(rectSub->addAction(QStringLiteral("1920x1080 (16:9)")), &QAction::triggered, this,
             [applyRectSize]() { applyRectSize({1920, 1080}); });
-    connect(rectSub->addAction(QStringLiteral("Custom size")), &QAction::triggered, this,
+    connect(rectSub->addAction(tr("Custom size")), &QAction::triggered, this,
             [this]() { emit customRegionSizeRequested(false); });
     rectSub->addSeparator();
     {
         auto *hdrAct = new QWidgetAction(rectSub);
-        auto *hdrLbl = new QLabel(QStringLiteral("Recently used size/area"), rectSub);
+        auto *hdrLbl = new QLabel(tr("Recently used size/area"), rectSub);
         hdrLbl->setFixedHeight(31);
         hdrLbl->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         hdrLbl->setStyleSheet(QStringLiteral(
@@ -857,12 +857,12 @@ void SourceToolbar::showScreenMenu()
             }
         }
         if (!addedAny) {
-            rectSub->addAction(QStringLiteral("(None)"))->setEnabled(false);
+            rectSub->addAction(tr("(None)"))->setEnabled(false);
         }
     }
 
     // 3. Fullscreen >
-    QMenu *fullSub = makeSub(QStringLiteral("mode-fullscreen"), QStringLiteral("Fullscreen"), 200, true, true,
+    QMenu *fullSub = makeSub(QStringLiteral("mode-fullscreen"), tr("Fullscreen"), 200, true, true,
                              [openHomeMode]() { openHomeMode(CaptureMode::Fullscreen); });
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     {
@@ -873,14 +873,14 @@ void SourceToolbar::showScreenMenu()
                 break;
             }
         }
-        QAction *allAct = fullSub->addAction(QStringLiteral("All display"));
+        QAction *allAct = fullSub->addAction(tr("All display"));
         allAct->setCheckable(true);
         allAct->setChecked(curTarget.displayId == QLatin1String("all"));
         connect(allAct, &QAction::triggered, this, [this, openHomeMode]() {
             openHomeMode(CaptureMode::Fullscreen);
             CaptureTarget t = m_state->target();
             t.displayId = QStringLiteral("all");
-            t.displayName = QStringLiteral("All display");
+            t.displayName = tr("All display");
             m_state->setTarget(t);
         });
         for (int i = 0; i < displays.size(); ++i) {
@@ -898,13 +898,13 @@ void SourceToolbar::showScreenMenu()
             });
         }
         if (displays.isEmpty()) {
-            QAction *a = fullSub->addAction(QStringLiteral("Display 1"));
+            QAction *a = fullSub->addAction(tr("Display 1"));
             a->setCheckable(true);
             a->setChecked(curTarget.displayId != QLatin1String("all"));
         }
         fullSub->addSeparator();
 
-        QAction *showBarAct = fullSub->addAction(QStringLiteral("Always show control bar"));
+        QAction *showBarAct = fullSub->addAction(tr("Always show control bar"));
         showBarAct->setCheckable(true);
         showBarAct->setChecked(s.recording.alwaysShowFullscreenControlBar);
         connect(showBarAct, &QAction::triggered, this, [this]() {
@@ -917,7 +917,7 @@ void SourceToolbar::showScreenMenu()
             });
         });
 
-        QAction *hideBarAct = fullSub->addAction(QStringLiteral("Always hide control bar"));
+        QAction *hideBarAct = fullSub->addAction(tr("Always hide control bar"));
         hideBarAct->setCheckable(true);
         hideBarAct->setChecked(s.recording.alwaysHideFullscreenControlBar);
         connect(hideBarAct, &QAction::triggered, this, [this]() {
@@ -932,12 +932,12 @@ void SourceToolbar::showScreenMenu()
     }
 
     // 4. Specific window >
-    QMenu *winSub = makeSub(QStringLiteral("mode-window"), QStringLiteral("Specific window"), 396, false, true,
+    QMenu *winSub = makeSub(QStringLiteral("mode-window"), tr("Specific window"), 396, false, true,
                             [openHomeMode]() { openHomeMode(CaptureMode::SpecificWindow); });
-    connect(winSub->addAction(QStringLiteral("Select a recording area on specific window")), &QAction::triggered,
+    connect(winSub->addAction(tr("Select a recording area on specific window")), &QAction::triggered,
             this, &SourceToolbar::pickWindowRequested);
     {
-        QAction *exclAct = winSub->addAction(QStringLiteral("Capture audio exclusively from a specific window process"));
+        QAction *exclAct = winSub->addAction(tr("Capture audio exclusively from a specific window process"));
         exclAct->setCheckable(true);
         exclAct->setChecked(s.recording.captureWindowProcessAudioOnly);
         connect(exclAct, &QAction::triggered, this, [this]() {
@@ -971,12 +971,12 @@ void SourceToolbar::showScreenMenu()
             });
         }
         if (windows.isEmpty()) {
-            winSub->addAction(QStringLiteral("(No open windows)"))->setEnabled(false);
+            winSub->addAction(tr("(No open windows)"))->setEnabled(false);
         }
     }
 
     // 5. Around mouse >
-    QMenu *mouseSub = makeSub(QStringLiteral("mode-mouse"), QStringLiteral("Around mouse"), 200, true, true,
+    QMenu *mouseSub = makeSub(QStringLiteral("mode-mouse"), tr("Around mouse"), 200, true, true,
                               [openHomeMode]() { openHomeMode(CaptureMode::AroundMouse); });
     {
         struct SizePreset {
@@ -1009,9 +1009,9 @@ void SourceToolbar::showScreenMenu()
                 m_state->setTarget(t);
             });
         }
-        connect(mouseSub->addAction(QStringLiteral("Fullscreen")), &QAction::triggered, this,
+        connect(mouseSub->addAction(tr("Fullscreen")), &QAction::triggered, this,
                 [openHomeMode]() { openHomeMode(CaptureMode::Fullscreen); });
-        connect(mouseSub->addAction(QStringLiteral("Custom size")), &QAction::triggered, this,
+        connect(mouseSub->addAction(tr("Custom size")), &QAction::triggered, this,
                 [this]() { emit customRegionSizeRequested(true); });
     }
 
@@ -1019,7 +1019,7 @@ void SourceToolbar::showScreenMenu()
     menu->addSeparator();
     QAction *devAct = menu->addAction(
         makeTintedIcon(QStringLiteral("mode-device"), {28, 28}, Qt::white),
-        QStringLiteral("Device Recording Mode"));
+        tr("Device Recording Mode"));
     connect(devAct, &QAction::triggered, this, [openHomeMode]() { openHomeMode(CaptureMode::Device); });
 
     m_screenSplit->setProperty("menuOpen", true);
@@ -1051,7 +1051,7 @@ void SourceToolbar::showWebcamMenu()
     const Settings &s = m_state->settings();
     const bool locked = m_state->isSessionActive();
 
-    QAction *addOverlayAct = menu->addAction(QStringLiteral("Add webcam overlay to video"));
+    QAction *addOverlayAct = menu->addAction(tr("Add webcam overlay to video"));
     addOverlayAct->setCheckable(true);
     addOverlayAct->setChecked(s.recording.addWebcamOverlay);
     connect(addOverlayAct, &QAction::triggered, this, [this]() {
@@ -1060,7 +1060,7 @@ void SourceToolbar::showWebcamMenu()
         });
     });
 
-    QAction *saveMp4Act = menu->addAction(QStringLiteral("Save webcam recording as MP4"));
+    QAction *saveMp4Act = menu->addAction(tr("Save webcam recording as MP4"));
     saveMp4Act->setCheckable(true);
     saveMp4Act->setChecked(s.recording.saveWebcamSeparateMp4);
     saveMp4Act->setEnabled(!locked);
@@ -1072,7 +1072,7 @@ void SourceToolbar::showWebcamMenu()
 
     menu->addSeparator();
 
-    QAction *settingsAct = menu->addAction(QStringLiteral("Webcam overlay settings"));
+    QAction *settingsAct = menu->addAction(tr("Webcam overlay settings"));
     connect(settingsAct, &QAction::triggered, this, &SourceToolbar::openWebcamSettingsRequested);
 
     m_webcamSlot->setProperty("menuOpen", true);
@@ -1126,7 +1126,7 @@ void SourceToolbar::showAudioMenu(bool isSpeaker, DropdownIconButton *anchor)
     const AudioSettings &initAudio = m_state->settings().audio;
     const int initVol = isSpeaker ? initAudio.speakerVolume : initAudio.micVolume;
     auto *slider = new MeteredVolumeSlider(initVol, meterColor, header);
-    slider->setAccessibleName(isSpeaker ? QStringLiteral("Speaker volume") : QStringLiteral("Microphone volume"));
+    slider->setAccessibleName(isSpeaker ? tr("Speaker volume") : tr("Microphone volume"));
 
     auto *pctLbl = new QLabel(QStringLiteral("%1%").arg(initVol), header);
     pctLbl->setFixedWidth(40);
@@ -1182,13 +1182,13 @@ void SourceToolbar::showAudioMenu(bool isSpeaker, DropdownIconButton *anchor)
         deviceActions.push_back(DeviceAction{dev.id, act});
     }
     if (devices.isEmpty()) {
-        menu->addAction(QStringLiteral("(None)"))->setEnabled(false);
+        menu->addAction(tr("(None)"))->setEnabled(false);
     }
 
     menu->addSeparator();
 
-    QAction *disableAct = menu->addAction(isSpeaker ? QStringLiteral("Disable speaker")
-                                                    : QStringLiteral("Disable microphone"));
+    QAction *disableAct = menu->addAction(isSpeaker ? tr("Disable speaker")
+                                                    : tr("Disable microphone"));
     disableAct->setCheckable(true);
     connect(disableAct, &QAction::triggered, this, [this, isSpeaker, audioOnly]() {
         m_state->updateSettings([isSpeaker, audioOnly](Settings &st) {
@@ -1208,7 +1208,7 @@ void SourceToolbar::showAudioMenu(bool isSpeaker, DropdownIconButton *anchor)
         });
     });
 
-    QAction *advAct = menu->addAction(QStringLiteral("Advanced..."));
+    QAction *advAct = menu->addAction(tr("Advanced..."));
     connect(advAct, &QAction::triggered, this, &SourceToolbar::openSoundSettingsRequested);
 
     auto lastIconState = std::make_shared<int>(-1);
@@ -1417,7 +1417,7 @@ void SourceToolbar::refreshFromState()
         pauseColor = accentBlue;
     }
     m_pauseBtn->setIcon(makeStatefulIcon(QStringLiteral("pause"), {19, 19}, pauseColor, offColor));
-    m_pauseBtn->setToolTip(phase == RecorderPhase::Paused ? QStringLiteral("Resume recording") : QStringLiteral("Pause recording"));
+    m_pauseBtn->setToolTip(phase == RecorderPhase::Paused ? tr("Resume recording") : tr("Pause recording"));
 
     auto tooltipWithHotkey = [this](const QString &base, const HotkeyBinding &b, platform::HotkeyAction act) -> QString {
         if (!b.enabled || b.sequence.trimmed().isEmpty()) {
@@ -1425,12 +1425,12 @@ void SourceToolbar::refreshFromState()
         }
         const QString err = m_state->hotkeyFailure(static_cast<int>(act));
         if (!err.isEmpty()) {
-            return QStringLiteral("%1 (%2 unavailable)").arg(base, b.sequence.trimmed());
+            return tr("%1 (%2 unavailable)").arg(base, b.sequence.trimmed());
         }
         return QStringLiteral("%1 (%2)").arg(base, b.sequence.trimmed());
     };
-    const QString spkTip = QStringLiteral("Add Speaker");
-    const QString micTip = QStringLiteral("Add Microphone");
+    const QString spkTip = tr("Add Speaker");
+    const QString micTip = tr("Add Microphone");
     m_speakerBtn->setToolTip(spkTip);
     m_audioSpeakerBtn->setToolTip(spkTip);
     m_micBtn->setToolTip(micTip);
@@ -1440,8 +1440,8 @@ void SourceToolbar::refreshFromState()
     m_cameraBtn->setEnabled(stillReady);
     m_cameraBtn->setIcon(makeStatefulIcon(QStringLiteral("camera"), {20, 20}, onColor, offColor));
     m_cameraBtn->setToolTip(stillReady
-                                ? tooltipWithHotkey(QStringLiteral("Capture image"), s.image.captureHotkey, platform::HotkeyAction::CaptureImage)
-                                : QStringLiteral("Capture image unavailable in current mode"));
+                                ? tooltipWithHotkey(tr("Capture image"), s.image.captureHotkey, platform::HotkeyAction::CaptureImage)
+                                : tr("Capture image unavailable in current mode"));
 }
 
 } // namespace obscam::ui

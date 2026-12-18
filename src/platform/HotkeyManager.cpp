@@ -161,7 +161,7 @@ void HotkeyManager::registerBinding(HotkeyAction action, const HotkeyBinding &bi
 
     if (!want) {
         if (binding.enabled && !trimmed.isEmpty() && !parsed) {
-            const QString reason = QStringLiteral("Unsupported or invalid shortcut");
+            const QString reason = tr("Unsupported or invalid shortcut");
             m_failed.insert(id, RegisteredEntry{0, 0, trimmed, 0, reason});
         } else {
             m_failed.remove(id);
@@ -174,7 +174,7 @@ void HotkeyManager::registerBinding(HotkeyAction action, const HotkeyBinding &bi
     // Avoid registering two actions to the exact same (mods, vk) pair.
     for (auto it = m_registered.cbegin(); it != m_registered.cend(); ++it) {
         if (it->mods == mods && it->vk == vk) {
-            const QString reason = QStringLiteral("Duplicate of another Obscam hotkey");
+            const QString reason = tr("Duplicate of another Obscam hotkey");
             m_failed.insert(id, RegisteredEntry{mods, vk, trimmed, 0, reason});
             Log::warning(kLogCategory, QStringLiteral("Skipping duplicate hotkey '%1' for action %2").arg(trimmed).arg(id));
             return;
@@ -339,7 +339,7 @@ void HotkeyManager::updateKeyboardHook()
                                            GetModuleHandleW(nullptr), 0);
         if (!m_keyboardHook) {
             const DWORD err = GetLastError();
-            const QString reason = QStringLiteral("Global keyboard hook failed (error %1)").arg(err);
+            const QString reason = tr("Global keyboard hook failed (error %1)").arg(err);
             Log::warning(kLogCategory, QStringLiteral("SetWindowsHookExW(WH_KEYBOARD_LL) failed (err=%1)").arg(err));
             for (auto it = m_registered.begin(); it != m_registered.end(); ++it) {
                 RegisteredEntry failed = it.value();

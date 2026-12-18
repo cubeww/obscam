@@ -47,12 +47,12 @@ SettingsView::SettingsView(AppState *state, const ObsRuntimeSummary &obsSummary,
         m_railIcons.insert(page, icon);
     };
 
-    addRailItem(SettingsPage::General, QStringLiteral("gear"), QStringLiteral("General"));
-    addRailItem(SettingsPage::Fps, QStringLiteral("settings-fps"), QStringLiteral("FPS"));
-    addRailItem(SettingsPage::Video, QStringLiteral("settings-video"), QStringLiteral("Video"));
-    addRailItem(SettingsPage::Audio, QStringLiteral("mode-audio"), QStringLiteral("Audio"));
-    addRailItem(SettingsPage::Image, QStringLiteral("settings-image"), QStringLiteral("Image"));
-    addRailItem(SettingsPage::About, QStringLiteral("settings-info"), QStringLiteral("About"));
+    addRailItem(SettingsPage::General, QStringLiteral("gear"), tr("General"));
+    addRailItem(SettingsPage::Fps, QStringLiteral("settings-fps"), tr("FPS"));
+    addRailItem(SettingsPage::Video, QStringLiteral("settings-video"), tr("Video"));
+    addRailItem(SettingsPage::Audio, QStringLiteral("mode-audio"), tr("Audio"));
+    addRailItem(SettingsPage::Image, QStringLiteral("settings-image"), tr("Image"));
+    addRailItem(SettingsPage::About, QStringLiteral("settings-info"), tr("About"));
     rl->addStretch();
     root->addWidget(rail);
 

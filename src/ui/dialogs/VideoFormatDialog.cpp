@@ -32,7 +32,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     , m_gpuAdapters(gpuAdapters)
     , m_baseSize(currentBaseSize.isValid() ? currentBaseSize : QSize(1920, 1080))
 {
-    setWindowTitle(QStringLiteral("Format settings"));
+    setWindowTitle(tr("Format settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -45,7 +45,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     root->setSpacing(12);
 
     // File Type
-    auto *ftBox = new QGroupBox(QStringLiteral("File Type"), this);
+    auto *ftBox = new QGroupBox(tr("File Type"), this);
     auto *ftl = new QHBoxLayout(ftBox);
     ftl->setContentsMargins(16, 12, 16, 12);
     m_aviRadio = new QRadioButton(QStringLiteral("AVI"), ftBox);
@@ -70,7 +70,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     root->addWidget(ftBox);
 
     // Video group
-    auto *vBox = new QGroupBox(QStringLiteral("Video"), this);
+    auto *vBox = new QGroupBox(tr("Video"), this);
     auto *vg = new QGridLayout(vBox);
     vg->setContentsMargins(14, 14, 14, 14);
     vg->setHorizontalSpacing(8);
@@ -85,25 +85,30 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
         return l;
     };
 
-    vg->addWidget(rightLbl(QStringLiteral("Size"), vBox), 0, 0);
+    vg->addWidget(rightLbl(tr("Size"), vBox), 0, 0);
     m_sizeCombo = new QComboBox(vBox);
-    m_sizeCombo->addItems({
-        QStringLiteral("Full Size"), QStringLiteral("Half Size"),
-        QStringLiteral("Fit Width"), QStringLiteral("Fit Height"),
-        QStringLiteral("320x240"), QStringLiteral("400x300"), QStringLiteral("480x360"),
-        QStringLiteral("576x432"), QStringLiteral("640x360"), QStringLiteral("640x480"),
-        QStringLiteral("800x480"), QStringLiteral("800x600"), QStringLiteral("848x480"),
-        QStringLiteral("960x540"), QStringLiteral("1024x768"), QStringLiteral("1280x720"),
-        QStringLiteral("1280x800"), QStringLiteral("1920x1080"), QStringLiteral("1920x1200"),
-        QStringLiteral("Custom"),
-    });
-    const int sidx = m_sizeCombo->findText(m_draft.sizeMode);
+    m_sizeCombo->addItem(tr("Full Size"), QStringLiteral("Full Size"));
+    m_sizeCombo->addItem(tr("Half Size"), QStringLiteral("Half Size"));
+    m_sizeCombo->addItem(tr("Fit Width"), QStringLiteral("Fit Width"));
+    m_sizeCombo->addItem(tr("Fit Height"), QStringLiteral("Fit Height"));
+    for (const QString &res : {
+             QStringLiteral("320x240"), QStringLiteral("400x300"), QStringLiteral("480x360"),
+             QStringLiteral("576x432"), QStringLiteral("640x360"), QStringLiteral("640x480"),
+             QStringLiteral("800x480"), QStringLiteral("800x600"), QStringLiteral("848x480"),
+             QStringLiteral("960x540"), QStringLiteral("1024x768"), QStringLiteral("1280x720"),
+             QStringLiteral("1280x800"), QStringLiteral("1920x1080"), QStringLiteral("1920x1200"),
+         }) {
+        m_sizeCombo->addItem(res, res);
+    }
+    m_sizeCombo->addItem(tr("Custom"), QStringLiteral("Custom"));
+    const int sidx = m_sizeCombo->findData(m_draft.sizeMode);
     m_sizeCombo->setCurrentIndex(sidx >= 0 ? sidx : 0);
-    connect(m_sizeCombo, &QComboBox::currentTextChanged, this, [this](const QString &txt) {
-        if (m_syncing) return;
+    connect(m_sizeCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+        if (m_syncing || idx < 0) return;
+        const QString mode = m_sizeCombo->itemData(idx).toString();
         const QSize resolved = EncoderFactory::resolveOutputSize(m_draft, m_baseSize, true);
-        m_draft.sizeMode = txt;
-        if (txt == QLatin1String("Custom") && (m_draft.customWidth < 16 || m_draft.customHeight < 16)) {
+        m_draft.sizeMode = mode;
+        if (mode == QLatin1String("Custom") && (m_draft.customWidth < 16 || m_draft.customHeight < 16)) {
             m_draft.customWidth = resolved.width();
             m_draft.customHeight = resolved.height();
         }
@@ -122,7 +127,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     dimRow->addWidget(m_heightEdit, 1);
     vg->addLayout(dimRow, 1, 1);
 
-    vg->addWidget(rightLbl(QStringLiteral("FPS"), vBox), 2, 0);
+    vg->addWidget(rightLbl(tr("FPS"), vBox), 2, 0);
     m_fpsCombo = new QComboBox(vBox);
     m_fpsCombo->setEditable(true);
     m_fpsCombo->addItems({
@@ -146,7 +151,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
 
     m_fpsDots = new QPushButton(QStringLiteral("..."), vBox);
     m_fpsDots->setFixedWidth(36);
-    m_fpsDots->setToolTip(QStringLiteral("FPS Settings"));
+    m_fpsDots->setToolTip(tr("FPS Settings"));
     connect(m_fpsDots, &QPushButton::clicked, this, [this]() {
         FpsModeDialog dlg(m_draft.preferCfr, this);
         if (dlg.exec() == QDialog::Accepted) {
@@ -155,7 +160,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     });
     vg->addWidget(m_fpsDots, 2, 2);
 
-    vg->addWidget(rightLbl(QStringLiteral("Codec"), vBox), 3, 0);
+    vg->addWidget(rightLbl(tr("Codec"), vBox), 3, 0);
     m_codecCombo = new QComboBox(vBox);
     connect(m_codecCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         if (m_syncing || idx < 0) return;
@@ -182,7 +187,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
 
     m_codecDots = new QPushButton(QStringLiteral("..."), vBox);
     m_codecDots->setFixedWidth(36);
-    m_codecDots->setToolTip(QStringLiteral("Codec settings"));
+    m_codecDots->setToolTip(tr("Codec settings"));
     connect(m_codecDots, &QPushButton::clicked, this, [this]() {
         CodecOptionsDialog dlg(m_draft.activeProfile(), m_gpuAdapters, this);
         if (dlg.exec() == QDialog::Accepted) {
@@ -192,7 +197,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     });
     vg->addWidget(m_codecDots, 3, 2);
 
-    m_rateLabel = rightLbl(QStringLiteral("Quality"), vBox);
+    m_rateLabel = rightLbl(tr("Quality"), vBox);
     vg->addWidget(m_rateLabel, 4, 0);
 
     m_qualityCombo = new QComboBox(vBox);
@@ -224,12 +229,14 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     m_videoBitrateUnit = new QLabel(QStringLiteral("kbps"), vBox);
     vg->addWidget(m_videoBitrateUnit, 4, 2);
 
-    m_profileLabel = rightLbl(QStringLiteral("Profile"), vBox);
+    m_profileLabel = rightLbl(tr("Profile"), vBox);
     vg->addWidget(m_profileLabel, 5, 0);
     m_profileCombo = new QComboBox(vBox);
-    connect(m_profileCombo, &QComboBox::currentTextChanged, this, [this](const QString &t) {
-        if (!m_syncing && !t.isEmpty()) {
-            m_draft.activeProfile().profile = t;
+    connect(m_profileCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+        if (m_syncing || idx < 0) return;
+        const QString prof = m_profileCombo->itemData(idx).toString();
+        if (!prof.isEmpty()) {
+            m_draft.activeProfile().profile = prof;
         }
     });
     vg->addWidget(m_profileCombo, 5, 1);
@@ -237,7 +244,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     root->addWidget(vBox);
 
     // Audio group
-    auto *aBox = new QGroupBox(QStringLiteral("Audio"), this);
+    auto *aBox = new QGroupBox(tr("Audio"), this);
     auto *ag = new QGridLayout(aBox);
     ag->setContentsMargins(14, 14, 14, 14);
     ag->setHorizontalSpacing(8);
@@ -246,17 +253,19 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     ag->setColumnStretch(1, 1);
     ag->setColumnMinimumWidth(2, 38);
 
-    ag->addWidget(rightLbl(QStringLiteral("Codec"), aBox), 0, 0);
+    ag->addWidget(rightLbl(tr("Codec"), aBox), 0, 0);
     m_audioCodecCombo = new QComboBox(aBox);
-    connect(m_audioCodecCombo, &QComboBox::currentTextChanged, this, [this](const QString &t) {
-        if (m_syncing || t.isEmpty()) return;
-        m_draft.activeProfile().audioCodec = t;
+    connect(m_audioCodecCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+        if (m_syncing || idx < 0) return;
+        const QString codec = m_audioCodecCombo->itemData(idx).toString();
+        if (codec.isEmpty()) return;
+        m_draft.activeProfile().audioCodec = codec;
         repopulateAudioBitrates();
         refreshDynamicRows();
     });
     ag->addWidget(m_audioCodecCombo, 0, 1);
 
-    m_audioBitrateLabel = rightLbl(QStringLiteral("Bitrate"), aBox);
+    m_audioBitrateLabel = rightLbl(tr("Bitrate"), aBox);
     ag->addWidget(m_audioBitrateLabel, 1, 0);
     m_audioBitrateCombo = new QComboBox(aBox);
     connect(m_audioBitrateCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -268,7 +277,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     m_audioBitrateUnit = new QLabel(QStringLiteral("kbps"), aBox);
     ag->addWidget(m_audioBitrateUnit, 1, 2);
 
-    m_pcmOriginalCheck = new QCheckBox(QStringLiteral("Save as original format"), aBox);
+    m_pcmOriginalCheck = new QCheckBox(tr("Save as original format"), aBox);
     connect(m_pcmOriginalCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (m_syncing) return;
         m_draft.activeProfile().pcmPreserveOriginal = on;
@@ -277,8 +286,8 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     ag->addWidget(m_pcmOriginalCheck, 1, 1, 1, 2);
 
     m_pcmOriginalNote = new QLabel(
-        QStringLiteral("Saves uncompressed PCM using the active audio mix rate "
-                       "(48 kHz stereo in libobs; multi-channel devices are downmixed)."),
+        tr("Saves uncompressed PCM using the active audio mix rate "
+           "(48 kHz stereo in libobs; multi-channel devices are downmixed)."),
         aBox);
     m_pcmOriginalNote->setWordWrap(true);
     m_pcmOriginalNote->setFrameShape(QFrame::StyledPanel);
@@ -286,11 +295,11 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     m_pcmOriginalNote->setStyleSheet(QStringLiteral("color: #374151; background-color: #f3f4f6;"));
     ag->addWidget(m_pcmOriginalNote, 2, 1, 2, 2);
 
-    m_audioChannelsLabel = rightLbl(QStringLiteral("Channels"), aBox);
+    m_audioChannelsLabel = rightLbl(tr("Channels"), aBox);
     ag->addWidget(m_audioChannelsLabel, 2, 0);
     m_audioChannelsCombo = new QComboBox(aBox);
-    m_audioChannelsCombo->addItem(QStringLiteral("Stereo"), 2);
-    m_audioChannelsCombo->addItem(QStringLiteral("Mono"), 1);
+    m_audioChannelsCombo->addItem(tr("Stereo"), 2);
+    m_audioChannelsCombo->addItem(tr("Mono"), 1);
     connect(m_audioChannelsCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         if (!m_syncing && idx >= 0) {
             m_draft.activeProfile().audioChannels = m_audioChannelsCombo->itemData(idx).toInt();
@@ -298,7 +307,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     });
     ag->addWidget(m_audioChannelsCombo, 2, 1);
 
-    m_audioFreqLabel = rightLbl(QStringLiteral("Frequency"), aBox);
+    m_audioFreqLabel = rightLbl(tr("Frequency"), aBox);
     ag->addWidget(m_audioFreqLabel, 3, 0);
     m_audioFreqCombo = new QComboBox(aBox);
     for (int hz : {22050, 24000, 32000, 44100, 48000}) {
@@ -319,10 +328,10 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(92, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 26);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
         if (validateAndCommitCustomSize()) {
@@ -363,15 +372,15 @@ void VideoFormatDialog::repopulateForContainer()
 
     m_codecCombo->clear();
     if (!isAvi && m_availableEncoders.contains(QStringLiteral("obs_nvenc_hevc_tex"))) {
-        m_codecCombo->addItem(QStringLiteral("HEVC (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_hevc_tex"));
+        m_codecCombo->addItem(tr("HEVC (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_hevc_tex"));
     }
     if (m_availableEncoders.contains(QStringLiteral("obs_nvenc_h264_tex"))) {
-        m_codecCombo->addItem(QStringLiteral("H264 (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_h264_tex"));
+        m_codecCombo->addItem(tr("H264 (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_h264_tex"));
     }
-    m_codecCombo->addItem(QStringLiteral("H264 (CPU)"), QStringLiteral("obs_x264"));
+    m_codecCombo->addItem(tr("H264 (CPU)"), QStringLiteral("obs_x264"));
     if (isAvi) {
         m_codecCombo->addItem(QStringLiteral("Xvid"), QStringLiteral("xvid"));
-        m_codecCombo->addItem(QStringLiteral("Motion JPEG"), QStringLiteral("mjpeg"));
+        m_codecCombo->addItem(tr("Motion JPEG"), QStringLiteral("mjpeg"));
         m_codecCombo->addItem(QStringLiteral("YV12"), QStringLiteral("rawvideo_yv12"));
         m_codecCombo->addItem(QStringLiteral("RGB24"), QStringLiteral("rawvideo_rgb24"));
     } else {
@@ -388,14 +397,17 @@ void VideoFormatDialog::repopulateForContainer()
 
     m_audioCodecCombo->clear();
     if (isAvi) {
-        m_audioCodecCombo->addItems({QStringLiteral("MP2"), QStringLiteral("MP3"), QStringLiteral("PCM")});
+        m_audioCodecCombo->addItem(QStringLiteral("MP2"), QStringLiteral("MP2"));
+        m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
+        m_audioCodecCombo->addItem(QStringLiteral("PCM"), QStringLiteral("PCM"));
     } else {
-        m_audioCodecCombo->addItems({QStringLiteral("AAC"), QStringLiteral("MP3")});
+        m_audioCodecCombo->addItem(QStringLiteral("AAC"), QStringLiteral("AAC"));
+        m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
     }
-    int aidx = m_audioCodecCombo->findText(p.audioCodec);
+    int aidx = m_audioCodecCombo->findData(p.audioCodec);
     if (aidx < 0) {
-        aidx = isAvi ? m_audioCodecCombo->findText(QStringLiteral("MP3")) : 0;
-        p.audioCodec = m_audioCodecCombo->itemText(qMax(0, aidx));
+        aidx = isAvi ? m_audioCodecCombo->findData(QStringLiteral("MP3")) : 0;
+        p.audioCodec = m_audioCodecCombo->itemData(qMax(0, aidx)).toString();
     }
     m_audioCodecCombo->setCurrentIndex(qMax(0, aidx));
 
@@ -492,7 +504,7 @@ void VideoFormatDialog::refreshDynamicRows()
     const bool showRate = !isRaw;
     const bool showCbr = showRate && !isMjpeg && !isMpeg4 && (p.rateControl == RateControl::Cbr);
     m_rateLabel->setVisible(showRate);
-    m_rateLabel->setText(showCbr ? QStringLiteral("Bitrate") : QStringLiteral("Quality"));
+    m_rateLabel->setText(showCbr ? tr("Bitrate") : tr("Quality"));
     m_qualityCombo->setVisible(showRate && !showCbr);
     m_videoBitrateCombo->setVisible(showCbr);
     m_videoBitrateUnit->setVisible(showCbr);
@@ -505,12 +517,12 @@ void VideoFormatDialog::refreshDynamicRows()
     m_profileCombo->setVisible(isNvenc);
     if (isNvenc) {
         m_profileCombo->clear();
-        m_profileCombo->addItem(QStringLiteral("Auto"));
-        m_profileCombo->addItem(QStringLiteral("Main"));
+        m_profileCombo->addItem(tr("Auto"), QStringLiteral("Auto"));
+        m_profileCombo->addItem(tr("Main"), QStringLiteral("Main"));
         if (isNvencH264) {
-            m_profileCombo->addItem(QStringLiteral("High"));
+            m_profileCombo->addItem(tr("High"), QStringLiteral("High"));
         }
-        const int pidx = m_profileCombo->findText(p.profile.isEmpty() ? QStringLiteral("Auto") : p.profile);
+        const int pidx = m_profileCombo->findData(p.profile.isEmpty() ? QStringLiteral("Auto") : p.profile);
         m_profileCombo->setCurrentIndex(pidx >= 0 ? pidx : 0);
     }
 
@@ -535,8 +547,8 @@ bool VideoFormatDialog::validateAndCommitCustomSize()
     int fn = 30, fd = 1;
     const QString fpsTxt = m_fpsCombo->currentText().trimmed();
     if (!EncoderFactory::parseFps(fpsTxt, &fn, &fd) || fn <= 0 || fd <= 0 || (static_cast<double>(fn) / fd) > 480.0) {
-        QMessageBox::warning(this, QStringLiteral("Invalid FPS"),
-                             QStringLiteral("Please enter a valid frame rate between 1 and 480."));
+        QMessageBox::warning(this, tr("Invalid FPS"),
+                             tr("Please enter a valid frame rate between 1 and 480."));
         return false;
     }
     m_draft.fpsLabel = fpsTxt;
@@ -548,8 +560,8 @@ bool VideoFormatDialog::validateAndCommitCustomSize()
         const int w = m_widthEdit->text().trimmed().toInt(&okW);
         const int h = m_heightEdit->text().trimmed().toInt(&okH);
         if (!okW || !okH || w < 16 || h < 16 || w > 16384 || h > 16384) {
-            QMessageBox::warning(this, QStringLiteral("Invalid size"),
-                                 QStringLiteral("Please enter a valid width and height between 16 and 16384."));
+            QMessageBox::warning(this, tr("Invalid size"),
+                                 tr("Please enter a valid width and height between 16 and 16384."));
             return false;
         }
         m_draft.customWidth = w;
@@ -558,8 +570,8 @@ bool VideoFormatDialog::validateAndCommitCustomSize()
         bool okW = false;
         const int w = m_widthEdit->text().trimmed().toInt(&okW);
         if (!okW || w < 16 || w > 16384) {
-            QMessageBox::warning(this, QStringLiteral("Invalid width"),
-                                 QStringLiteral("Please enter a valid width between 16 and 16384."));
+            QMessageBox::warning(this, tr("Invalid width"),
+                                 tr("Please enter a valid width between 16 and 16384."));
             return false;
         }
         m_draft.customWidth = w;
@@ -567,8 +579,8 @@ bool VideoFormatDialog::validateAndCommitCustomSize()
         bool okH = false;
         const int h = m_heightEdit->text().trimmed().toInt(&okH);
         if (!okH || h < 16 || h > 16384) {
-            QMessageBox::warning(this, QStringLiteral("Invalid height"),
-                                 QStringLiteral("Please enter a valid height between 16 and 16384."));
+            QMessageBox::warning(this, tr("Invalid height"),
+                                 tr("Please enter a valid height between 16 and 16384."));
             return false;
         }
         m_draft.customHeight = h;
@@ -579,8 +591,8 @@ bool VideoFormatDialog::validateAndCommitCustomSize()
         bool okBr = false;
         const int br = m_videoBitrateCombo->currentText().trimmed().toInt(&okBr);
         if (!okBr || br < 500 || br > 200000) {
-            QMessageBox::warning(this, QStringLiteral("Invalid bitrate"),
-                                 QStringLiteral("Please enter a video bitrate between 500 and 200000 kbps."));
+            QMessageBox::warning(this, tr("Invalid bitrate"),
+                                 tr("Please enter a video bitrate between 500 and 200000 kbps."));
             return false;
         }
         m_draft.activeProfile().bitrateKbps = br;

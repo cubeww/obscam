@@ -1,5 +1,7 @@
 #include "core/FormatPresets.h"
 
+#include <QCoreApplication>
+
 namespace obscam {
 namespace {
 
@@ -71,13 +73,13 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
 
     // Group 0: Default / Half Size
     {
-        list.push_back({QStringLiteral("default"), QStringLiteral("Default"), 0,
+        list.push_back({QStringLiteral("default"), QCoreApplication::translate("Obscam", "Default"), 0,
                         makeBaseMp4(availableVideoEncoders)});
     }
     {
         VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
         vf.sizeMode = QStringLiteral("Half Size");
-        list.push_back({QStringLiteral("half_size"), QStringLiteral("Half Size"), 0, vf});
+        list.push_back({QStringLiteral("half_size"), QCoreApplication::translate("Obscam", "Half Size"), 0, vf});
     }
 
     // Group 1: Hardware / Performance
@@ -101,7 +103,8 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
         pickPreferredH264(vf.mp4Profile, availableVideoEncoders);
         vf.mp4Profile.cpuPreset = QStringLiteral("faster");
         vf.mp4Profile.quality = 80;
-        list.push_back({QStringLiteral("ultrafast_60"), QStringLiteral("Ultrafast setting for 60 FPS"), 1, vf});
+        list.push_back({QStringLiteral("ultrafast_60"),
+                        QCoreApplication::translate("Obscam", "Ultrafast setting for 60 FPS"), 1, vf});
     }
     {
         VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
@@ -113,7 +116,8 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
         vf.mp4Profile.quality = 70;
         vf.mp4Profile.audioCodec = QStringLiteral("AAC");
         vf.mp4Profile.audioBitrateKbps = 128;
-        list.push_back({QStringLiteral("low_end_pc"), QStringLiteral("Low-end PC"), 1, vf});
+        list.push_back({QStringLiteral("low_end_pc"),
+                        QCoreApplication::translate("Obscam", "Low-end PC"), 1, vf});
     }
 
     // Group 2: Web targets
@@ -183,7 +187,7 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
         vf.sizeMode = QStringLiteral("Fit Width");
         vf.customWidth = w;
         list.push_back({QStringLiteral("fit_w_%1").arg(w),
-                        QStringLiteral("Fit Width, %1x0").arg(w),
+                        QCoreApplication::translate("Obscam", "Fit Width, %1x0").arg(w),
                         4, vf});
     }
 

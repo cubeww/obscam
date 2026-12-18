@@ -23,7 +23,7 @@ HotkeyField::HotkeyField(QWidget *parent)
 
     m_retryAction = addAction(makeTintedIcon(QStringLiteral("refresh"), {13, 13}, QColor(0xef, 0x44, 0x44)),
                               QLineEdit::TrailingPosition);
-    m_retryAction->setToolTip(QStringLiteral("Retry registering this hotkey"));
+    m_retryAction->setToolTip(tr("Retry registering this hotkey"));
     m_retryAction->setVisible(false);
     connect(m_retryAction, &QAction::triggered, this, [this]() {
         if (hasFocus()) {
@@ -54,10 +54,10 @@ void HotkeyField::setErrorState(bool hasError, const QString &reason)
     }
     m_retryAction->setVisible(m_hasError);
     if (m_hasError) {
-        const QString detail = m_errorReason.isEmpty() ? QStringLiteral("Unavailable") : m_errorReason;
-        setToolTip(QStringLiteral("%1 unavailable: %2.\nClick the field to choose another shortcut, or click Retry.")
+        const QString detail = m_errorReason.isEmpty() ? tr("Unavailable") : m_errorReason;
+        setToolTip(tr("%1 unavailable: %2.\nClick the field to choose another shortcut, or click Retry.")
                        .arg(m_committed, detail));
-        setAccessibleDescription(QStringLiteral("Unavailable: %1").arg(detail));
+        setAccessibleDescription(tr("Unavailable: %1").arg(detail));
     } else {
         setToolTip(QString());
         setAccessibleDescription(QString());
@@ -69,7 +69,7 @@ void HotkeyField::setErrorState(bool hasError, const QString &reason)
 void HotkeyField::updateDisplayText()
 {
     if (m_hasError && !hasFocus() && !m_committed.isEmpty()) {
-        setText(m_committed + QStringLiteral(" (Unavailable)"));
+        setText(tr("%1 (Unavailable)").arg(m_committed));
     } else {
         setText(m_committed);
     }

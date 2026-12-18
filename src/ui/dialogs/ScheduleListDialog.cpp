@@ -5,6 +5,7 @@
 #include "ui/dialogs/ScheduleEditorDialog.h"
 #include "ui/theme/IconProvider.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -32,13 +33,22 @@ QString formatDur(int totalSec)
 QString formatStartCol(const ScheduleEntry &e)
 {
     if (e.recurrence == ScheduleRecurrence::Daily) {
-        return QStringLiteral("Daily ") + e.startDateTime.time().toString(QStringLiteral("HH:mm:ss"));
+        return QCoreApplication::translate("Obscam", "Daily %1")
+            .arg(e.startDateTime.time().toString(QStringLiteral("HH:mm:ss")));
     }
     if (e.recurrence == ScheduleRecurrence::Weekly) {
-        static const char *kShort[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+        const QString shortDays[7] = {
+            QCoreApplication::translate("Obscam", "Sun"),
+            QCoreApplication::translate("Obscam", "Mon"),
+            QCoreApplication::translate("Obscam", "Tue"),
+            QCoreApplication::translate("Obscam", "Wed"),
+            QCoreApplication::translate("Obscam", "Thu"),
+            QCoreApplication::translate("Obscam", "Fri"),
+            QCoreApplication::translate("Obscam", "Sat"),
+        };
         QStringList days;
         for (int i = 0; i < 7; ++i) {
-            if (e.weekdayMask & (1 << i)) days << QString::fromLatin1(kShort[i]);
+            if (e.weekdayMask & (1 << i)) days << shortDays[i];
         }
         return QStringLiteral("%1 %2").arg(days.join(QLatin1Char(',')),
                                            e.startDateTime.time().toString(QStringLiteral("HH:mm:ss")));
@@ -63,7 +73,7 @@ ScheduleListDialog::ScheduleListDialog(ScheduleManager *manager, const QRect &de
     , m_manager(manager)
     , m_defaultRegionRect(defaultRegionRect)
 {
-    setWindowTitle(QStringLiteral("Scheduled Recording List"));
+    setWindowTitle(tr("Scheduled Recording List"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -84,7 +94,7 @@ ScheduleListDialog::ScheduleListDialog(ScheduleManager *manager, const QRect &de
     iconLbl->setFixedSize(32, 32);
     hdr->addWidget(iconLbl);
     auto *desc = new QLabel(
-        QStringLiteral("Schedule a time to start recording automatically. (This function is available while Obscam is running.)"),
+        tr("Schedule a time to start recording automatically. (This function is available while Obscam is running.)"),
         this);
     desc->setWordWrap(true);
     hdr->addWidget(desc, 1);
@@ -97,13 +107,13 @@ ScheduleListDialog::ScheduleListDialog(ScheduleManager *manager, const QRect &de
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tree->setUniformRowHeights(true);
     m_tree->setHeaderLabels({
-        QStringLiteral("Name"),
-        QStringLiteral("Status"),
-        QStringLiteral("Start time"),
-        QStringLiteral("End time"),
-        QStringLiteral("Duration"),
-        QStringLiteral("Target"),
-        QStringLiteral("After recording"),
+        tr("Name"),
+        tr("Status"),
+        tr("Start time"),
+        tr("End time"),
+        tr("Duration"),
+        tr("Target"),
+        tr("After recording"),
     });
     m_tree->header()->setStretchLastSection(true);
     m_tree->setColumnWidth(0, 110);
@@ -118,11 +128,11 @@ ScheduleListDialog::ScheduleListDialog(ScheduleManager *manager, const QRect &de
 
     auto *btnRow = new QHBoxLayout();
     btnRow->setSpacing(8);
-    m_addBtn = new QPushButton(QStringLiteral("Add"), this);
-    m_editBtn = new QPushButton(QStringLiteral("Edit"), this);
-    m_deleteBtn = new QPushButton(QStringLiteral("Delete"), this);
-    m_copyBtn = new QPushButton(QStringLiteral("Copy"), this);
-    auto *closeBtn = new QPushButton(QStringLiteral("Close"), this);
+    m_addBtn = new QPushButton(tr("Add"), this);
+    m_editBtn = new QPushButton(tr("Edit"), this);
+    m_deleteBtn = new QPushButton(tr("Delete"), this);
+    m_copyBtn = new QPushButton(tr("Copy"), this);
+    auto *closeBtn = new QPushButton(tr("Close"), this);
     for (QPushButton *b : {m_addBtn, m_editBtn, m_deleteBtn, m_copyBtn, closeBtn}) {
         b->setFixedSize(108, 28);
     }

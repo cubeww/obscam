@@ -248,7 +248,7 @@ void WindowPickerOverlay::paintEvent(QPaintEvent * /*event*/)
         if (m_hoveredWindow.isValid() && m_hoveredWindow.visibleRect.isValid()) {
             drawWindowHighlight(m_hoveredWindow.visibleRect, m_hoveredWindow.title);
         } else {
-            pillPrimary = QStringLiteral("No window");
+            pillPrimary = tr("No window");
         }
     } else {
         const QRect sel = currentSelectionPhysical();
@@ -274,7 +274,7 @@ void WindowPickerOverlay::paintEvent(QPaintEvent * /*event*/)
         } else {
             const platform::DisplayDescriptor disp = platform::DisplayInfo::displayContaining(m_cursorPhys);
             if (disp.physicalRect.isValid()) {
-                drawWindowHighlight(disp.physicalRect, QStringLiteral("%1 · Fullscreen").arg(disp.label), true, true);
+                drawWindowHighlight(disp.physicalRect, tr("%1 · Fullscreen").arg(disp.label), true, true);
             } else {
                 pillPrimary = QStringLiteral("%1, %2").arg(m_cursorPhys.x()).arg(m_cursorPhys.y());
             }
@@ -296,8 +296,8 @@ void WindowPickerOverlay::paintEvent(QPaintEvent * /*event*/)
     // Subtle top instruction banner centered on the display containing the cursor.
     const QRect dispLocal = toLocalRect(platform::DisplayInfo::displayContaining(m_cursorPhys).physicalRect).toRect();
     const QString bannerText = (m_mode == Mode::Window)
-                                   ? QStringLiteral("Click a target window to record  ·  Esc to cancel")
-                                   : QStringLiteral("Click a window or screen, or drag to select an area  ·  Esc to cancel");
+                                   ? tr("Click a target window to record  ·  Esc to cancel")
+                                   : tr("Click a window or screen, or drag to select an area  ·  Esc to cancel");
     QFont bannerFont(QStringLiteral("Segoe UI"), 10);
     p.setFont(bannerFont);
     const QFontMetrics bfm(bannerFont);

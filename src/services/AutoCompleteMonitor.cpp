@@ -81,7 +81,7 @@ void AutoCompleteMonitor::showSilenceWarning(int remainingSec)
 {
     if (!m_warnDialog) {
         m_warnDialog = std::make_unique<QDialog>(nullptr);
-        m_warnDialog->setWindowTitle(QStringLiteral("Auto Complete Recording"));
+        m_warnDialog->setWindowTitle(tr("Auto Complete Recording"));
         m_warnDialog->setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
         m_warnDialog->setWindowFlags(Qt::Dialog | Qt::WindowStaysOnTopHint | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
         m_warnDialog->setWindowModality(Qt::NonModal);
@@ -91,7 +91,7 @@ void AutoCompleteMonitor::showSilenceWarning(int remainingSec)
         l->setContentsMargins(18, 16, 18, 14);
         l->setSpacing(10);
 
-        auto *title = new QLabel(QStringLiteral("No sound has been detected."), m_warnDialog.get());
+        auto *title = new QLabel(tr("No sound has been detected."), m_warnDialog.get());
         QFont f = title->font();
         f.setBold(true);
         title->setFont(f);
@@ -103,7 +103,7 @@ void AutoCompleteMonitor::showSilenceWarning(int remainingSec)
 
         auto *row = new QHBoxLayout();
         row->addStretch();
-        auto *contBtn = new QPushButton(QStringLiteral("Continue recording"), m_warnDialog.get());
+        auto *contBtn = new QPushButton(tr("Continue recording"), m_warnDialog.get());
         contBtn->setFixedHeight(28);
         contBtn->setDefault(true);
         connect(contBtn, &QPushButton::clicked, this, [this]() {
@@ -111,14 +111,14 @@ void AutoCompleteMonitor::showSilenceWarning(int remainingSec)
             m_silenceClock.start();
             m_silenceRunning = true;
         });
-        auto *stopBtn = new QPushButton(QStringLiteral("Stop now"), m_warnDialog.get());
+        auto *stopBtn = new QPushButton(tr("Stop now"), m_warnDialog.get());
         stopBtn->setFixedHeight(28);
         connect(stopBtn, &QPushButton::clicked, this, [this]() {
             if (!m_triggered && m_state->phase() == RecorderPhase::Recording) {
                 m_triggered = true;
                 const auto ac = m_state->settings().autoComplete;
                 closeSilenceWarning();
-                m_recorder->stopWithPostAction(ac.action, QStringLiteral("Auto-completed (silence)"));
+                m_recorder->stopWithPostAction(ac.action, tr("Auto-completed (silence)"));
             }
         });
         connect(m_warnDialog.get(), &QDialog::rejected, this, [this]() {
@@ -145,7 +145,7 @@ void AutoCompleteMonitor::updateSilenceWarning(int remainingSec)
     }
     m_lastWarnSec = remainingSec;
     m_warnLabel->setText(
-        QStringLiteral("Recording will stop automatically in %1 second(s) unless sound resumes.")
+        tr("Recording will stop automatically in %1 second(s) unless sound resumes.")
             .arg(qMax(1, remainingSec)));
 }
 
@@ -176,7 +176,7 @@ void AutoCompleteMonitor::onTick()
         const qint64 limitMs = static_cast<qint64>(qMax(1, ac.maxSeconds)) * 1000;
         if (t.elapsedMs >= limitMs) {
             m_triggered = true;
-            m_recorder->stopWithPostAction(ac.action, QStringLiteral("Auto-completed (time limit)"));
+            m_recorder->stopWithPostAction(ac.action, tr("Auto-completed (time limit)"));
         }
         return;
     }
@@ -187,7 +187,7 @@ void AutoCompleteMonitor::onTick()
             m_triggered = true;
             m_recorder->stopWithPostAction(
                 ac.action,
-                QStringLiteral("Auto-completed (%1 %2)").arg(ac.maxSizeValue).arg(ac.maxSizeUnit));
+                tr("Auto-completed (%1 %2)").arg(ac.maxSizeValue).arg(ac.maxSizeUnit));
         }
         return;
     }
@@ -212,7 +212,7 @@ void AutoCompleteMonitor::onTick()
             closeSilenceWarning();
             m_recorder->stopWithPostAction(
                 ac.action,
-                QStringLiteral("Auto-completed (%1s silence)").arg(maxSec));
+                tr("Auto-completed (%1s silence)").arg(maxSec));
             return;
         }
         if (ac.warnBeforeSilenceStop) {

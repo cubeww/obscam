@@ -1,5 +1,6 @@
 #include "media/MediaProbe.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -215,7 +216,7 @@ MediaInfo probeImage(const QString &filePath)
     info.height = sz.height();
     info.valid = (info.width > 0 && info.height > 0);
     if (!info.valid) {
-        info.error = QStringLiteral("Invalid image dimensions.");
+        info.error = QCoreApplication::translate("Obscam", "Invalid image dimensions.");
     }
     return info;
 }
@@ -243,7 +244,7 @@ MediaInfo probeAv(const QString &filePath, MediaKind kind)
     FormatGuard guard;
     guard.ctx = avformat_alloc_context();
     if (!guard.ctx) {
-        info.error = QStringLiteral("Out of memory.");
+        info.error = QCoreApplication::translate("Obscam", "Out of memory.");
         return info;
     }
     guard.ctx->probesize = 2 * 1024 * 1024;
@@ -342,8 +343,9 @@ MediaInfo probeAv(const QString &filePath, MediaKind kind)
     info.valid = (kind == MediaKind::Video) ? (videoIdx >= 0 && info.width > 0 && info.height > 0)
                                             : (audioIdx >= 0);
     if (!info.valid && info.error.isEmpty()) {
-        info.error = (kind == MediaKind::Video) ? QStringLiteral("No readable video stream.")
-                                                : QStringLiteral("No readable audio stream.");
+        info.error = (kind == MediaKind::Video)
+                         ? QCoreApplication::translate("Obscam", "No readable video stream.")
+                         : QCoreApplication::translate("Obscam", "No readable audio stream.");
     }
     return info;
 }
@@ -353,10 +355,10 @@ MediaInfo probeAv(const QString &filePath, MediaKind kind)
 QString MediaInfo::formatInspectorText(qint64 fileSizeBytes) const
 {
     if (!probed) {
-        return QStringLiteral("Loading...");
+        return QCoreApplication::translate("Obscam", "Loading...");
     }
     if (!valid) {
-        return QStringLiteral("Unable to read media info");
+        return QCoreApplication::translate("Obscam", "Unable to read media info");
     }
 
     QStringList lines;
@@ -506,13 +508,13 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
 
     const QFileInfo fi(filePath);
     if (filePath.isEmpty() || !fi.exists() || fi.size() <= 0) {
-        return fail(QStringLiteral("Recorded file is missing or empty."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded file is missing or empty."));
     }
 
     FormatGuard guard;
     guard.ctx = avformat_alloc_context();
     if (!guard.ctx) {
-        return fail(QStringLiteral("Out of memory verifying recorded file."));
+        return fail(QCoreApplication::translate("Obscam", "Out of memory verifying recorded file."));
     }
     guard.ctx->probesize = 2 * 1024 * 1024;
     guard.ctx->max_analyze_duration = 1500000;
@@ -520,11 +522,11 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
     const QByteArray utf8 = filePath.toUtf8();
     int rc = avformat_open_input(&guard.ctx, utf8.constData(), nullptr, nullptr);
     if (rc < 0) {
-        return fail(QStringLiteral("Recorded file could not be opened (%1).").arg(avErrString(rc)));
+        return fail(QCoreApplication::translate("Obscam", "Recorded file could not be opened (%1).").arg(avErrString(rc)));
     }
     rc = avformat_find_stream_info(guard.ctx, nullptr);
     if (rc < 0 || guard.ctx->nb_streams == 0) {
-        return fail(QStringLiteral("Recorded file contains no media streams."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded file contains no media streams."));
     }
 
     int vIdx = -1;
@@ -541,10 +543,10 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
     }
 
     if (requireVideo && vIdx < 0) {
-        return fail(QStringLiteral("Recorded video file contains no video stream."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded video file contains no video stream."));
     }
     if (requireAudio && aIdx < 0) {
-        return fail(QStringLiteral("Recorded audio file contains no audio stream."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded audio file contains no audio stream."));
     }
 
     AVCodecContext *vDec = nullptr;
@@ -559,7 +561,7 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
     };
     if (!pkt || !frame) {
         cleanup();
-        return fail(QStringLiteral("Out of memory verifying recorded file."));
+        return fail(QCoreApplication::translate("Obscam", "Out of memory verifying recorded file."));
     }
 
     if (requireVideo) {
@@ -567,12 +569,12 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
         const AVCodec *vc = avcodec_find_decoder(vs->codecpar->codec_id);
         if (!vc) {
             cleanup();
-            return fail(QStringLiteral("Unsupported video codec in recorded file."));
+            return fail(QCoreApplication::translate("Obscam", "Unsupported video codec in recorded file."));
         }
         vDec = avcodec_alloc_context3(vc);
         if (!vDec || avcodec_parameters_to_context(vDec, vs->codecpar) < 0 || avcodec_open2(vDec, vc, nullptr) < 0) {
             cleanup();
-            return fail(QStringLiteral("Failed to initialize video decoder for verification."));
+            return fail(QCoreApplication::translate("Obscam", "Failed to initialize video decoder for verification."));
         }
     }
     if (requireAudio) {
@@ -580,12 +582,12 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
         const AVCodec *ac = avcodec_find_decoder(as->codecpar->codec_id);
         if (!ac) {
             cleanup();
-            return fail(QStringLiteral("Unsupported audio codec in recorded file."));
+            return fail(QCoreApplication::translate("Obscam", "Unsupported audio codec in recorded file."));
         }
         aDec = avcodec_alloc_context3(ac);
         if (!aDec || avcodec_parameters_to_context(aDec, as->codecpar) < 0 || avcodec_open2(aDec, ac, nullptr) < 0) {
             cleanup();
-            return fail(QStringLiteral("Failed to initialize audio decoder for verification."));
+            return fail(QCoreApplication::translate("Obscam", "Failed to initialize audio decoder for verification."));
         }
     }
 
@@ -631,10 +633,10 @@ bool MediaProbe::verifyDecodableFile(const QString &filePath,
 
     cleanup();
     if (!gotVideo) {
-        return fail(QStringLiteral("Recorded file contains no decodable video frames."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded file contains no decodable video frames."));
     }
     if (!gotAudio) {
-        return fail(QStringLiteral("Recorded file contains no decodable audio frames."));
+        return fail(QCoreApplication::translate("Obscam", "Recorded file contains no decodable audio frames."));
     }
     return true;
 }

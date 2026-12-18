@@ -155,7 +155,7 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
     closeBtn->setObjectName(QStringLiteral("CloseBtn"));
     closeBtn->setFixedSize(22, kHeaderH - 2);
     closeBtn->setIcon(makeTintedIcon(QStringLiteral("win-close"), {10, 10}, QColor(0xcb, 0xd5, 0xe1)));
-    closeBtn->setToolTip(QStringLiteral("Exit drawing mode (Ctrl+Alt+D)"));
+    closeBtn->setToolTip(tr("Exit drawing mode") + QStringLiteral(" (Ctrl+Alt+D)"));
     closeBtn->setCursor(Qt::PointingHandCursor);
     connect(closeBtn, &QToolButton::clicked, this, &DrawingToolbar::closeRequested);
     hdr->addWidget(closeBtn);
@@ -178,7 +178,7 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
         return b;
     };
 
-    m_boardBtn = makeBtn(QStringLiteral("board"), QStringLiteral("Whiteboard (Ctrl+Alt+Q)"));
+    m_boardBtn = makeBtn(QStringLiteral("board"), tr("Whiteboard") + QStringLiteral(" (Ctrl+Alt+Q)"));
     connect(m_boardBtn, &QToolButton::clicked, this, [this]() { m_overlay->toggleWhiteboard(); });
     grid->addWidget(m_boardBtn, 0, 0);
 
@@ -188,18 +188,18 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
         grid->addWidget(b, r, c);
         m_toolBtns.insert(t, b);
     };
-    addTool(0, 1, DrawingTool::Cursor, QStringLiteral("cursor"), QStringLiteral("Cursor (Ctrl+Alt+1)"));
-    addTool(1, 0, DrawingTool::Pen, QStringLiteral("pen"), QStringLiteral("Pen (Ctrl+Alt+2)"));
-    addTool(1, 1, DrawingTool::Highlighter, QStringLiteral("highlighter"), QStringLiteral("Highlighter (Ctrl+Alt+3)"));
-    addTool(2, 0, DrawingTool::Line, QStringLiteral("line"), QStringLiteral("Line (Ctrl+Alt+4)"));
-    addTool(2, 1, DrawingTool::Arrow, QStringLiteral("arrow"), QStringLiteral("Arrow (Ctrl+Alt+5)"));
-    addTool(3, 0, DrawingTool::Box, QStringLiteral("box"), QStringLiteral("Box (Ctrl+Alt+6)"));
-    addTool(3, 1, DrawingTool::Ellipse, QStringLiteral("ellipse"), QStringLiteral("Ellipse (Ctrl+Alt+O)"));
-    addTool(4, 0, DrawingTool::Numbering, QStringLiteral("number"), QStringLiteral("Numbering (Ctrl+Alt+7)"));
-    addTool(4, 1, DrawingTool::Text, QStringLiteral("text"), QStringLiteral("Text (Ctrl+Alt+8)"));
-    addTool(5, 0, DrawingTool::Eraser, QStringLiteral("eraser"), QStringLiteral("Eraser (Ctrl+Alt+9)"));
+    addTool(0, 1, DrawingTool::Cursor, QStringLiteral("cursor"), tr("Cursor") + QStringLiteral(" (Ctrl+Alt+1)"));
+    addTool(1, 0, DrawingTool::Pen, QStringLiteral("pen"), tr("Pen") + QStringLiteral(" (Ctrl+Alt+2)"));
+    addTool(1, 1, DrawingTool::Highlighter, QStringLiteral("highlighter"), tr("Highlighter") + QStringLiteral(" (Ctrl+Alt+3)"));
+    addTool(2, 0, DrawingTool::Line, QStringLiteral("line"), tr("Line") + QStringLiteral(" (Ctrl+Alt+4)"));
+    addTool(2, 1, DrawingTool::Arrow, QStringLiteral("arrow"), tr("Arrow") + QStringLiteral(" (Ctrl+Alt+5)"));
+    addTool(3, 0, DrawingTool::Box, QStringLiteral("box"), tr("Box") + QStringLiteral(" (Ctrl+Alt+6)"));
+    addTool(3, 1, DrawingTool::Ellipse, QStringLiteral("ellipse"), tr("Ellipse") + QStringLiteral(" (Ctrl+Alt+O)"));
+    addTool(4, 0, DrawingTool::Numbering, QStringLiteral("number"), tr("Numbering") + QStringLiteral(" (Ctrl+Alt+7)"));
+    addTool(4, 1, DrawingTool::Text, QStringLiteral("text"), tr("Text") + QStringLiteral(" (Ctrl+Alt+8)"));
+    addTool(5, 0, DrawingTool::Eraser, QStringLiteral("eraser"), tr("Eraser") + QStringLiteral(" (Ctrl+Alt+9)"));
 
-    m_clearBtn = makeBtn(QStringLiteral("clear"), QStringLiteral("Clear all (Ctrl+Alt+0)"));
+    m_clearBtn = makeBtn(QStringLiteral("clear"), tr("Clear all") + QStringLiteral(" (Ctrl+Alt+0)"));
     m_clearBtn->setIcon(drawToolIcon(QStringLiteral("clear"), QColor(0xcb, 0xd5, 0xe1)));
     connect(m_clearBtn, &QToolButton::clicked, this, [this]() { m_overlay->clearAll(); });
     grid->addWidget(m_clearBtn, 5, 1);
@@ -213,10 +213,10 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
     cwRow->setSpacing(4);
     m_colorSwatch = new QPushButton(this);
     m_colorSwatch->setFixedSize(24, 22);
-    m_colorSwatch->setToolTip(QStringLiteral("Custom color..."));
+    m_colorSwatch->setToolTip(tr("Custom color..."));
     m_colorSwatch->setCursor(Qt::PointingHandCursor);
     connect(m_colorSwatch, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_overlay->activeColor(), this, QStringLiteral("Drawing color"));
+        const QColor c = QColorDialog::getColor(m_overlay->activeColor(), this, tr("Drawing color"));
         if (c.isValid()) {
             m_overlay->setActiveColor(c);
         }
@@ -225,7 +225,7 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
 
     m_widthBtn = new QToolButton(this);
     m_widthBtn->setFixedSize(28, 22);
-    m_widthBtn->setToolTip(QStringLiteral("Line width / size"));
+    m_widthBtn->setToolTip(tr("Line width / size"));
     m_widthBtn->setCursor(Qt::PointingHandCursor);
     connect(m_widthBtn, &QToolButton::clicked, this, &DrawingToolbar::openWidthMenu);
     cwRow->addWidget(m_widthBtn);
@@ -260,9 +260,9 @@ DrawingToolbar::DrawingToolbar(DrawingOverlay *overlay, QWidget *parent)
     auto *urRow = new QHBoxLayout();
     urRow->setContentsMargins(1, 1, 1, 0);
     urRow->setSpacing(2);
-    m_undoBtn = makeBtn(QStringLiteral("undo"), QStringLiteral("Undo (Ctrl+Z)"));
+    m_undoBtn = makeBtn(QStringLiteral("undo"), tr("Undo") + QStringLiteral(" (Ctrl+Z)"));
     connect(m_undoBtn, &QToolButton::clicked, this, [this]() { m_overlay->undo(); });
-    m_redoBtn = makeBtn(QStringLiteral("redo"), QStringLiteral("Redo (Ctrl+Y)"));
+    m_redoBtn = makeBtn(QStringLiteral("redo"), tr("Redo") + QStringLiteral(" (Ctrl+Y)"));
     connect(m_redoBtn, &QToolButton::clicked, this, [this]() { m_overlay->redo(); });
     urRow->addWidget(m_undoBtn);
     urRow->addWidget(m_redoBtn);
@@ -354,7 +354,7 @@ void DrawingToolbar::openWidthMenu()
     const DrawingTool cur = m_overlay->tool();
     if (cur == DrawingTool::Text || cur == DrawingTool::Numbering) {
         for (int sz : {12, 16, 20, 24, 28, 36, 48}) {
-            QAction *a = menu.addAction(QStringLiteral("%1 px").arg(sz));
+            QAction *a = menu.addAction(tr("%1 px").arg(sz));
             a->setCheckable(true);
             a->setChecked(m_overlay->fontSize() == sz);
             connect(a, &QAction::triggered, this, [this, sz]() { m_overlay->setFontSize(sz); });
@@ -362,7 +362,7 @@ void DrawingToolbar::openWidthMenu()
     } else {
         // Exact pen width choices from B256.
         for (int w : {1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 30}) {
-            QAction *a = menu.addAction(QStringLiteral("%1 px").arg(w));
+            QAction *a = menu.addAction(tr("%1 px").arg(w));
             a->setCheckable(true);
             a->setChecked(m_overlay->activeStrokeWidth() == w);
             connect(a, &QAction::triggered, this, [this, w]() { m_overlay->setActiveStrokeWidth(w); });

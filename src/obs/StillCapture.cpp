@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 
+#include <QCoreApplication>
 #include <QImage>
 #include <QImageWriter>
 #include <QMetaObject>
@@ -159,7 +160,7 @@ void StillCapture::onMainRendered()
     if (!obs_get_video_info(&ovi) || ovi.base_width == 0 || ovi.base_height == 0) {
         for (const PendingRequest &req : ready) {
             QMetaObject::invokeMethod(this, [this, p = req.outputPath]() {
-                emit failed(p, QStringLiteral("OBS video context is not active."));
+                emit failed(p, QCoreApplication::translate("Obscam", "OBS video context is not active."));
             }, Qt::QueuedConnection);
         }
         return;
@@ -209,7 +210,7 @@ void StillCapture::onMainRendered()
     if (image.isNull()) {
         for (const PendingRequest &req : ready) {
             QMetaObject::invokeMethod(this, [this, p = req.outputPath]() {
-                emit failed(p, QStringLiteral("Failed to read back rendered frame from GPU."));
+                emit failed(p, QCoreApplication::translate("Obscam", "Failed to read back rendered frame from GPU."));
             }, Qt::QueuedConnection);
         }
         return;

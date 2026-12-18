@@ -17,7 +17,7 @@ FpsModeDialog::FpsModeDialog(bool preferCfr, QWidget *centerOver)
     : QDialog(nullptr)
     , m_preferCfr(preferCfr)
 {
-    setWindowTitle(QStringLiteral("FPS Settings"));
+    setWindowTitle(tr("FPS Settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -29,19 +29,19 @@ FpsModeDialog::FpsModeDialog(bool preferCfr, QWidget *centerOver)
     root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(12);
 
-    auto *box = new QGroupBox(QStringLiteral("Frame Rate Mode"), this);
+    auto *box = new QGroupBox(tr("Frame Rate Mode"), this);
     auto *bl = new QVBoxLayout(box);
     bl->setContentsMargins(16, 14, 16, 14);
     bl->setSpacing(8);
 
-    m_vfrRadio = new QRadioButton(QStringLiteral("Use VFR - Variable Frame Rate"), box);
-    m_cfrRadio = new QRadioButton(QStringLiteral("Prefer CFR - Constant Frame Rate (Recommended)"), box);
+    m_vfrRadio = new QRadioButton(tr("Use VFR - Variable Frame Rate"), box);
+    m_cfrRadio = new QRadioButton(tr("Prefer CFR - Constant Frame Rate (Recommended)"), box);
     m_cfrRadio->setChecked(m_preferCfr);
     m_vfrRadio->setChecked(!m_preferCfr);
 
     auto *note = new QLabel(
-        QStringLiteral("Obscam captures on a fixed compositor cadence (CFR). "
-                       "VFR is stored as a preference; duplicate frames may be skipped when supported."),
+        tr("Obscam captures on a fixed compositor cadence (CFR). "
+           "VFR is stored as a preference; duplicate frames may be skipped when supported."),
         box);
     note->setWordWrap(true);
     note->setContentsMargins(20, 0, 0, 0);
@@ -54,10 +54,10 @@ FpsModeDialog::FpsModeDialog(bool preferCfr, QWidget *centerOver)
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(92, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 26);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
         m_preferCfr = m_cfrRadio->isChecked();

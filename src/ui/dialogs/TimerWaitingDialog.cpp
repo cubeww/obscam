@@ -27,7 +27,7 @@ TimerWaitingDialog::TimerWaitingDialog(const QDateTime &startAt, bool minimizeTo
     , m_targetAt(startAt)
     , m_minimizeToTray(minimizeToTray)
 {
-    setWindowTitle(QStringLiteral("Timer Recording - Waiting to start"));
+    setWindowTitle(tr("Timer Recording - Waiting to start"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Dialog | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
     setWindowModality(Qt::NonModal);
@@ -38,7 +38,7 @@ TimerWaitingDialog::TimerWaitingDialog(const QDateTime &startAt, bool minimizeTo
     root->setSpacing(10);
 
     auto *info = new QLabel(
-        QStringLiteral("Waiting to start recording at %1.")
+        tr("Waiting to start recording at %1.")
             .arg(m_targetAt.toString(QStringLiteral("yyyy/MM/dd HH:mm:ss"))),
         this);
     root->addWidget(info);
@@ -62,7 +62,7 @@ TimerWaitingDialog::TimerWaitingDialog(const QDateTime &startAt, bool minimizeTo
 
     auto *row = new QHBoxLayout();
     row->addStretch();
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(86, 27);
     cancelBtn->setDefault(true);
     connect(cancelBtn, &QPushButton::clicked, this, [this]() {
@@ -98,8 +98,8 @@ void TimerWaitingDialog::onTick()
 
     const int pct = static_cast<int>(qBound(qint64{0}, (elapsedMs * 1000) / totalMs, qint64{1000}));
     m_bar->setValue(pct);
-    m_elapsedLbl->setText(QStringLiteral("Elapsed Time:  %1").arg(formatHms(elapsedMs / 1000)));
-    m_remainingLbl->setText(QStringLiteral("Remaining Time:  %1").arg(formatHms((remMs + 999) / 1000)));
+    m_elapsedLbl->setText(tr("Elapsed Time:  %1").arg(formatHms(elapsedMs / 1000)));
+    m_remainingLbl->setText(tr("Remaining Time:  %1").arg(formatHms((remMs + 999) / 1000)));
 
     if (now >= m_targetAt) {
         m_finished = true;

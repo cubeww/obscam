@@ -4,6 +4,7 @@
 #include "ui/theme/IconProvider.h"
 
 #include <QAbstractButton>
+#include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -175,8 +176,8 @@ public:
         setChecked(true);
         setFixedSize(32, 18);
         setCursor(Qt::PointingHandCursor);
-        setAccessibleName(QStringLiteral("Hardware encoder"));
-        setToolTip(QStringLiteral("Toggle hardware-accelerated H.264 export (NVENC)"));
+        setAccessibleName(QCoreApplication::translate("Obscam", "Hardware encoder"));
+        setToolTip(QCoreApplication::translate("Obscam", "Toggle hardware-accelerated H.264 export (NVENC)"));
     }
 
     QSize sizeHint() const override { return {32, 18}; }
@@ -291,7 +292,7 @@ TransportBar::TransportBar(QWidget *parent)
         },
         seekPage);
     m_seekSlider->setEnabled(false);
-    m_seekSlider->setAccessibleName(QStringLiteral("Seek"));
+    m_seekSlider->setAccessibleName(tr("Seek"));
     sr->addWidget(m_seekSlider, 1);
 
     m_muteBtn = new QToolButton(seekPage);
@@ -299,8 +300,8 @@ TransportBar::TransportBar(QWidget *parent)
     m_muteBtn->setFixedSize(24, 24);
     m_muteBtn->setIconSize({16, 16});
     m_muteBtn->setCursor(Qt::PointingHandCursor);
-    m_muteBtn->setToolTip(QStringLiteral("Mute / Unmute"));
-    m_muteBtn->setAccessibleName(QStringLiteral("Mute"));
+    m_muteBtn->setToolTip(tr("Mute / Unmute"));
+    m_muteBtn->setAccessibleName(tr("Mute"));
     connect(m_muteBtn, &QToolButton::clicked, this, &TransportBar::muteToggled);
     sr->addWidget(m_muteBtn);
 
@@ -310,7 +311,7 @@ TransportBar::TransportBar(QWidget *parent)
         seekPage);
     m_volSlider->setFixedWidth(96);
     m_volSlider->setValue(1.0);
-    m_volSlider->setAccessibleName(QStringLiteral("Volume"));
+    m_volSlider->setAccessibleName(tr("Volume"));
     sr->addWidget(m_volSlider);
 
     m_fsBtn = new QToolButton(seekPage);
@@ -318,8 +319,8 @@ TransportBar::TransportBar(QWidget *parent)
     m_fsBtn->setFixedSize(24, 24);
     m_fsBtn->setIconSize({15, 15});
     m_fsBtn->setCursor(Qt::PointingHandCursor);
-    m_fsBtn->setToolTip(QStringLiteral("Fullscreen"));
-    m_fsBtn->setAccessibleName(QStringLiteral("Fullscreen"));
+    m_fsBtn->setToolTip(tr("Fullscreen"));
+    m_fsBtn->setAccessibleName(tr("Fullscreen"));
     connect(m_fsBtn, &QToolButton::clicked, this, &TransportBar::fullscreenToggled);
     sr->addWidget(m_fsBtn);
 
@@ -345,8 +346,8 @@ TransportBar::TransportBar(QWidget *parent)
     m_editMuteBtn->setFixedSize(24, 24);
     m_editMuteBtn->setIconSize({16, 16});
     m_editMuteBtn->setCursor(Qt::PointingHandCursor);
-    m_editMuteBtn->setToolTip(QStringLiteral("Mute / Unmute"));
-    m_editMuteBtn->setAccessibleName(QStringLiteral("Mute"));
+    m_editMuteBtn->setToolTip(tr("Mute / Unmute"));
+    m_editMuteBtn->setAccessibleName(tr("Mute"));
     connect(m_editMuteBtn, &QToolButton::clicked, this, &TransportBar::muteToggled);
     sideBtns->addWidget(m_editMuteBtn);
 
@@ -355,8 +356,8 @@ TransportBar::TransportBar(QWidget *parent)
     m_editFsBtn->setFixedSize(24, 24);
     m_editFsBtn->setIconSize({15, 15});
     m_editFsBtn->setCursor(Qt::PointingHandCursor);
-    m_editFsBtn->setToolTip(QStringLiteral("Fullscreen"));
-    m_editFsBtn->setAccessibleName(QStringLiteral("Fullscreen"));
+    m_editFsBtn->setToolTip(tr("Fullscreen"));
+    m_editFsBtn->setAccessibleName(tr("Fullscreen"));
     connect(m_editFsBtn, &QToolButton::clicked, this, &TransportBar::fullscreenToggled);
     sideBtns->addWidget(m_editFsBtn);
     er->addLayout(sideBtns);
@@ -385,8 +386,8 @@ TransportBar::TransportBar(QWidget *parent)
     m_stopBtn->setFixedSize(28, 28);
     m_stopBtn->setIconSize({14, 14});
     m_stopBtn->setCursor(Qt::PointingHandCursor);
-    m_stopBtn->setToolTip(QStringLiteral("Stop"));
-    m_stopBtn->setAccessibleName(QStringLiteral("Stop"));
+    m_stopBtn->setToolTip(tr("Stop"));
+    m_stopBtn->setAccessibleName(tr("Stop"));
     m_stopBtn->setEnabled(false);
     connect(m_stopBtn, &QToolButton::clicked, this, &TransportBar::stopRequested);
     ctrlRow->addWidget(m_stopBtn);
@@ -401,7 +402,7 @@ TransportBar::TransportBar(QWidget *parent)
     m_rateBtn->setFixedHeight(24);
     m_rateBtn->setMinimumWidth(42);
     m_rateBtn->setCursor(Qt::PointingHandCursor);
-    m_rateBtn->setToolTip(QStringLiteral("Playback speed"));
+    m_rateBtn->setToolTip(tr("Playback speed"));
     connect(m_rateBtn, &QPushButton::clicked, this, &TransportBar::showRateMenu);
     ctrlRow->addWidget(m_rateBtn);
 
@@ -411,7 +412,7 @@ TransportBar::TransportBar(QWidget *parent)
     auto *hwLay = new QHBoxLayout(m_hwGroup);
     hwLay->setContentsMargins(0, 0, 6, 0);
     hwLay->setSpacing(6);
-    auto *hwLbl = new QLabel(QStringLiteral("HW"), m_hwGroup);
+    auto *hwLbl = new QLabel(tr("HW"), m_hwGroup);
     hwLbl->setStyleSheet(QStringLiteral("color:#cbd5e1; font-size:12px; font-weight:600;"));
     hwLay->addWidget(hwLbl);
     m_hwSwitch = new detail::HwToggleSwitch(m_hwGroup);
@@ -420,7 +421,7 @@ TransportBar::TransportBar(QWidget *parent)
     m_hwGroup->setVisible(false);
     ctrlRow->addWidget(m_hwGroup);
 
-    m_editBtn = new QPushButton(QStringLiteral(" Edit"), this);
+    m_editBtn = new QPushButton(QStringLiteral(" ") + tr("Edit"), this);
     m_editBtn->setObjectName(QStringLiteral("PlayerPrimaryBtn"));
     m_editBtn->setFixedSize(90, 34);
     m_editBtn->setIcon(makeStatefulIcon(QStringLiteral("scissors"), {14, 14},
@@ -431,7 +432,7 @@ TransportBar::TransportBar(QWidget *parent)
     connect(m_editBtn, &QPushButton::clicked, this, &TransportBar::editRequested);
     ctrlRow->addWidget(m_editBtn);
 
-    m_exportBtn = new QPushButton(QStringLiteral("Export"), this);
+    m_exportBtn = new QPushButton(tr("Export"), this);
     m_exportBtn->setObjectName(QStringLiteral("PlayerPrimaryBtn"));
     m_exportBtn->setFixedSize(84, 34);
     m_exportBtn->setCursor(Qt::PointingHandCursor);
@@ -439,7 +440,7 @@ TransportBar::TransportBar(QWidget *parent)
     connect(m_exportBtn, &QPushButton::clicked, this, &TransportBar::exportRequested);
     ctrlRow->addWidget(m_exportBtn);
 
-    m_cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    m_cancelBtn = new QPushButton(tr("Cancel"), this);
     m_cancelBtn->setObjectName(QStringLiteral("PlayerSecondaryBtn"));
     m_cancelBtn->setFixedSize(84, 34);
     m_cancelBtn->setCursor(Qt::PointingHandCursor);
@@ -548,7 +549,7 @@ void TransportBar::setHardwareAvailable(bool available)
     m_hwSwitch->setEnabled(available);
     if (!available) {
         m_hwSwitch->setChecked(false);
-        m_hwSwitch->setToolTip(QStringLiteral("No NVENC hardware encoder detected; using CPU x264"));
+        m_hwSwitch->setToolTip(tr("No NVENC hardware encoder detected; using CPU x264"));
     }
 }
 
@@ -606,8 +607,8 @@ void TransportBar::refreshIcons()
 
     m_playBtn->setIcon(makeStatefulIcon(m_playing ? QStringLiteral("pause") : QStringLiteral("play"),
                                         {16, 16}, normal, disabled, dpr));
-    m_playBtn->setToolTip(m_playing ? QStringLiteral("Pause (Space)") : QStringLiteral("Play (Space)"));
-    m_playBtn->setAccessibleName(m_playing ? QStringLiteral("Pause") : QStringLiteral("Play"));
+    m_playBtn->setToolTip((m_playing ? tr("Pause") : tr("Play")) + QStringLiteral(" (Space)"));
+    m_playBtn->setAccessibleName(m_playing ? tr("Pause") : tr("Play"));
 
     m_stopBtn->setIcon(makeStatefulIcon(QStringLiteral("stop-square"), {14, 14}, normal, disabled, dpr));
 

@@ -3,6 +3,7 @@
 #include "core/Log.h"
 #include "platform/WindowTracker.h"
 
+#include <QCoreApplication>
 #include <QtGlobal>
 #include <cmath>
 #include <cstring>
@@ -30,8 +31,8 @@ QVector<AudioDeviceEntry> enumDevices(const char *sourceId, bool isInput)
                 QString qid = QString::fromUtf8(id);
                 QString qname = name ? QString::fromUtf8(name) : qid;
                 if (qid == QLatin1String("default")) {
-                    qname = isInput ? QStringLiteral("(Default Input Device)")
-                                    : QStringLiteral("(Default Output Device)");
+                    qname = isInput ? QCoreApplication::translate("Obscam", "(Default Input Device)")
+                                    : QCoreApplication::translate("Obscam", "(Default Output Device)");
                 }
                 list.push_back(AudioDeviceEntry{qid, qname, isInput});
             }

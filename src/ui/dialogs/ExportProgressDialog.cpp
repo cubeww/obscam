@@ -25,7 +25,7 @@ ExportProgressDialog::ExportProgressDialog(const media::ExportOptions &options, 
     , m_centerOver(centerOver)
 {
     setObjectName(QStringLiteral("ExportProgressDialog"));
-    setWindowTitle(QStringLiteral("Exporting"));
+    setWindowTitle(tr("Exporting"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setWindowModality(Qt::ApplicationModal);
@@ -70,7 +70,7 @@ ExportProgressDialog::ExportProgressDialog(const media::ExportOptions &options, 
     root->setContentsMargins(24, 22, 24, 22);
     root->setSpacing(0);
 
-    auto *heading = new QLabel(QStringLiteral("Exporting..."), this);
+    auto *heading = new QLabel(tr("Exporting..."), this);
     heading->setObjectName(QStringLiteral("ExportHeading"));
     root->addWidget(heading);
     root->addSpacing(16);
@@ -81,7 +81,7 @@ ExportProgressDialog::ExportProgressDialog(const media::ExportOptions &options, 
     root->addWidget(m_fileLabel);
     root->addSpacing(16);
 
-    m_pctLabel = new QLabel(QStringLiteral("0% complete"), this);
+    m_pctLabel = new QLabel(tr("0% complete"), this);
     m_pctLabel->setObjectName(QStringLiteral("ExportPct"));
     root->addWidget(m_pctLabel);
     root->addSpacing(8);
@@ -97,14 +97,14 @@ ExportProgressDialog::ExportProgressDialog(const media::ExportOptions &options, 
 
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    m_cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    m_cancelBtn = new QPushButton(tr("Cancel"), this);
     m_cancelBtn->setObjectName(QStringLiteral("ExportCancelBtn"));
     m_cancelBtn->setFixedSize(104, 34);
     m_cancelBtn->setCursor(Qt::PointingHandCursor);
     connect(m_cancelBtn, &QPushButton::clicked, this, [this]() {
         m_cancel.store(true, std::memory_order_relaxed);
         m_cancelBtn->setEnabled(false);
-        m_pctLabel->setText(QStringLiteral("Cancelling..."));
+        m_pctLabel->setText(tr("Cancelling..."));
     });
     btnRow->addWidget(m_cancelBtn);
     btnRow->addStretch();
@@ -148,7 +148,7 @@ void ExportProgressDialog::onProgress(int percent)
     if (m_finished) return;
     const int p = qBound(0, percent, 100);
     m_bar->setValue(p);
-    m_pctLabel->setText(QStringLiteral("%1% complete").arg(p));
+    m_pctLabel->setText(tr("%1% complete").arg(p));
 }
 
 void ExportProgressDialog::onFinished(const media::ExportResult &res)
@@ -158,7 +158,7 @@ void ExportProgressDialog::onFinished(const media::ExportResult &res)
     joinWorker();
     if (res.success) {
         m_bar->setValue(100);
-        m_pctLabel->setText(QStringLiteral("100% complete"));
+        m_pctLabel->setText(tr("100% complete"));
         QDialog::done(QDialog::Accepted);
     } else {
         QDialog::done(QDialog::Rejected);

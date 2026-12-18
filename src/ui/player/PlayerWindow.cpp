@@ -11,6 +11,7 @@
 #include "ui/theme/IconProvider.h"
 
 #include <QCloseEvent>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDir>
 #include <QEvent>
@@ -116,7 +117,7 @@ public:
         closeBtn->setIcon(makeTintedIcon(QStringLiteral("win-close"), {12, 12}, QColor(0xcb, 0xd5, 0xe1)));
         closeBtn->setIconSize({12, 12});
         closeBtn->setCursor(Qt::PointingHandCursor);
-        closeBtn->setAccessibleName(QStringLiteral("Close"));
+        closeBtn->setAccessibleName(QCoreApplication::translate("Obscam", "Close"));
         connect(closeBtn, &QToolButton::clicked, this, &QDialog::reject);
         hdr->addWidget(closeBtn);
         root->addLayout(hdr);
@@ -132,7 +133,7 @@ public:
 
         auto *btns = new QHBoxLayout();
         btns->addStretch();
-        auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+        auto *okBtn = new QPushButton(QCoreApplication::translate("Obscam", "OK"), this);
         okBtn->setObjectName(QStringLiteral("AlertOk"));
         okBtn->setFixedSize(96, 32);
         okBtn->setDefault(true);
@@ -168,7 +169,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     m_auxPool.setMaxThreadCount(1);
 
     setObjectName(QStringLiteral("PlayerWindow"));
-    setWindowTitle(QStringLiteral("Obscam Player"));
+    setWindowTitle(tr("Obscam Player"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowMinimizeButtonHint
                    | Qt::WindowMaximizeButtonHint | Qt::WindowSystemMenuHint);
@@ -224,14 +225,14 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     tb->addWidget(sep);
     tb->addSpacing(6);
 
-    m_openBtn = new QPushButton(QStringLiteral("Open media"), m_titleBar);
+    m_openBtn = new QPushButton(tr("Open media"), m_titleBar);
     m_openBtn->setObjectName(QStringLiteral("PlayerTitleOpenBtn"));
     m_openBtn->setCursor(Qt::PointingHandCursor);
     m_openBtn->setFocusPolicy(Qt::NoFocus);
     connect(m_openBtn, &QPushButton::clicked, this, &PlayerWindow::chooseAndOpenFile);
     tb->addWidget(m_openBtn);
 
-    m_titleLabel = new QLabel(QStringLiteral("Obscam Player"), m_titleBar);
+    m_titleLabel = new QLabel(tr("Obscam Player"), m_titleBar);
     m_titleLabel->setObjectName(QStringLiteral("PlayerTitleLabel"));
     m_titleLabel->setAlignment(Qt::AlignCenter);
     m_titleLabel->setTextFormat(Qt::PlainText);
@@ -245,8 +246,8 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     m_folderBtn->setFixedSize(36, kTitleBarH);
     m_folderBtn->setIcon(makeTintedIcon(QStringLiteral("folder"), {14, 14}, QColor(0xcb, 0xd5, 0xe1)));
     m_folderBtn->setIconSize({14, 14});
-    m_folderBtn->setToolTip(QStringLiteral("Open output folder"));
-    m_folderBtn->setAccessibleName(QStringLiteral("Open output folder"));
+    m_folderBtn->setToolTip(tr("Open output folder"));
+    m_folderBtn->setAccessibleName(tr("Open output folder"));
     m_folderBtn->setFocusPolicy(Qt::NoFocus);
     connect(m_folderBtn, &QToolButton::clicked, this, [this]() {
         if (!m_currentPath.isEmpty() && QFileInfo::exists(m_currentPath)) {
@@ -262,7 +263,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     m_minBtn->setFixedSize(38, kTitleBarH);
     m_minBtn->setIcon(makeTintedIcon(QStringLiteral("win-min"), {11, 11}, QColor(0xcb, 0xd5, 0xe1)));
     m_minBtn->setIconSize({11, 11});
-    m_minBtn->setAccessibleName(QStringLiteral("Minimize"));
+    m_minBtn->setAccessibleName(tr("Minimize"));
     m_minBtn->setFocusPolicy(Qt::NoFocus);
     connect(m_minBtn, &QToolButton::clicked, this, &QWidget::showMinimized);
     tb->addWidget(m_minBtn);
@@ -271,7 +272,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     m_maxBtn->setObjectName(QStringLiteral("PlayerWinBtn"));
     m_maxBtn->setFixedSize(38, kTitleBarH);
     m_maxBtn->setIconSize({11, 11});
-    m_maxBtn->setAccessibleName(QStringLiteral("Maximize"));
+    m_maxBtn->setAccessibleName(tr("Maximize"));
     m_maxBtn->setFocusPolicy(Qt::NoFocus);
     connect(m_maxBtn, &QToolButton::clicked, this, [this]() {
         if (isMaximized()) {
@@ -287,7 +288,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     m_closeBtn->setFixedSize(40, kTitleBarH);
     m_closeBtn->setIcon(makeTintedIcon(QStringLiteral("win-close"), {11, 11}, QColor(0xcb, 0xd5, 0xe1)));
     m_closeBtn->setIconSize({11, 11});
-    m_closeBtn->setAccessibleName(QStringLiteral("Close"));
+    m_closeBtn->setAccessibleName(tr("Close"));
     m_closeBtn->setFocusPolicy(Qt::NoFocus);
     connect(m_closeBtn, &QToolButton::clicked, this, &QWidget::close);
     tb->addWidget(m_closeBtn);
@@ -362,7 +363,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
         m_viewport->setMode(VideoViewport::Mode::Blank);
         updateTitleText();
         showDarkError(QStringLiteral("Obscam"),
-                      message.isEmpty() ? QStringLiteral("The input file cannot be opened.") : message);
+                      message.isEmpty() ? tr("The input file cannot be opened.") : message);
     });
 
     refreshWindowControls();
@@ -403,12 +404,12 @@ void PlayerWindow::chooseAndOpenFile()
     const QString startDir = !m_currentPath.isEmpty()
                                  ? QFileInfo(m_currentPath).absolutePath()
                                  : m_defaultFolder;
-    const QString filter = QStringLiteral(
-        "Media Files (*.avi *.mp4 *.m4v *.mov *.mkv *.mp3 *.wav);;"
-        "Video Files (*.avi *.mp4 *.m4v *.mov *.mkv);;"
-        "Audio Files (*.mp3 *.wav);;"
-        "All Files (*.*)");
-    const QString chosen = QFileDialog::getOpenFileName(this, QStringLiteral("Open Media"), startDir, filter);
+    const QString filter =
+        tr("Media Files") + QStringLiteral(" (*.avi *.mp4 *.m4v *.mov *.mkv *.mp3 *.wav);;")
+        + tr("Video Files") + QStringLiteral(" (*.avi *.mp4 *.m4v *.mov *.mkv);;")
+        + tr("Audio Files") + QStringLiteral(" (*.mp3 *.wav);;")
+        + tr("All Files") + QStringLiteral(" (*.*)");
+    const QString chosen = QFileDialog::getOpenFileName(this, tr("Open Media"), startDir, filter);
     if (!chosen.isEmpty()) {
         openFile(chosen, false);
     }
@@ -460,11 +461,11 @@ void PlayerWindow::startExport()
     const media::ExportResult res = dlg.result();
     if (rc == QDialog::Accepted && res.success) {
         if (res.partial && !res.warning.isEmpty()) {
-            showDarkError(QStringLiteral("Partial Export"), res.warning);
+            showDarkError(tr("Partial Export"), res.warning);
         }
         emit exportCompleted(res.outputPath);
     } else if (!res.cancelled && !res.error.isEmpty()) {
-        showDarkError(QStringLiteral("Export Failed"), res.error);
+        showDarkError(tr("Export Failed"), res.error);
     }
     setFocus();
 }
@@ -503,15 +504,15 @@ void PlayerWindow::refreshWindowControls()
     const bool max = isMaximized();
     m_maxBtn->setIcon(makeTintedIcon(max ? QStringLiteral("win-restore") : QStringLiteral("win-max"),
                                      {11, 11}, QColor(0xcb, 0xd5, 0xe1), devicePixelRatioF()));
-    m_maxBtn->setAccessibleName(max ? QStringLiteral("Restore") : QStringLiteral("Maximize"));
-    m_maxBtn->setToolTip(max ? QStringLiteral("Restore") : QStringLiteral("Maximize"));
+    m_maxBtn->setAccessibleName(max ? tr("Restore") : tr("Maximize"));
+    m_maxBtn->setToolTip(max ? tr("Restore") : tr("Maximize"));
 }
 
 void PlayerWindow::updateTitleText()
 {
     if (m_currentPath.isEmpty()) {
-        setWindowTitle(QStringLiteral("Obscam Player"));
-        m_titleLabel->setText(QStringLiteral("Obscam Player"));
+        setWindowTitle(tr("Obscam Player"));
+        m_titleLabel->setText(tr("Obscam Player"));
     } else {
         const QString name = QFileInfo(m_currentPath).fileName();
         setWindowTitle(name);

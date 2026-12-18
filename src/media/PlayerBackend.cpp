@@ -4,6 +4,7 @@
 #include <QAudioDevice>
 #include <QAudioFormat>
 #include <QAudioSink>
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QIODevice>
 #include <QMediaDevices>
@@ -1083,7 +1084,7 @@ void PlayerBackend::workerLoop()
                 QMetaObject::invokeMethod(
                     this,
                     [this, serial, path]() {
-                        onWorkerOpenFailed(serial, path, QStringLiteral("The input file cannot be opened."));
+                        onWorkerOpenFailed(serial, path, QCoreApplication::translate("Obscam", "The input file cannot be opened."));
                     },
                     Qt::QueuedConnection);
                 continue;

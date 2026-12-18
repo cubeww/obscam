@@ -207,7 +207,7 @@ bool ScheduleManager::save() const
 QString ScheduleManager::nextAutoName() const
 {
     for (int i = 1; i < 10000; ++i) {
-        const QString cand = QStringLiteral("Schedule %1").arg(i);
+        const QString cand = tr("Schedule %1").arg(i);
         bool used = false;
         for (const auto &e : m_entries) {
             if (e.name.compare(cand, Qt::CaseInsensitive) == 0) {
@@ -217,7 +217,7 @@ QString ScheduleManager::nextAutoName() const
         }
         if (!used) return cand;
     }
-    return QStringLiteral("Schedule");
+    return tr("Schedule");
 }
 
 void ScheduleManager::addEntry(ScheduleEntry entry)
@@ -379,54 +379,54 @@ ScheduleOccurrence ScheduleManager::nextOccurrence(const ScheduleEntry &entry, c
 QString ScheduleManager::formatTargetSummary(const ScheduleEntry &entry)
 {
     if (entry.targetType == ScheduleTargetType::KeepCurrent) {
-        return QStringLiteral("Current mode");
+        return tr("Current mode");
     }
     if (entry.targetType == ScheduleTargetType::Rectangle) {
         const QRect r = entry.regionRect;
-        return QStringLiteral("Rectangle %1x%2 (%3, %4)")
+        return tr("Rectangle %1x%2 (%3, %4)")
             .arg(r.width()).arg(r.height()).arg(r.x()).arg(r.y());
     }
-    return QStringLiteral("Display %1").arg(entry.displayIndex + 1);
+    return tr("Display %1").arg(entry.displayIndex + 1);
 }
 
 QString ScheduleManager::formatAfterAction(PostRecordAction action)
 {
     switch (action) {
-    case PostRecordAction::ExitApp: return QStringLiteral("Exit Obscam");
-    case PostRecordAction::ShutDown: return QStringLiteral("Shutdown");
-    case PostRecordAction::Hibernate: return QStringLiteral("Hibernate");
-    case PostRecordAction::StartNewRecording: return QStringLiteral("Start new recording");
-    case PostRecordAction::DoNothing: return QStringLiteral("(Do nothing)");
+    case PostRecordAction::ExitApp: return tr("Exit Obscam");
+    case PostRecordAction::ShutDown: return tr("Shutdown");
+    case PostRecordAction::Hibernate: return tr("Hibernate");
+    case PostRecordAction::StartNewRecording: return tr("Start new recording");
+    case PostRecordAction::DoNothing: return tr("(Do nothing)");
     }
-    return QStringLiteral("(Do nothing)");
+    return tr("(Do nothing)");
 }
 
 QString ScheduleManager::statusTextFor(const ScheduleEntry &entry, const QDateTime &now) const
 {
     if (!m_activeId.isEmpty() && entry.id == m_activeId) {
-        return QStringLiteral("Recording");
+        return tr("Recording");
     }
     if (entry.recurrence == ScheduleRecurrence::OneTime
         && !entry.lastFiredKey.isEmpty()
         && entry.lastFiredKey == entry.startDateTime.toString(Qt::ISODate)) {
-        return QStringLiteral("Completed");
+        return tr("Completed");
     }
     if (!entry.active) {
-        return QStringLiteral("Disabled");
+        return tr("Disabled");
     }
     const ScheduleOccurrence occ = nextOccurrence(entry, now);
     if (occ.valid) {
-        return QStringLiteral("Waiting");
+        return tr("Waiting");
     }
     return (entry.recurrence == ScheduleRecurrence::OneTime)
-               ? QStringLiteral("Completed")
-               : QStringLiteral("Inactive");
+               ? tr("Completed")
+               : tr("Inactive");
 }
 
 QString ScheduleManager::summaryText() const
 {
     if (m_entries.isEmpty()) {
-        return QStringLiteral("There are no scheduled recordings.");
+        return tr("There are no scheduled recordings.");
     }
     const QDateTime now = QDateTime::currentDateTime();
     QDateTime soonest;
@@ -439,10 +439,10 @@ QString ScheduleManager::summaryText() const
         }
     }
     if (soonest.isValid()) {
-        return QStringLiteral("Next: %1 (%2)")
+        return tr("Next: %1 (%2)")
             .arg(soonestName, soonest.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
     }
-    return QStringLiteral("%1 scheduled (none active)").arg(m_entries.size());
+    return tr("%1 scheduled (none active)").arg(m_entries.size());
 }
 
 void ScheduleManager::onTick()

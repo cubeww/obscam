@@ -9,6 +9,7 @@
 #include "obs/WebcamMaskFilter.h"
 #include "platform/WindowUtils.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 
@@ -40,19 +41,19 @@ QString videoResetErrorString(int code)
 {
     switch (code) {
     case OBS_VIDEO_SUCCESS:
-        return QStringLiteral("Success");
+        return QCoreApplication::translate("Obscam", "Success");
     case OBS_VIDEO_FAIL:
-        return QStringLiteral("Generic video initialization failure");
+        return QCoreApplication::translate("Obscam", "Generic video initialization failure");
     case OBS_VIDEO_NOT_SUPPORTED:
-        return QStringLiteral("Adapter lacks required graphics support");
+        return QCoreApplication::translate("Obscam", "Adapter lacks required graphics support");
     case OBS_VIDEO_INVALID_PARAM:
-        return QStringLiteral("Invalid video parameters");
+        return QCoreApplication::translate("Obscam", "Invalid video parameters");
     case OBS_VIDEO_CURRENTLY_ACTIVE:
-        return QStringLiteral("Video output is currently active");
+        return QCoreApplication::translate("Obscam", "Video output is currently active");
     case OBS_VIDEO_MODULE_NOT_FOUND:
-        return QStringLiteral("Graphics module (libobs-d3d11) not found");
+        return QCoreApplication::translate("Obscam", "Graphics module (libobs-d3d11) not found");
     default:
-        return QStringLiteral("Unknown error (%1)").arg(code);
+        return QCoreApplication::translate("Obscam", "Unknown error (%1)").arg(code);
     }
 }
 
@@ -117,10 +118,9 @@ bool ObsEngine::initialize(const ObsInitOptions &options, QString *errorMessage)
 
     const QByteArray configPathUtf8 = QDir::toNativeSeparators(options.moduleConfigDir).toUtf8();
     if (!obs_startup("en-US", configPathUtf8.constData(), nullptr)) {
-        const QString msg = QStringLiteral("obs_startup() failed");
-        Log::error(kLogCategory, msg);
+        Log::error(kLogCategory, QStringLiteral("obs_startup() failed"));
         if (errorMessage) {
-            *errorMessage = msg;
+            *errorMessage = QCoreApplication::translate("Obscam", "obs_startup() failed");
         }
         return false;
     }
@@ -151,7 +151,7 @@ bool ObsEngine::initialize(const ObsInitOptions &options, QString *errorMessage)
 
     if (!m_sceneGraph.initialize()) {
         if (errorMessage) {
-            *errorMessage = QStringLiteral("Failed to create primary OBS scene.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Failed to create primary OBS scene.");
         }
         shutdown();
         return false;
@@ -289,10 +289,10 @@ bool ObsEngine::resetVideoInternal(uint32_t baseW, uint32_t baseH, uint32_t outW
     }
     const int rc = obs_reset_video(&ovi);
     if (rc != OBS_VIDEO_SUCCESS) {
-        const QString msg = QStringLiteral("obs_reset_video() failed: %1").arg(videoResetErrorString(rc));
-        Log::error(kLogCategory, msg);
+        const QString reason = videoResetErrorString(rc);
+        Log::error(kLogCategory, QStringLiteral("obs_reset_video() failed: %1").arg(reason));
         if (errorMessage) {
-            *errorMessage = msg;
+            *errorMessage = QCoreApplication::translate("Obscam", "obs_reset_video() failed: %1").arg(reason);
         }
         return false;
     }
@@ -333,10 +333,9 @@ bool ObsEngine::resetAudioInternal(uint32_t sampleRate, int channels, QString *e
     oai.speakers = (channels == 1) ? SPEAKERS_MONO : SPEAKERS_STEREO;
 
     if (!obs_reset_audio(&oai)) {
-        const QString msg = QStringLiteral("obs_reset_audio() failed");
-        Log::error(kLogCategory, msg);
+        Log::error(kLogCategory, QStringLiteral("obs_reset_audio() failed"));
         if (errorMessage) {
-            *errorMessage = msg;
+            *errorMessage = QCoreApplication::translate("Obscam", "obs_reset_audio() failed");
         }
         return false;
     }

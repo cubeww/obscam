@@ -58,10 +58,10 @@ protected:
         p.setFont(QFont(QStringLiteral("Segoe UI"), 10));
         p.setPen(QColor(0xcb, 0xd5, 0xe1));
         p.drawText(QRect(142, 66, 290, 20), Qt::AlignLeft | Qt::AlignVCenter,
-                   QStringLiteral("Open-Source Screen & Audio Recorder"));
+                   QCoreApplication::translate("Obscam", "Open-Source Screen & Audio Recorder"));
         p.setPen(QColor(0x94, 0xa3, 0xb8));
         p.drawText(QRect(142, 86, 290, 20), Qt::AlignLeft | Qt::AlignVCenter,
-                   QStringLiteral("Copyright (C) 2026 Obscam Contributors"));
+                   QCoreApplication::translate("Obscam", "Copyright (C) 2026 Obscam Contributors"));
     }
 
 private:
@@ -81,15 +81,15 @@ AboutPage::AboutPage(const ObsRuntimeSummary &obsSummary, QWidget *parent)
     root->addWidget(new AboutBanner(this));
     root->addSpacing(26);
 
-    auto *h1 = new QLabel(QStringLiteral("License Information"), this);
+    auto *h1 = new QLabel(tr("License Information"), this);
     h1->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h1);
     root->addSpacing(8);
 
     auto *licBox = new QLabel(
-        QStringLiteral("Licensed under the GNU General Public License v3.0 or later\n"
-                       "(GPL-3.0-or-later). Free and open-source software with no\n"
-                       "recording time limits, watermarks, or online activation."),
+        tr("Licensed under the GNU General Public License v3.0 or later\n"
+           "(GPL-3.0-or-later). Free and open-source software with no\n"
+           "recording time limits, watermarks, or online activation."),
         this);
     licBox->setObjectName(QStringLiteral("SummaryBox"));
     licBox->setWordWrap(false);
@@ -98,7 +98,7 @@ AboutPage::AboutPage(const ObsRuntimeSummary &obsSummary, QWidget *parent)
     root->addWidget(licBox);
 
     root->addSpacing(28);
-    auto *h2 = new QLabel(QStringLiteral("Runtime Components"), this);
+    auto *h2 = new QLabel(tr("Runtime Components"), this);
     h2->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h2);
     root->addSpacing(8);
@@ -124,12 +124,12 @@ AboutPage::AboutPage(const ObsRuntimeSummary &obsSummary, QWidget *parent)
         grid->addWidget(vl, row, 1);
     };
 
-    const QString obsVer = obsSummary.version.isEmpty() ? QStringLiteral("not initialized") : obsSummary.version;
+    const QString obsVer = obsSummary.version.isEmpty() ? tr("not initialized") : obsSummary.version;
     addRow(0, QStringLiteral("Qt"), QString::fromLatin1(qVersion()));
-    addRow(1, QStringLiteral("libobs"), QStringLiteral("%1 (%2 modules loaded)").arg(obsVer).arg(obsSummary.loadedModules.size()));
-    addRow(2, QStringLiteral("Video encoders"), QString::number(obsSummary.videoEncoders.size()));
+    addRow(1, QStringLiteral("libobs"), tr("%1 (%2 modules loaded)").arg(obsVer).arg(obsSummary.loadedModules.size()));
+    addRow(2, tr("Video encoders"), QString::number(obsSummary.videoEncoders.size()));
     const QString fullLog = Log::logFilePath();
-    auto *logKey = new QLabel(QStringLiteral("Log file"), this);
+    auto *logKey = new QLabel(tr("Log file"), this);
     logKey->setStyleSheet(QStringLiteral("color:#94a3b8; font-size:12px;"));
     auto *logVal = new QLabel(this);
     logVal->setStyleSheet(QStringLiteral("color:#e2e8f0; font-size:12px;"));

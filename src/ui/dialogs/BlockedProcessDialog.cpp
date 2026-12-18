@@ -16,7 +16,7 @@ BlockedProcessDialog::BlockedProcessDialog(const QStringList &processes, QWidget
     : QDialog(nullptr)
     , m_result(processes)
 {
-    setWindowTitle(QStringLiteral("Blocked process list"));
+    setWindowTitle(tr("Blocked process list"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -29,10 +29,10 @@ BlockedProcessDialog::BlockedProcessDialog(const QStringList &processes, QWidget
     root->setContentsMargins(14, 14, 14, 14);
     root->setSpacing(10);
 
-    root->addWidget(new QLabel(QStringLiteral("The following processes are not allowed to hook."), this));
+    root->addWidget(new QLabel(tr("The following processes are not allowed to hook."), this));
 
     root->addSpacing(4);
-    root->addWidget(new QLabel(QStringLiteral("Example:"), this));
+    root->addWidget(new QLabel(tr("Example:"), this));
 
     auto *example = new QPlainTextEdit(this);
     example->setReadOnly(true);
@@ -44,15 +44,15 @@ BlockedProcessDialog::BlockedProcessDialog(const QStringList &processes, QWidget
 
     m_editor = new QPlainTextEdit(this);
     m_editor->setPlainText(m_result.join(QLatin1Char('\n')));
-    m_editor->setPlaceholderText(QStringLiteral("Enter one executable name per line..."));
+    m_editor->setPlaceholderText(tr("Enter one executable name per line..."));
     root->addWidget(m_editor, 1);
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(88, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(88, 26);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
         QStringList cleaned;

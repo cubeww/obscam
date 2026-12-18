@@ -31,16 +31,16 @@ HomeView::HomeView(AppState *state, LibraryIndex *libraryIndex, QWidget *parent)
 
     struct TabDef {
         HomeTab tab;
-        const char *label;
+        QString label;
     };
     const TabDef defs[] = {
-        {HomeTab::GetStarted, "Get Started"},
-        {HomeTab::Videos, "Videos"},
-        {HomeTab::Audios, "Audios"},
-        {HomeTab::Images, "Images"},
+        {HomeTab::GetStarted, tr("Get Started")},
+        {HomeTab::Videos, tr("Videos")},
+        {HomeTab::Audios, tr("Audios")},
+        {HomeTab::Images, tr("Images")},
     };
     for (int i = 0; i < 4; ++i) {
-        auto *btn = new QPushButton(QString::fromLatin1(defs[i].label), this);
+        auto *btn = new QPushButton(defs[i].label, this);
         btn->setObjectName(QStringLiteral("HomeTabBtn"));
         btn->setCursor(Qt::PointingHandCursor);
         const HomeTab tab = defs[i].tab;

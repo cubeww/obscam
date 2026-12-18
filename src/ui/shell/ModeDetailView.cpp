@@ -80,7 +80,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     backBtn->setFixedSize(69, 40);
     backBtn->setIcon(makeTintedIcon(QStringLiteral("back-arrow"), {16, 16}, QColor(0xcb, 0xd5, 0xe1)));
     backBtn->setIconSize({16, 16});
-    backBtn->setToolTip(QStringLiteral("Back to Get Started"));
+    backBtn->setToolTip(tr("Back to Get Started"));
     backBtn->setCursor(Qt::PointingHandCursor);
     connect(backBtn, &QToolButton::clicked, this, [this]() {
         m_state->setModeIfIdle(CaptureMode::None);
@@ -90,23 +90,23 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     struct StripEntry {
         CaptureMode mode;
         const char *icon;
-        const char *tip;
+        QString tip;
     };
     const StripEntry entries[] = {
-        {CaptureMode::Rectangle, "mode-rectangle", "Screen Recording Mode - Rectangle on a screen"},
-        {CaptureMode::Fullscreen, "mode-fullscreen", "Screen Recording Mode - Fullscreen"},
-        {CaptureMode::SpecificWindow, "mode-window", "Screen Recording Mode - Specific window"},
-        {CaptureMode::AroundMouse, "mode-mouse", "Screen Recording Mode - Around mouse"},
-        {CaptureMode::Device, "mode-device", "Device Recording Mode"},
-        {CaptureMode::Game, "mode-game", "Game Recording Mode"},
-        {CaptureMode::AudioOnly, "mode-audio", "Audio-only Recording Mode"},
+        {CaptureMode::Rectangle, "mode-rectangle", tr("Screen Recording Mode - Rectangle on a screen")},
+        {CaptureMode::Fullscreen, "mode-fullscreen", tr("Screen Recording Mode - Fullscreen")},
+        {CaptureMode::SpecificWindow, "mode-window", tr("Screen Recording Mode - Specific window")},
+        {CaptureMode::AroundMouse, "mode-mouse", tr("Screen Recording Mode - Around mouse")},
+        {CaptureMode::Device, "mode-device", tr("Device Recording Mode")},
+        {CaptureMode::Game, "mode-game", tr("Game Recording Mode")},
+        {CaptureMode::AudioOnly, "mode-audio", tr("Audio-only Recording Mode")},
     };
     for (const auto &e : entries) {
         auto *btn = new QToolButton(this);
         btn->setObjectName(QStringLiteral("StripBtn"));
         btn->setFixedSize(70, 40);
         btn->setIconSize({22, 22});
-        btn->setToolTip(QString::fromLatin1(e.tip));
+        btn->setToolTip(e.tip);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setProperty("iconName", QString::fromLatin1(e.icon));
         const CaptureMode m = e.mode;
@@ -148,7 +148,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     rightCol->setContentsMargins(0, 2, 0, 0);
     rightCol->setSpacing(0);
 
-    m_recHotkeyCheck = new QCheckBox(QStringLiteral("Record/Stop"), this);
+    m_recHotkeyCheck = new QCheckBox(tr("Record/Stop"), this);
     connect(m_recHotkeyCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.recording.recordStopHotkey.enabled = on; });
@@ -172,7 +172,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     igl->setContentsMargins(0, 14, 0, 0);
     igl->setSpacing(6);
 
-    m_imgHotkeyCheck = new QCheckBox(QStringLiteral("Image capture"), m_imgHotkeyGroup);
+    m_imgHotkeyCheck = new QCheckBox(tr("Image capture"), m_imgHotkeyGroup);
     connect(m_imgHotkeyCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.image.captureHotkey.enabled = on; });
@@ -200,7 +200,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     m_hotkeyWarnLabel->setWordWrap(true);
     m_hotkeyWarnLabel->setStyleSheet(QStringLiteral("color:#fca5a5; font-size:10.5px; background:transparent;"));
     wl->addWidget(m_hotkeyWarnLabel);
-    auto *retryBtn = new QPushButton(QStringLiteral("Retry hotkeys"), m_hotkeyWarnRow);
+    auto *retryBtn = new QPushButton(tr("Retry hotkeys"), m_hotkeyWarnRow);
     retryBtn->setCursor(Qt::PointingHandCursor);
     retryBtn->setFlat(true);
     retryBtn->setStyleSheet(QStringLiteral(
@@ -212,7 +212,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     rightCol->addWidget(m_hotkeyWarnRow);
 
     rightCol->addSpacing(18);
-    auto *recSettingsBtn = new QPushButton(QStringLiteral("Record Settings"), this);
+    auto *recSettingsBtn = new QPushButton(tr("Record Settings"), this);
     recSettingsBtn->setObjectName(QStringLiteral("ActionBtn"));
     recSettingsBtn->setFixedSize(150, 29);
     recSettingsBtn->setCursor(Qt::PointingHandCursor);
@@ -220,7 +220,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
     rightCol->addWidget(recSettingsBtn);
 
     rightCol->addSpacing(8);
-    auto *formatBtn = new QPushButton(QStringLiteral("Format"), this);
+    auto *formatBtn = new QPushButton(tr("Format"), this);
     formatBtn->setObjectName(QStringLiteral("ActionBtn"));
     formatBtn->setFixedSize(150, 29);
     formatBtn->setCursor(Qt::PointingHandCursor);
@@ -229,7 +229,7 @@ ModeDetailView::ModeDetailView(AppState *state, QWidget *parent)
 
     rightCol->addStretch();
 
-    m_startRecBtn = new QPushButton(QStringLiteral("  Start recording"), this);
+    m_startRecBtn = new QPushButton(QStringLiteral("  ") + tr("Start recording"), this);
     m_startRecBtn->setObjectName(QStringLiteral("StartRecBtn"));
     m_startRecBtn->setFixedSize(150, 38);
     m_startRecBtn->setIconSize({18, 18});
@@ -257,11 +257,11 @@ QWidget *ModeDetailView::buildRectanglePage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Screen Recording - Rectangle on a screen"), page));
+    l->addWidget(makeHeading(tr("Screen Recording - Rectangle on a screen"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record a partial area in the rectangle window."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record a partial area in the rectangle window."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Select a size and area to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Select a size and area to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(38);
 
     auto *ctrlGrid = new QGridLayout();
@@ -270,7 +270,7 @@ QWidget *ModeDetailView::buildRectanglePage()
     ctrlGrid->setColumnMinimumWidth(0, 232);
     ctrlGrid->setColumnStretch(2, 1);
 
-    auto *pickBtn = new QPushButton(QStringLiteral("Select a recording area"), page);
+    auto *pickBtn = new QPushButton(tr("Select a recording area"), page);
     pickBtn->setObjectName(QStringLiteral("ActionBtn"));
     pickBtn->setFixedSize(232, 30);
     pickBtn->setCursor(Qt::PointingHandCursor);
@@ -288,7 +288,7 @@ QWidget *ModeDetailView::buildRectanglePage()
             return;
         }
         if (kind == QLatin1String("custom")) {
-            CustomSizeDialog dlg(m_state->target().regionRect.size(), QStringLiteral("Custom size"), window());
+            CustomSizeDialog dlg(m_state->target().regionRect.size(), tr("Custom size"), window());
             if (dlg.exec() == QDialog::Accepted) {
                 CaptureTarget t = m_state->target();
                 t.regionRect.setSize(dlg.resultSize());
@@ -324,7 +324,7 @@ QWidget *ModeDetailView::buildRectanglePage()
     });
     ctrlGrid->addWidget(m_rectSizeCombo, 0, 1);
 
-    m_rectCountdownCheck = new QCheckBox(QStringLiteral("Show countdown timer"), page);
+    m_rectCountdownCheck = new QCheckBox(tr("Show countdown timer"), page);
     connect(m_rectCountdownCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.recording.showCountdown = on; });
@@ -336,7 +336,7 @@ QWidget *ModeDetailView::buildRectanglePage()
     m_rectCountdownCombo->setObjectName(QStringLiteral("DarkCombo"));
     m_rectCountdownCombo->setFixedSize(142, 28);
     for (int sec = 1; sec <= 10; ++sec) {
-        m_rectCountdownCombo->addItem(QStringLiteral("%1 sec").arg(sec), sec);
+        m_rectCountdownCombo->addItem(tr("%1 sec").arg(sec), sec);
     }
     connect(m_rectCountdownCombo, &QComboBox::activated, this, [this](int idx) {
         const int sec = m_rectCountdownCombo->itemData(idx).toInt();
@@ -346,7 +346,7 @@ QWidget *ModeDetailView::buildRectanglePage()
     l->addLayout(ctrlGrid);
 
     l->addSpacing(10);
-    m_rectRestoreFrameBtn = new QPushButton(QStringLiteral("Show rectangle frame"), page);
+    m_rectRestoreFrameBtn = new QPushButton(tr("Show rectangle frame"), page);
     m_rectRestoreFrameBtn->setObjectName(QStringLiteral("ActionBtn"));
     m_rectRestoreFrameBtn->setFixedHeight(26);
     m_rectRestoreFrameBtn->setStyleSheet(QStringLiteral("padding: 0 12px;"));
@@ -371,16 +371,16 @@ QWidget *ModeDetailView::buildFullscreenPage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Screen Recording - Fullscreen"), page));
+    l->addWidget(makeHeading(tr("Screen Recording - Fullscreen"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record the whole screen of your display."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record the whole screen of your display."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Choose a monitor to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Choose a monitor to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(38);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(10);
-    row->addWidget(makeBody(QStringLiteral("Recording target:"), page));
+    row->addWidget(makeBody(tr("Recording target:"), page));
     m_displayCombo = new QComboBox(page);
     m_displayCombo->setObjectName(QStringLiteral("DarkCombo"));
     m_displayCombo->setFixedSize(196, 30);
@@ -395,7 +395,7 @@ QWidget *ModeDetailView::buildFullscreenPage()
     l->addLayout(row);
 
     l->addSpacing(14);
-    m_fsBarCheck = new QCheckBox(QStringLiteral("Always show the control bar in fullscreen mode"), page);
+    m_fsBarCheck = new QCheckBox(tr("Always show the control bar in fullscreen mode"), page);
     connect(m_fsBarCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) {
@@ -418,20 +418,20 @@ QWidget *ModeDetailView::buildSpecificWindowPage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Screen Recording - Specific window"), page));
+    l->addWidget(makeHeading(tr("Screen Recording - Specific window"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record a selected window even if it is covered by another window."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record a selected window even if it is covered by another window."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Choose a window to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Choose a window to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(38);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(10);
-    row->addWidget(makeBody(QStringLiteral("Recording target:"), page));
+    row->addWidget(makeBody(tr("Recording target:"), page));
     auto *winCombo = new PopupNotifyCombo(page);
     winCombo->setObjectName(QStringLiteral("DarkCombo"));
     winCombo->setFixedSize(268, 30);
-    winCombo->addItem(QStringLiteral("Please click on the recording target window..."), QVariant::fromValue<quintptr>(0));
+    winCombo->addItem(tr("Please click on the recording target window..."), QVariant::fromValue<quintptr>(0));
     winCombo->onBeforePopup = [this]() { refreshWindowComboPopup(); };
     connect(winCombo, &QComboBox::activated, this, [this, winCombo](int idx) {
         const QString kind = winCombo->itemData(idx, Qt::UserRole + 1).toString();
@@ -450,7 +450,7 @@ QWidget *ModeDetailView::buildSpecificWindowPage()
     l->addLayout(row);
 
     l->addSpacing(14);
-    m_windowProcAudioCheck = new QCheckBox(QStringLiteral("Capture audio exclusively from a specific window process"), page);
+    m_windowProcAudioCheck = new QCheckBox(tr("Capture audio exclusively from a specific window process"), page);
     connect(m_windowProcAudioCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.recording.captureWindowProcessAudioOnly = on; });
@@ -468,16 +468,16 @@ QWidget *ModeDetailView::buildAroundMousePage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Screen Recording - Around mouse"), page));
+    l->addWidget(makeHeading(tr("Screen Recording - Around mouse"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record around the mouse cursor being moved by the user over the desktop screen."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record around the mouse cursor being moved by the user over the desktop screen."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Choose a certain size to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Choose a certain size to be captured.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(38);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(10);
-    row->addWidget(makeBody(QStringLiteral("Recording target:"), page));
+    row->addWidget(makeBody(tr("Recording target:"), page));
     m_aroundSizeCombo = new QComboBox(page);
     m_aroundSizeCombo->setObjectName(QStringLiteral("DarkCombo"));
     m_aroundSizeCombo->setFixedSize(196, 30);
@@ -490,12 +490,12 @@ QWidget *ModeDetailView::buildAroundMousePage()
     for (const QSize &sz : presets) {
         m_aroundSizeCombo->addItem(QStringLiteral("%1x%2").arg(sz.width()).arg(sz.height()), sz);
     }
-    m_aroundSizeCombo->addItem(QStringLiteral("Fullscreen"), QSize(-1, -1));
-    m_aroundSizeCombo->addItem(QStringLiteral("Custom size..."), QSize());
+    m_aroundSizeCombo->addItem(tr("Fullscreen"), QSize(-1, -1));
+    m_aroundSizeCombo->addItem(tr("Custom size..."), QSize());
     connect(m_aroundSizeCombo, &QComboBox::activated, this, [this](int idx) {
         QSize sz = m_aroundSizeCombo->itemData(idx).toSize();
         if (sz.isEmpty()) {
-            CustomSizeDialog dlg(m_state->settings().ui.aroundMouseSize, QStringLiteral("Custom size"), window());
+            CustomSizeDialog dlg(m_state->settings().ui.aroundMouseSize, tr("Custom size"), window());
             if (dlg.exec() == QDialog::Accepted) {
                 sz = dlg.resultSize();
             } else {
@@ -516,7 +516,7 @@ QWidget *ModeDetailView::buildAroundMousePage()
     l->addLayout(row);
 
     l->addSpacing(14);
-    m_aroundCursorCheck = new QCheckBox(QStringLiteral("Show mouse cursor"), page);
+    m_aroundCursorCheck = new QCheckBox(tr("Show mouse cursor"), page);
     connect(m_aroundCursorCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.recording.showCursor = on; });
@@ -534,11 +534,11 @@ QWidget *ModeDetailView::buildDevicePage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Device Recording Mode"), page));
+    l->addWidget(makeHeading(tr("Device Recording Mode"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record external video devices such as a webcam, capture card, console, or smartphone."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record external video devices such as a webcam, capture card, console, or smartphone."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Select a webcam or capture device.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Select a webcam or capture device.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addStretch();
     return page;
 }
@@ -550,24 +550,24 @@ QWidget *ModeDetailView::buildGamePage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Game Recording Mode"), page));
+    l->addWidget(makeHeading(tr("Game Recording Mode"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record DirectX, OpenGL, or Vulkan gameplay while showing FPS."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record DirectX, OpenGL, or Vulkan gameplay while showing FPS."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("1. Start a game and focus its window.\n2. Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("1. Start a game and focus its window.\n2. Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(44);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(8);
-    row->addWidget(makeBody(QStringLiteral("Recording target:"), page));
-    m_gameTargetLabel = makeBody(QStringLiteral("Waiting for a game"), page);
+    row->addWidget(makeBody(tr("Recording target:"), page));
+    m_gameTargetLabel = makeBody(tr("Waiting for a game"), page);
     m_gameTargetLabel->setWordWrap(false);
     row->addWidget(m_gameTargetLabel);
     row->addStretch();
     l->addLayout(row);
 
     l->addSpacing(14);
-    m_gameFpsCheck = new QCheckBox(QStringLiteral("Show FPS Overlay"), page);
+    m_gameFpsCheck = new QCheckBox(tr("Show FPS Overlay"), page);
     connect(m_gameFpsCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.fps.showOverlay = on; });
@@ -585,44 +585,44 @@ QWidget *ModeDetailView::buildAudioOnlyPage()
     l->setContentsMargins(0, 8, 0, 0);
     l->setSpacing(0);
 
-    l->addWidget(makeHeading(QStringLiteral("Audio-only Recording Mode"), page));
+    l->addWidget(makeHeading(tr("Audio-only Recording Mode"), page));
     l->addSpacing(14);
-    l->addWidget(makeBody(QStringLiteral("This mode allows you to record only the audio, such as the speaker and microphone."), page));
+    l->addWidget(makeBody(tr("This mode allows you to record only the audio, such as the speaker and microphone."), page));
     l->addSpacing(20);
-    l->addWidget(makeBody(QStringLiteral("Click the 'REC' button or press the record hotkey."), page));
+    l->addWidget(makeBody(tr("Click the 'REC' button or press the record hotkey."), page));
     l->addSpacing(28);
 
     auto *row = new QHBoxLayout();
     row->setSpacing(8);
-    row->addWidget(makeBody(QStringLiteral("Recording source:"), page));
-    m_audioSourceLabel = makeBody(QStringLiteral("Computer sound"), page);
+    row->addWidget(makeBody(tr("Recording source:"), page));
+    m_audioSourceLabel = makeBody(tr("Computer sound"), page);
     m_audioSourceLabel->setWordWrap(false);
     row->addWidget(m_audioSourceLabel);
     row->addStretch();
     l->addLayout(row);
 
     l->addSpacing(12);
-    m_audioSpeakerCheck = new QCheckBox(QStringLiteral("Record computer sound"), page);
+    m_audioSpeakerCheck = new QCheckBox(tr("Record computer sound"), page);
     connect(m_audioSpeakerCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (m_syncing) {
             return;
         }
         m_state->updateSettings([on](Settings &s) { s.audio.audioOnlySpeaker = on; });
         if (!on && !m_state->settings().audio.audioOnlyMic) {
-            m_state->showTransientStatus(QStringLiteral("Enable at least one audio device to record."));
+            m_state->showTransientStatus(tr("Enable at least one audio device to record."));
         }
     });
     l->addWidget(m_audioSpeakerCheck);
 
     l->addSpacing(10);
-    m_audioMicCheck = new QCheckBox(QStringLiteral("Record microphone"), page);
+    m_audioMicCheck = new QCheckBox(tr("Record microphone"), page);
     connect(m_audioMicCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (m_syncing) {
             return;
         }
         m_state->updateSettings([on](Settings &s) { s.audio.audioOnlyMic = on; });
         if (!on && !m_state->settings().audio.audioOnlySpeaker) {
-            m_state->showTransientStatus(QStringLiteral("Enable at least one audio device to record."));
+            m_state->showTransientStatus(tr("Enable at least one audio device to record."));
         }
     });
     l->addWidget(m_audioMicCheck);
@@ -636,13 +636,13 @@ void ModeDetailView::refreshDisplayCombo()
     m_displayCombo->clear();
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     if (displays.size() > 1) {
-        m_displayCombo->addItem(QStringLiteral("All displays"), QStringLiteral("all"));
+        m_displayCombo->addItem(tr("All displays"), QStringLiteral("all"));
     }
     for (const auto &d : displays) {
         m_displayCombo->addItem(d.label, d.deviceName);
     }
     if (m_displayCombo->count() == 0) {
-        m_displayCombo->addItem(QStringLiteral("Display 1"), QStringLiteral("0"));
+        m_displayCombo->addItem(tr("Display 1"), QStringLiteral("0"));
     }
     const int idx = m_displayCombo->findData(m_state->target().displayId);
     m_displayCombo->setCurrentIndex(idx >= 0 ? idx : 0);
@@ -653,7 +653,7 @@ void ModeDetailView::refreshRectSizeCombo()
     const QSignalBlocker blocker(m_rectSizeCombo);
     m_rectSizeCombo->clear();
 
-    m_rectSizeCombo->addItem(QStringLiteral("Select a recording area"));
+    m_rectSizeCombo->addItem(tr("Select a recording area"));
     m_rectSizeCombo->setItemData(m_rectSizeCombo->count() - 1, QStringLiteral("select"), Qt::UserRole + 1);
     m_rectSizeCombo->insertSeparator(m_rectSizeCombo->count());
 
@@ -671,7 +671,7 @@ void ModeDetailView::refreshRectSizeCombo()
     if (matchIdx < 0) {
         m_rectSizeCombo->addItem(QStringLiteral("%1x%2").arg(curSize.width()).arg(curSize.height()));
     } else {
-        m_rectSizeCombo->addItem(QStringLiteral("Custom size..."));
+        m_rectSizeCombo->addItem(tr("Custom size..."));
     }
     m_rectSizeCombo->setItemData(customIdx, QStringLiteral("custom"), Qt::UserRole + 1);
 
@@ -696,7 +696,7 @@ void ModeDetailView::refreshWindowComboPopup()
     const CaptureTarget &t = m_state->target();
     m_windowCombo->clear();
 
-    m_windowCombo->addItem(QStringLiteral("Select window on screen..."));
+    m_windowCombo->addItem(tr("Select window on screen..."));
     m_windowCombo->setItemData(0, QStringLiteral("picker"), Qt::UserRole + 1);
     m_windowCombo->insertSeparator(1);
 
@@ -774,7 +774,7 @@ void ModeDetailView::refreshFromState()
         const int cidx = m_rectCountdownCombo->findData(s.recording.countdownSeconds);
         m_rectCountdownCombo->setCurrentIndex(cidx >= 0 ? cidx : 2);
         if (!t.regionVisible) {
-            m_rectRestoreFrameBtn->setText(QStringLiteral("Show frame (Ctrl+Alt+H)"));
+            m_rectRestoreFrameBtn->setText(tr("Show frame (Ctrl+Alt+H)"));
             m_rectRestoreFrameBtn->setVisible(true);
         } else {
             m_rectRestoreFrameBtn->setVisible(false);
@@ -790,7 +790,7 @@ void ModeDetailView::refreshFromState()
         if (!m_windowCombo->view()->isVisible()) {
             const QString label = (t.windowState == TargetWindowState::Selected || t.windowState == TargetWindowState::Minimized)
                                       ? t.windowTitle
-                                      : QStringLiteral("Please click on the recording target window...");
+                                      : tr("Please click on the recording target window...");
             m_windowCombo->clear();
             m_windowCombo->addItem(label, QVariant::fromValue<quintptr>(t.windowHandle));
             m_windowCombo->setCurrentIndex(0);
@@ -806,7 +806,7 @@ void ModeDetailView::refreshFromState()
         const int lastIdx = m_aroundSizeCombo->count() - 1;
         const int idx = m_aroundSizeCombo->findData(s.ui.aroundMouseSize);
         if (idx >= 0) {
-            m_aroundSizeCombo->setItemText(lastIdx, QStringLiteral("Custom size..."));
+            m_aroundSizeCombo->setItemText(lastIdx, tr("Custom size..."));
             m_aroundSizeCombo->setCurrentIndex(idx);
         } else {
             m_aroundSizeCombo->setItemText(lastIdx, QStringLiteral("%1x%2")
@@ -819,17 +819,17 @@ void ModeDetailView::refreshFromState()
     }
 
     // Game
-    m_gameTargetLabel->setText(t.gameProcess.isEmpty() ? QStringLiteral("Waiting for a game") : t.gameProcess);
+    m_gameTargetLabel->setText(t.gameProcess.isEmpty() ? tr("Waiting for a game") : t.gameProcess);
     m_gameFpsCheck->setChecked(s.fps.showOverlay);
 
     // Audio-only
     {
         QStringList parts;
         if (s.audio.audioOnlySpeaker)
-            parts << QStringLiteral("Computer sound");
+            parts << tr("Computer sound");
         if (s.audio.audioOnlyMic)
-            parts << QStringLiteral("Microphone");
-        m_audioSourceLabel->setText(parts.isEmpty() ? QStringLiteral("No audio source") : parts.join(QStringLiteral(", ")));
+            parts << tr("Microphone");
+        m_audioSourceLabel->setText(parts.isEmpty() ? tr("No audio source") : parts.join(tr(", ")));
         m_audioSpeakerCheck->setChecked(s.audio.audioOnlySpeaker);
         m_audioMicCheck->setChecked(s.audio.audioOnlyMic);
     }
@@ -861,19 +861,19 @@ void ModeDetailView::refreshFromState()
     QString btnState;
     if (phase == RecorderPhase::Recording || phase == RecorderPhase::Paused || phase == RecorderPhase::Stopping) {
         btnState = QStringLiteral("recording");
-        m_startRecBtn->setText(QStringLiteral("  Stop recording"));
+        m_startRecBtn->setText(QStringLiteral("  ") + tr("Stop recording"));
         m_startRecBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {16, 16}, Qt::white));
         m_startRecBtn->setEnabled(phase != RecorderPhase::Stopping);
-        m_startRecBtn->setToolTip(QStringLiteral("Stop recording"));
+        m_startRecBtn->setToolTip(tr("Stop recording"));
     } else if (m_state->targetReady()) {
         btnState = QStringLiteral("ready");
-        m_startRecBtn->setText(QStringLiteral("  Start recording"));
+        m_startRecBtn->setText(QStringLiteral("  ") + tr("Start recording"));
         m_startRecBtn->setIcon(makeTintedIcon(QStringLiteral("rec-dot"), {18, 18}, Qt::white));
         m_startRecBtn->setEnabled(true);
-        m_startRecBtn->setToolTip(QStringLiteral("Start recording"));
+        m_startRecBtn->setToolTip(tr("Start recording"));
     } else {
         btnState = QStringLiteral("waiting");
-        m_startRecBtn->setText(QStringLiteral("  Start recording"));
+        m_startRecBtn->setText(QStringLiteral("  ") + tr("Start recording"));
         m_startRecBtn->setIcon(makeTintedIcon(QStringLiteral("rec-dot"), {18, 18}, QColor(0x64, 0x74, 0x8b)));
         m_startRecBtn->setEnabled(false);
         m_startRecBtn->setToolTip(m_state->notReadyReason());

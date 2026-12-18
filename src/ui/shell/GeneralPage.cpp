@@ -38,9 +38,9 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     root->setContentsMargins(0, 14, 0, 16);
     root->setSpacing(0);
 
-    addSectionHeader(root, QStringLiteral("Options"), this);
+    addSectionHeader(root, tr("Options"), this);
 
-    auto *folderLbl = new QLabel(QStringLiteral("Output folder"), this);
+    auto *folderLbl = new QLabel(tr("Output folder"), this);
     root->addWidget(folderLbl);
     root->addSpacing(6);
 
@@ -58,7 +58,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     browseBtn->setCursor(Qt::PointingHandCursor);
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
         const QString chosen = QFileDialog::getExistingDirectory(
-            this, QStringLiteral("Select Output Folder"), m_state->settings().general.outputFolder);
+            this, tr("Select Output Folder"), m_state->settings().general.outputFolder);
         if (!chosen.isEmpty()) {
             m_state->updateSettings([chosen](Settings &s) {
                 s.general.outputFolder = QDir::toNativeSeparators(chosen);
@@ -67,7 +67,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     });
     folderRow->addWidget(browseBtn);
 
-    auto *openBtn = new QPushButton(QStringLiteral("Open"), this);
+    auto *openBtn = new QPushButton(tr("Open"), this);
     openBtn->setObjectName(QStringLiteral("ActionBtn"));
     openBtn->setFixedSize(70, 28);
     openBtn->setCursor(Qt::PointingHandCursor);
@@ -78,7 +78,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     root->addLayout(folderRow);
 
     root->addSpacing(14);
-    m_alwaysOnTop = new QCheckBox(QStringLiteral("Obscam window always on top"), this);
+    m_alwaysOnTop = new QCheckBox(tr("Obscam window always on top"), this);
     connect(m_alwaysOnTop, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.general.alwaysOnTop = on; });
@@ -87,7 +87,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     root->addWidget(m_alwaysOnTop);
 
     root->addSpacing(11);
-    m_startMinimized = new QCheckBox(QStringLiteral("Start Obscam minimized to tray"), this);
+    m_startMinimized = new QCheckBox(tr("Start Obscam minimized to tray"), this);
     connect(m_startMinimized, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.general.startMinimizedToTray = on; });
@@ -97,7 +97,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
 
     root->addSpacing(8);
     auto *startupRow = new QHBoxLayout();
-    m_runOnStartup = new QCheckBox(QStringLiteral("Run Obscam on Windows startup"), this);
+    m_runOnStartup = new QCheckBox(tr("Run Obscam on Windows startup"), this);
     connect(m_runOnStartup, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) {
             m_state->updateSettings([on](Settings &s) { s.general.runOnStartup = on; });
@@ -106,7 +106,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     startupRow->addWidget(m_runOnStartup);
     startupRow->addStretch();
 
-    auto *advBtn = new QPushButton(QStringLiteral("Advanced"), this);
+    auto *advBtn = new QPushButton(tr("Advanced"), this);
     advBtn->setObjectName(QStringLiteral("ActionBtn"));
     advBtn->setFixedSize(110, 28);
     advBtn->setCursor(Qt::PointingHandCursor);
@@ -115,16 +115,16 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     root->addLayout(startupRow);
 
     root->addSpacing(34);
-    addSectionHeader(root, QStringLiteral("Scheduled Recording"), this);
+    addSectionHeader(root, tr("Scheduled Recording"), this);
 
     auto *schedRow = new QHBoxLayout();
     schedRow->setSpacing(2);
-    m_scheduleSummary = new QLabel(QStringLiteral("There are no scheduled recordings."), this);
+    m_scheduleSummary = new QLabel(tr("There are no scheduled recordings."), this);
     m_scheduleSummary->setObjectName(QStringLiteral("SummaryBox"));
     m_scheduleSummary->setFixedHeight(28);
     schedRow->addWidget(m_scheduleSummary, 1);
 
-    auto *schedBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *schedBtn = new QPushButton(tr("Settings"), this);
     schedBtn->setObjectName(QStringLiteral("ActionBtn"));
     schedBtn->setFixedSize(110, 28);
     schedBtn->setCursor(Qt::PointingHandCursor);
@@ -133,16 +133,16 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
     root->addLayout(schedRow);
 
     root->addSpacing(30);
-    addSectionHeader(root, QStringLiteral("Auto Complete Recording"), this);
+    addSectionHeader(root, tr("Auto Complete Recording"), this);
 
     auto *acRow = new QHBoxLayout();
     acRow->setSpacing(2);
-    m_autoCompleteSummary = new QLabel(QStringLiteral("Disable"), this);
+    m_autoCompleteSummary = new QLabel(tr("Disable"), this);
     m_autoCompleteSummary->setObjectName(QStringLiteral("SummaryBox"));
     m_autoCompleteSummary->setFixedHeight(28);
     acRow->addWidget(m_autoCompleteSummary, 1);
 
-    auto *acBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *acBtn = new QPushButton(tr("Settings"), this);
     acBtn->setObjectName(QStringLiteral("ActionBtn"));
     acBtn->setFixedSize(110, 28);
     acBtn->setCursor(Qt::PointingHandCursor);
@@ -159,7 +159,7 @@ GeneralPage::GeneralPage(AppState *state, QWidget *parent)
 void GeneralPage::setScheduleSummary(const QString &text)
 {
     if (m_scheduleSummary) {
-        m_scheduleSummary->setText(text.isEmpty() ? QStringLiteral("There are no scheduled recordings.") : text);
+        m_scheduleSummary->setText(text.isEmpty() ? tr("There are no scheduled recordings.") : text);
     }
 }
 

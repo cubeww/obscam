@@ -28,13 +28,13 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
     const bool isXvid = (m_draft.videoCodec == QLatin1String("xvid"));
     const bool isCpu = !isNvenc && !isXvid;
 
-    QString title = QStringLiteral("H.264 (CPU) Settings");
+    QString title = tr("H.264 (CPU) Settings");
     if (isNvencH264) {
-        title = QStringLiteral("H.264 (NVIDIA NVENC) Settings");
+        title = tr("H.264 (NVIDIA NVENC) Settings");
     } else if (isNvencHevc) {
-        title = QStringLiteral("HEVC (NVIDIA NVENC) Settings");
+        title = tr("HEVC (NVIDIA NVENC) Settings");
     } else if (isXvid) {
-        title = QStringLiteral("Xvid Settings");
+        title = tr("Xvid Settings");
     }
 
     setWindowTitle(title);
@@ -59,11 +59,11 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
         auto *bl = new QVBoxLayout(banner);
         bl->setContentsMargins(14, 8, 14, 8);
         bl->setSpacing(2);
-        auto *h1 = new QLabel(isNvencHevc ? QStringLiteral("NVENC HEVC Hardware Encoder")
-                                          : QStringLiteral("NVENC H.264 Hardware Encoder"),
+        auto *h1 = new QLabel(isNvencHevc ? tr("NVENC HEVC Hardware Encoder")
+                                          : tr("NVENC H.264 Hardware Encoder"),
                               banner);
         h1->setStyleSheet(QStringLiteral("color: #84cc16; font-size: 13px; font-weight: 700;"));
-        auto *h2 = new QLabel(QStringLiteral("GPU-accelerated video encoding via libobs"), banner);
+        auto *h2 = new QLabel(tr("GPU-accelerated video encoding via libobs"), banner);
         h2->setStyleSheet(QStringLiteral("color: #cbd5e1; font-size: 11px;"));
         bl->addWidget(h1);
         bl->addWidget(h2);
@@ -71,12 +71,12 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
     }
 
     // Rate control
-    auto *rcBox = new QGroupBox(QStringLiteral("Rate control"), this);
+    auto *rcBox = new QGroupBox(tr("Rate control"), this);
     auto *rcl = new QVBoxLayout(rcBox);
     rcl->setContentsMargins(14, 12, 14, 12);
     rcl->setSpacing(6);
-    m_vbrRadio = new QRadioButton(QStringLiteral("VBR - quality-based (recommended)"), rcBox);
-    m_cbrRadio = new QRadioButton(QStringLiteral("CBR - bitrate-based"), rcBox);
+    m_vbrRadio = new QRadioButton(tr("VBR - quality-based (recommended)"), rcBox);
+    m_cbrRadio = new QRadioButton(tr("CBR - bitrate-based"), rcBox);
     m_cbrRadio->setChecked(m_draft.rateControl == RateControl::Cbr);
     m_vbrRadio->setChecked(m_draft.rateControl != RateControl::Cbr);
     rcl->addWidget(m_vbrRadio);
@@ -84,32 +84,32 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
     root->addWidget(rcBox);
 
     if (isNvenc) {
-        auto *gpuBox = new QGroupBox(QStringLiteral("GPU Usage"), this);
+        auto *gpuBox = new QGroupBox(tr("GPU Usage"), this);
         auto *gl = new QVBoxLayout(gpuBox);
         gl->setContentsMargins(14, 12, 14, 12);
         gl->setSpacing(6);
-        gl->addWidget(new QLabel(QStringLiteral("GPU device:"), gpuBox));
+        gl->addWidget(new QLabel(tr("GPU device:"), gpuBox));
         m_gpuCombo = new QComboBox(gpuBox);
-        m_gpuCombo->addItem(QStringLiteral("(Auto Select)"), -1);
+        m_gpuCombo->addItem(tr("(Auto Select)"), -1);
         for (int i = 0; i < gpuAdapters.size(); ++i) {
-            m_gpuCombo->addItem(QStringLiteral("GPU %1: %2").arg(i).arg(gpuAdapters[i]), i);
+            m_gpuCombo->addItem(tr("GPU %1: %2").arg(i).arg(gpuAdapters[i]), i);
         }
         const int gidx = m_gpuCombo->findData(m_draft.gpuIndex);
         m_gpuCombo->setCurrentIndex(gidx >= 0 ? gidx : 0);
         gl->addWidget(m_gpuCombo);
         root->addWidget(gpuBox);
     } else {
-        auto *optBox = new QGroupBox(QStringLiteral("Optimization"), this);
+        auto *optBox = new QGroupBox(tr("Optimization"), this);
         auto *ol = new QVBoxLayout(optBox);
         ol->setContentsMargins(14, 12, 14, 12);
         ol->setSpacing(6);
-        m_optFaster = new QRadioButton(QStringLiteral("Faster encoding speed"), optBox);
+        m_optFaster = new QRadioButton(tr("Faster encoding speed"), optBox);
         ol->addWidget(m_optFaster);
         if (isCpu) {
-            m_optBalanced = new QRadioButton(QStringLiteral("Balanced performance"), optBox);
+            m_optBalanced = new QRadioButton(tr("Balanced performance"), optBox);
             ol->addWidget(m_optBalanced);
         }
-        m_optSmaller = new QRadioButton(QStringLiteral("Smaller file size"), optBox);
+        m_optSmaller = new QRadioButton(tr("Smaller file size"), optBox);
         ol->addWidget(m_optSmaller);
 
         if (m_draft.cpuPreset == QLatin1String("smaller")) {
@@ -121,7 +121,7 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
         }
 
         if (isXvid) {
-            auto *note = new QLabel(QStringLiteral("Encoded with FFmpeg MPEG-4 (libxvid is not bundled)."), optBox);
+            auto *note = new QLabel(tr("Encoded with FFmpeg MPEG-4 (libxvid is not bundled)."), optBox);
             note->setWordWrap(true);
             note->setStyleSheet(QStringLiteral("color: #64748b; font-size: 11px;"));
             ol->addSpacing(2);
@@ -131,14 +131,14 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
     }
 
     // Other options
-    auto *otherBox = new QGroupBox(QStringLiteral("Other options"), this);
+    auto *otherBox = new QGroupBox(tr("Other options"), this);
     auto *og = new QGridLayout(otherBox);
     og->setContentsMargins(14, 12, 14, 12);
     og->setHorizontalSpacing(14);
     og->setVerticalSpacing(8);
     og->setColumnStretch(0, 1);
 
-    og->addWidget(new QLabel(QStringLiteral("Keyframe interval:"), otherBox), 0, 0);
+    og->addWidget(new QLabel(tr("Keyframe interval:"), otherBox), 0, 0);
     m_keyframeCombo = new QComboBox(otherBox);
     m_keyframeCombo->setMinimumWidth(116);
     for (int k : {1, 24, 30, 60, 120, 150, 300}) {
@@ -148,21 +148,23 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
     m_keyframeCombo->setCurrentIndex(kidx >= 0 ? kidx : m_keyframeCombo->findData(150));
     og->addWidget(m_keyframeCombo, 0, 1);
 
-    og->addWidget(new QLabel(QStringLiteral("Colorspace:"), otherBox), 1, 0);
+    og->addWidget(new QLabel(tr("Colorspace:"), otherBox), 1, 0);
     m_colorCombo = new QComboBox(otherBox);
     m_colorCombo->setMinimumWidth(116);
-    m_colorCombo->addItems({QStringLiteral("Rec. 709"), QStringLiteral("Rec. 601")});
-    const int csIdx = m_colorCombo->findText(m_draft.colorSpace);
+    m_colorCombo->addItem(tr("Rec. 709"), QStringLiteral("Rec. 709"));
+    m_colorCombo->addItem(tr("Rec. 601"), QStringLiteral("Rec. 601"));
+    const int csIdx = m_colorCombo->findData(m_draft.colorSpace);
     m_colorCombo->setCurrentIndex(csIdx >= 0 ? csIdx : 0);
     og->addWidget(m_colorCombo, 1, 1);
 
     if (isNvencH264) {
-        og->addWidget(new QLabel(QStringLiteral("FourCC code:"), otherBox), 2, 0);
+        og->addWidget(new QLabel(tr("FourCC code:"), otherBox), 2, 0);
         m_fourccCombo = new QComboBox(otherBox);
         m_fourccCombo->setMinimumWidth(116);
-        m_fourccCombo->addItems({QStringLiteral("H264"), QStringLiteral("X264")});
-        m_fourccCombo->setToolTip(QStringLiteral("Stored for container preference; libobs muxers use the standard H.264 tag."));
-        const int fIdx = m_fourccCombo->findText(m_draft.fourcc);
+        m_fourccCombo->addItem(QStringLiteral("H264"), QStringLiteral("H264"));
+        m_fourccCombo->addItem(QStringLiteral("X264"), QStringLiteral("X264"));
+        m_fourccCombo->setToolTip(tr("Stored for container preference; libobs muxers use the standard H.264 tag."));
+        const int fIdx = m_fourccCombo->findData(m_draft.fourcc);
         m_fourccCombo->setCurrentIndex(fIdx >= 0 ? fIdx : 0);
         og->addWidget(m_fourccCombo, 2, 1);
     }
@@ -170,10 +172,10 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(90, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(90, 26);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
         m_draft.rateControl = m_cbrRadio->isChecked() ? RateControl::Cbr : RateControl::Vbr;
@@ -190,9 +192,9 @@ CodecOptionsDialog::CodecOptionsDialog(const VideoCodecProfile &profile,
             }
         }
         m_draft.keyframeInterval = m_keyframeCombo->currentData().toInt();
-        m_draft.colorSpace = m_colorCombo->currentText();
+        m_draft.colorSpace = m_colorCombo->currentData().toString();
         if (m_fourccCombo) {
-            m_draft.fourcc = m_fourccCombo->currentText();
+            m_draft.fourcc = m_fourccCombo->currentData().toString();
         }
         accept();
     });

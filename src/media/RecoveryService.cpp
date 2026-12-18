@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -187,14 +188,14 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     const QFileInfo inFi(inputPath);
     if (!inFi.exists() || !inFi.isFile()) {
         res.status = RecoveryStatus::OpenFailed;
-        res.headline = QStringLiteral("File not found");
-        res.detail = QStringLiteral("The selected file does not exist or cannot be read.");
+        res.headline = QCoreApplication::translate("Obscam", "File not found");
+        res.detail = QCoreApplication::translate("Obscam", "The selected file does not exist or cannot be read.");
         return res;
     }
     if (inFi.size() < 16) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("File is empty or truncated");
-        res.detail = QStringLiteral("The file is only %1 bytes and contains no media data.").arg(inFi.size());
+        res.headline = QCoreApplication::translate("Obscam", "File is empty or truncated");
+        res.detail = QCoreApplication::translate("Obscam", "The file is only %1 bytes and contains no media data.").arg(inFi.size());
         return res;
     }
 
@@ -202,11 +203,11 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
         if (progress) progress(qBound(0, pct, 100), stage);
     };
 
-    report(5, QStringLiteral("Inspecting container header..."));
+    report(5, QCoreApplication::translate("Obscam", "Inspecting container header..."));
     const HeaderInfo hdr = probeFileHeader(inputPath);
     if (isCancelled(cancelFlag)) {
         res.status = RecoveryStatus::Cancelled;
-        res.headline = QStringLiteral("Cancelled");
+        res.headline = QCoreApplication::translate("Obscam", "Cancelled");
         return res;
     }
 
@@ -221,16 +222,22 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
         res.status = RecoveryStatus::CorruptUnrecoverable;
         const QString err = avErrStr(rc);
         if (hdr.isMp4Family && !hdr.mp4HasMoov) {
-            res.headline = QStringLiteral("Missing MP4 metadata (moov atom)");
-            res.detail = QStringLiteral("This non-fragmented MP4/MOV file is missing its trailing moov index atom "
-                                        "and cannot be remuxed without a reference sample. (FFmpeg: %1)").arg(err);
+            res.headline = QCoreApplication::translate("Obscam", "Missing MP4 metadata (moov atom)");
+            res.detail = QCoreApplication::translate(
+                             "Obscam",
+                             "This non-fragmented MP4/MOV file is missing its trailing moov index atom "
+                             "and cannot be remuxed without a reference sample. (FFmpeg: %1)")
+                             .arg(err);
         } else if (hdr.isAvi) {
-            res.headline = QStringLiteral("Unreadable AVI header");
-            res.detail = QStringLiteral("The AVI container header is damaged and could not be opened. (FFmpeg: %1)").arg(err);
+            res.headline = QCoreApplication::translate("Obscam", "Unreadable AVI header");
+            res.detail = QCoreApplication::translate(
+                             "Obscam",
+                             "The AVI container header is damaged and could not be opened. (FFmpeg: %1)")
+                             .arg(err);
         } else {
             res.status = RecoveryStatus::OpenFailed;
-            res.headline = QStringLiteral("Unable to open media file");
-            res.detail = QStringLiteral("FFmpeg could not open this file: %1").arg(err);
+            res.headline = QCoreApplication::translate("Obscam", "Unable to open media file");
+            res.detail = QCoreApplication::translate("Obscam", "FFmpeg could not open this file: %1").arg(err);
         }
         Log::info(kLogCategory, QStringLiteral("Inspect '%1': %2").arg(res.inputPath, res.headline));
         return res;
@@ -241,12 +248,12 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
         ~InGuard() { if (p && *p) avformat_close_input(p); }
     } inGuard{&inCtx};
 
-    report(12, QStringLiteral("Reading stream metadata..."));
+    report(12, QCoreApplication::translate("Obscam", "Reading stream metadata..."));
     rc = avformat_find_stream_info(inCtx, nullptr);
     if (rc < 0 || inCtx->nb_streams == 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("No readable media streams");
-        res.detail = QStringLiteral("The file opened, but no valid audio or video streams were found.");
+        res.headline = QCoreApplication::translate("Obscam", "No readable media streams");
+        res.detail = QCoreApplication::translate("Obscam", "The file opened, but no valid audio or video streams were found.");
         return res;
     }
 
@@ -254,16 +261,16 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     QStringList reasons;
     if (hdr.aviTruncated) {
         needsRepair = true;
-        reasons << QStringLiteral("truncated AVI container (%1 of %2 bytes)")
+        reasons << QCoreApplication::translate("Obscam", "truncated AVI container (%1 of %2 bytes)")
                        .arg(hdr.fileSize).arg(hdr.aviExpectedSize);
     }
     if (inCtx->duration == AV_NOPTS_VALUE || inCtx->duration <= 0) {
         needsRepair = true;
-        reasons << QStringLiteral("missing container duration/index");
+        reasons << QCoreApplication::translate("Obscam", "missing container duration/index");
     }
 
     // Pass 1: fast read-only packet scan to distinguish intact files from damaged ones.
-    report(18, QStringLiteral("Scanning packets..."));
+    report(18, QCoreApplication::translate("Obscam", "Scanning packets..."));
     AVPacket *pkt = av_packet_alloc();
     struct PktGuard {
         AVPacket **p;
@@ -271,7 +278,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     } pktGuard{&pkt};
     if (!pkt) {
         res.status = RecoveryStatus::OpenFailed;
-        res.headline = QStringLiteral("Out of memory");
+        res.headline = QCoreApplication::translate("Obscam", "Out of memory");
         return res;
     }
 
@@ -286,7 +293,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     while (true) {
         if (isCancelled(cancelFlag)) {
             res.status = RecoveryStatus::Cancelled;
-            res.headline = QStringLiteral("Cancelled");
+            res.headline = QCoreApplication::translate("Obscam", "Cancelled");
             return res;
         }
         rc = av_read_frame(inCtx, pkt);
@@ -322,7 +329,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
             const int64_t pos = avio_tell(inCtx->pb);
             if (pos >= 0) {
                 const int pct = 18 + static_cast<int>(qMin<int64_t>(40, (pos * 40) / hdr.fileSize));
-                report(pct, QStringLiteral("Scanning packets..."));
+                report(pct, QCoreApplication::translate("Obscam", "Scanning packets..."));
             }
         }
         av_packet_unref(pkt);
@@ -336,56 +343,56 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
 
     if (scanCount == 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("No salvageable packets found");
+        res.headline = QCoreApplication::translate("Obscam", "No salvageable packets found");
         res.detail = readError
-                         ? QStringLiteral("Reading failed before any packet was recovered: %1").arg(readErrorMsg)
-                         : QStringLiteral("The file contains no readable audio or video packets.");
+                         ? QCoreApplication::translate("Obscam", "Reading failed before any packet was recovered: %1").arg(readErrorMsg)
+                         : QCoreApplication::translate("Obscam", "The file contains no readable audio or video packets.");
         return res;
     }
     if (readError) {
         needsRepair = true;
-        reasons << QStringLiteral("stream read error before EOF (%1)").arg(readErrorMsg);
+        reasons << QCoreApplication::translate("Obscam", "stream read error before EOF (%1)").arg(readErrorMsg);
     }
     if (corruptPackets > 0) {
         needsRepair = true;
-        reasons << QStringLiteral("%1 corrupt packet(s)").arg(corruptPackets);
+        reasons << QCoreApplication::translate("Obscam", "%1 corrupt packet(s)").arg(corruptPackets);
     }
     if (dtsAnomaly) {
         needsRepair = true;
-        reasons << QStringLiteral("non-monotonic timestamps");
+        reasons << QCoreApplication::translate("Obscam", "non-monotonic timestamps");
     }
     if (hdr.isMp4Family && hdr.mp4HasMoof && !readError && inCtx->duration == AV_NOPTS_VALUE) {
-        reasons << QStringLiteral("unfinalized fragmented MP4");
+        reasons << QCoreApplication::translate("Obscam", "unfinalized fragmented MP4");
     }
 
     if (!needsRepair) {
         res.status = RecoveryStatus::Intact;
-        res.headline = QStringLiteral("File is intact — no repair needed");
-        res.detail = QStringLiteral("%1 (%2 packets verified). Original file was left untouched.")
+        res.headline = QCoreApplication::translate("Obscam", "File is intact — no repair needed");
+        res.detail = QCoreApplication::translate("Obscam", "%1 (%2 packets verified). Original file was left untouched.")
                          .arg(describeStreams(inCtx, inFi.suffix(), res.durationMs))
                          .arg(scanCount);
-        report(100, QStringLiteral("Complete"));
+        report(100, QCoreApplication::translate("Obscam", "Complete"));
         Log::info(kLogCategory, QStringLiteral("Inspect '%1': intact (%2 packets)").arg(res.inputPath).arg(scanCount));
         return res;
     }
 
     // Pass 2: reopen cleanly and stream-copy valid packets to a new file.
     avformat_close_input(&inCtx);
-    report(60, QStringLiteral("Remuxing salvageable streams..."));
+    report(60, QCoreApplication::translate("Obscam", "Remuxing salvageable streams..."));
     AVDictionary *reopenOpts = nullptr;
     av_dict_set(&reopenOpts, "err_detect", "ignore_err", 0);
     rc = avformat_open_input(&inCtx, inUtf8.c_str(), nullptr, &reopenOpts);
     av_dict_free(&reopenOpts);
     if (rc < 0 || !inCtx) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("Unable to reopen file for remux");
+        res.headline = QCoreApplication::translate("Obscam", "Unable to reopen file for remux");
         res.detail = avErrStr(rc);
         return res;
     }
     inCtx->flags |= AVFMT_FLAG_GENPTS;
     if (avformat_find_stream_info(inCtx, nullptr) < 0 || inCtx->nb_streams == 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("No readable media streams");
+        res.headline = QCoreApplication::translate("Obscam", "No readable media streams");
         return res;
     }
 
@@ -411,7 +418,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     rc = avformat_alloc_output_context2(&outCtx, nullptr, muxName, outUtf8.c_str());
     if (rc < 0 || !outCtx) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("Failed to create output container");
+        res.headline = QCoreApplication::translate("Obscam", "Failed to create output container");
         res.detail = avErrStr(rc);
         return res;
     }
@@ -454,7 +461,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     }
     if (outStreamIdx == 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("No audio or video streams to recover");
+        res.headline = QCoreApplication::translate("Obscam", "No audio or video streams to recover");
         return res;
     }
 
@@ -462,7 +469,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
         rc = avio_open(&outCtx->pb, outUtf8.c_str(), AVIO_FLAG_WRITE);
         if (rc < 0) {
             res.status = RecoveryStatus::OpenFailed;
-            res.headline = QStringLiteral("Unable to write output file");
+            res.headline = QCoreApplication::translate("Obscam", "Unable to write output file");
             res.detail = avErrStr(rc);
             return res;
         }
@@ -476,7 +483,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     av_dict_free(&muxOpts);
     if (rc < 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("Failed to write repaired header");
+        res.headline = QCoreApplication::translate("Obscam", "Failed to write repaired header");
         res.detail = avErrStr(rc);
         return res;
     }
@@ -487,7 +494,7 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     while (true) {
         if (isCancelled(cancelFlag)) {
             res.status = RecoveryStatus::Cancelled;
-            res.headline = QStringLiteral("Cancelled");
+            res.headline = QCoreApplication::translate("Obscam", "Cancelled");
             return res;
         }
         rc = av_read_frame(inCtx, pkt);
@@ -538,22 +545,22 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
 
         if ((copied & 127) == 0 && scanCount > 0) {
             const int pct = 60 + static_cast<int>(qMin<qint64>(35, (copied * 35) / scanCount));
-            report(pct, QStringLiteral("Remuxing salvageable streams..."));
+            report(pct, QCoreApplication::translate("Obscam", "Remuxing salvageable streams..."));
         }
     }
 
-    report(96, QStringLiteral("Finalizing container index..."));
+    report(96, QCoreApplication::translate("Obscam", "Finalizing container index..."));
     if (written == 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("No valid packets could be remuxed");
-        res.detail = QStringLiteral("All packets in the file were damaged or rejected by the muxer.");
+        res.headline = QCoreApplication::translate("Obscam", "No valid packets could be remuxed");
+        res.detail = QCoreApplication::translate("Obscam", "All packets in the file were damaged or rejected by the muxer.");
         return res;
     }
 
     rc = av_write_trailer(outCtx);
     if (rc < 0) {
         res.status = RecoveryStatus::CorruptUnrecoverable;
-        res.headline = QStringLiteral("Failed to finalize repaired file");
+        res.headline = QCoreApplication::translate("Obscam", "Failed to finalize repaired file");
         res.detail = avErrStr(rc);
         return res;
     }
@@ -562,13 +569,13 @@ RecoveryResult RecoveryService::inspectAndRecover(const QString &inputPath,
     res.status = RecoveryStatus::Recovered;
     res.outputPath = outPath;
     res.packetsWritten = written;
-    res.headline = QStringLiteral("Recovered: %1").arg(QFileInfo(outPath).fileName());
-    res.detail = QStringLiteral("Detected %1. Saved %2 of %3 packets (%4) without modifying the original file.")
+    res.headline = QCoreApplication::translate("Obscam", "Recovered: %1").arg(QFileInfo(outPath).fileName());
+    res.detail = QCoreApplication::translate("Obscam", "Detected %1. Saved %2 of %3 packets (%4) without modifying the original file.")
                      .arg(reasons.join(QStringLiteral(", ")))
                      .arg(written)
                      .arg(scanCount)
                      .arg(fmtDuration(res.durationMs));
-    report(100, QStringLiteral("Done"));
+    report(100, QCoreApplication::translate("Obscam", "Done"));
     Log::info(kLogCategory, QStringLiteral("Recovered '%1' -> '%2' (%3/%4 packets)")
                                 .arg(res.inputPath, outPath).arg(written).arg(scanCount));
     return res;

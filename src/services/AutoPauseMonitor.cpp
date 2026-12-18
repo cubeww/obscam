@@ -95,7 +95,7 @@ void AutoPauseMonitor::onTick()
             m_waitingForResume = true;
             m_autoPaused = true;
             Log::info(kLogCategory, QStringLiteral("Auto-pausing after %1 ms of inactivity.").arg(idle));
-            m_state->showTransientStatus(QStringLiteral("Auto-paused due to inactivity."));
+            m_state->showTransientStatus(tr("Auto-paused due to inactivity."));
             m_recorder->setPaused(true);
         }
     } else if (phase == RecorderPhase::Paused && m_autoPaused) {
@@ -103,7 +103,7 @@ void AutoPauseMonitor::onTick()
             m_autoPaused = false;
             m_waitingForResume = false;
             Log::info(kLogCategory, QStringLiteral("User input detected; resuming recording."));
-            m_state->showTransientStatus(QStringLiteral("Resumed recording."));
+            m_state->showTransientStatus(tr("Resumed recording."));
             m_recorder->setPaused(false);
         }
     }

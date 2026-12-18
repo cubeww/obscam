@@ -1,4 +1,5 @@
 #include "core/AppState.h"
+#include "core/I18n.h"
 #include "core/Log.h"
 #include "core/SettingsStore.h"
 #include "obs/ObsEngine.h"
@@ -11,6 +12,7 @@
 #include "ui/widgets/HotkeyField.h"
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QDir>
 #include <QIcon>
 #include <QStandardPaths>
@@ -42,6 +44,7 @@ int main(int argc, char *argv[])
                       QStringLiteral("Obscam %1 starting (Qt %2)").arg(app.applicationVersion(), QString::fromLatin1(qVersion())));
 
     obscam::SettingsStore settingsStore(QDir(appDataDir).filePath(QStringLiteral("config.json")));
+    obscam::i18n::initialize(app, baseDir, settingsStore.load().general.language);
     obscam::AppState appState(&settingsStore);
     appState.setElevated(obscam::platform::isRunningAsAdmin());
 
@@ -52,7 +55,7 @@ int main(int argc, char *argv[])
     obscam::ObsEngine obsEngine;
     QString initError;
     if (!obsEngine.initialize(initOptions, &initError)) {
-        appState.showTransientStatus(QStringLiteral("libobs error: %1").arg(initError));
+        appState.showTransientStatus(QCoreApplication::translate("Obscam", "libobs error: %1").arg(initError));
     } else {
         const QStringList &vEnc = obsEngine.summary().videoEncoders;
         if (!vEnc.contains(QStringLiteral("obs_nvenc_h264_tex")) && vEnc.contains(QStringLiteral("obs_x264"))) {
@@ -121,9 +124,11 @@ int main(int argc, char *argv[])
         appState.setHotkeyFailures(hotkeys.failedBindings());
         const QString list = summarizeFailedHotkeys();
         if (list.isEmpty()) {
-            appState.showTransientStatus(QStringLiteral("All enabled global hotkeys are now active."));
+            appState.showTransientStatus(
+                QCoreApplication::translate("Obscam", "All enabled global hotkeys are now active."));
         } else {
-            appState.showTransientStatus(QStringLiteral("Unavailable hotkeys: %1 (toolbar buttons still work).").arg(list));
+            appState.showTransientStatus(
+                QCoreApplication::translate("Obscam", "Unavailable hotkeys: %1 (toolbar buttons still work).").arg(list));
         }
     });
     hotkeys.syncFromSettings(appState.settings());
@@ -302,7 +307,8 @@ int main(int argc, char *argv[])
             const QString list = summarizeFailedHotkeys();
             if (!list.isEmpty()) {
                 QTimer::singleShot(300, &window, [&appState, list]() {
-                    appState.showTransientStatus(QStringLiteral("Unavailable hotkeys: %1 (toolbar buttons still work).").arg(list));
+                    appState.showTransientStatus(
+                        QCoreApplication::translate("Obscam", "Unavailable hotkeys: %1 (toolbar buttons still work).").arg(list));
                 });
             }
         }

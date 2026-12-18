@@ -27,7 +27,7 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
     root->setContentsMargins(0, 14, 0, 16);
     root->setSpacing(0);
 
-    auto *h1 = new QLabel(QStringLiteral("Capture"), this);
+    auto *h1 = new QLabel(tr("Capture"), this);
     h1->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h1);
     root->addSpacing(8);
@@ -41,7 +41,7 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
     grid->setVerticalSpacing(7);
     grid->setColumnStretch(0, 1);
 
-    m_hotkeyCheck = new QCheckBox(QStringLiteral("Hotkey"), this);
+    m_hotkeyCheck = new QCheckBox(tr("Hotkey"), this);
     m_hotkeyField = new HotkeyField(this);
     m_hotkeyField->setFixedWidth(171);
     connect(m_hotkeyCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -56,7 +56,7 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
     grid->addWidget(m_hotkeyCheck, 0, 0);
     grid->addWidget(m_hotkeyField, 0, 1);
 
-    m_repeatCheck = new QCheckBox(QStringLiteral("Repeat screen capture"), this);
+    m_repeatCheck = new QCheckBox(tr("Repeat screen capture"), this);
     connect(m_repeatCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.image.repeatCapture = on; });
@@ -80,31 +80,31 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
         m_state->updateSettings([clamped](Settings &s) { s.image.repeatIntervalSec = clamped; });
     });
     repRow->addWidget(m_repeatEdit);
-    repRow->addWidget(new QLabel(QStringLiteral("seconds"), this));
+    repRow->addWidget(new QLabel(tr("seconds"), this));
     repRow->addStretch();
     grid->addWidget(m_repeatCheck, 1, 0);
     grid->addLayout(repRow, 1, 1);
 
-    m_cursorCheck = new QCheckBox(QStringLiteral("Show mouse cursor"), this);
+    m_cursorCheck = new QCheckBox(tr("Show mouse cursor"), this);
     connect(m_cursorCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.image.showCursor = on; });
     });
     grid->addWidget(m_cursorCheck, 2, 0);
 
-    m_logoCheck = new QCheckBox(QStringLiteral("Add logo overlay"), this);
+    m_logoCheck = new QCheckBox(tr("Add logo overlay"), this);
     connect(m_logoCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.image.addLogoOverlay = on; });
     });
     grid->addWidget(m_logoCheck, 3, 0);
 
-    m_shutterCheck = new QCheckBox(QStringLiteral("Enable shutter sound"), this);
+    m_shutterCheck = new QCheckBox(tr("Enable shutter sound"), this);
     connect(m_shutterCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.image.shutterSound = on; });
     });
-    auto *logoBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *logoBtn = new QPushButton(tr("Settings"), this);
     logoBtn->setObjectName(QStringLiteral("ActionBtn"));
     logoBtn->setFixedSize(171, 28);
     logoBtn->setCursor(Qt::PointingHandCursor);
@@ -115,7 +115,7 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
     root->addLayout(grid);
     root->addSpacing(34);
 
-    auto *h2 = new QLabel(QStringLiteral("Format"), this);
+    auto *h2 = new QLabel(tr("Format"), this);
     h2->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(h2);
     root->addSpacing(8);
@@ -135,9 +135,9 @@ ImagePage::ImagePage(AppState *state, QWidget *parent)
 
     m_bmpRadio = bindRadio(QStringLiteral("BMP"), ImageFormat::Bmp);
     m_pngRadio = bindRadio(QStringLiteral("PNG"), ImageFormat::Png);
-    m_jpgNormRadio = bindRadio(QStringLiteral("JPG - Normal"), ImageFormat::JpgNormal);
-    m_jpgHighRadio = bindRadio(QStringLiteral("JPG - High quality"), ImageFormat::JpgHigh);
-    m_jpgCustomRadio = bindRadio(QStringLiteral("JPG - Custom quality (20~100)"), ImageFormat::JpgCustom);
+    m_jpgNormRadio = bindRadio(tr("JPG - Normal"), ImageFormat::JpgNormal);
+    m_jpgHighRadio = bindRadio(tr("JPG - High quality"), ImageFormat::JpgHigh);
+    m_jpgCustomRadio = bindRadio(tr("JPG - Custom quality (20~100)"), ImageFormat::JpgCustom);
 
     root->addWidget(m_bmpRadio);
     root->addSpacing(8);

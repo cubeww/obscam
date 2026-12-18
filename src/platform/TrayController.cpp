@@ -12,19 +12,19 @@ TrayController::TrayController(QObject *parent)
     , m_pauseIcon(QStringLiteral(":/icons/tray-paused.svg"))
 {
     m_menu = std::make_unique<QMenu>();
-    m_showAct = m_menu->addAction(QStringLiteral("Show / Hide Obscam"), this, &TrayController::toggleShowRequested);
+    m_showAct = m_menu->addAction(tr("Show / Hide Obscam"), this, &TrayController::toggleShowRequested);
     m_menu->setDefaultAction(m_showAct);
     m_menu->addSeparator();
-    m_recAct = m_menu->addAction(QStringLiteral("Start Recording"), this, &TrayController::startStopRequested);
-    m_pauseAct = m_menu->addAction(QStringLiteral("Pause"), this, &TrayController::pauseResumeRequested);
-    m_captureAct = m_menu->addAction(QStringLiteral("Capture Image"), this, &TrayController::captureImageRequested);
+    m_recAct = m_menu->addAction(tr("Start Recording"), this, &TrayController::startStopRequested);
+    m_pauseAct = m_menu->addAction(tr("Pause"), this, &TrayController::pauseResumeRequested);
+    m_captureAct = m_menu->addAction(tr("Capture Image"), this, &TrayController::captureImageRequested);
     m_menu->addSeparator();
-    m_menu->addAction(QStringLiteral("Scheduled Recording..."), this, &TrayController::scheduleRequested);
-    m_menu->addAction(QStringLiteral("Auto Complete Recording..."), this, &TrayController::autoCompleteRequested);
-    m_menu->addAction(QStringLiteral("Repair Video File..."), this, &TrayController::recoveryRequested);
+    m_menu->addAction(tr("Scheduled Recording..."), this, &TrayController::scheduleRequested);
+    m_menu->addAction(tr("Auto Complete Recording..."), this, &TrayController::autoCompleteRequested);
+    m_menu->addAction(tr("Repair Video File..."), this, &TrayController::recoveryRequested);
     m_menu->addSeparator();
-    m_menu->addAction(QStringLiteral("Open Output Folder"), this, &TrayController::openOutputFolderRequested);
-    m_menu->addAction(QStringLiteral("Exit"), this, &TrayController::exitRequested);
+    m_menu->addAction(tr("Open Output Folder"), this, &TrayController::openOutputFolderRequested);
+    m_menu->addAction(tr("Exit"), this, &TrayController::exitRequested);
 
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
         m_tray = new QSystemTrayIcon(m_idleIcon, this);
@@ -60,7 +60,7 @@ void TrayController::hide()
 void TrayController::updateState(RecorderPhase phase, bool targetReady, bool windowVisible, const QString &statusHint)
 {
     if (m_showAct) {
-        m_showAct->setText(windowVisible ? QStringLiteral("Hide to Tray") : QStringLiteral("Show Obscam"));
+        m_showAct->setText(windowVisible ? tr("Hide to Tray") : tr("Show Obscam"));
     }
 
     const bool recording = (phase == RecorderPhase::Recording);
@@ -69,13 +69,13 @@ void TrayController::updateState(RecorderPhase phase, bool targetReady, bool win
     const bool active = (recording || paused || countdown || phase == RecorderPhase::Starting);
 
     if (m_recAct) {
-        if (countdown) m_recAct->setText(QStringLiteral("Cancel Countdown"));
-        else if (active) m_recAct->setText(QStringLiteral("Stop Recording"));
-        else m_recAct->setText(QStringLiteral("Start Recording"));
+        if (countdown) m_recAct->setText(tr("Cancel Countdown"));
+        else if (active) m_recAct->setText(tr("Stop Recording"));
+        else m_recAct->setText(tr("Start Recording"));
         m_recAct->setEnabled(active || targetReady);
     }
     if (m_pauseAct) {
-        m_pauseAct->setText(paused ? QStringLiteral("Resume") : QStringLiteral("Pause"));
+        m_pauseAct->setText(paused ? tr("Resume") : tr("Pause"));
         m_pauseAct->setEnabled(recording || paused);
     }
     if (m_captureAct) {
@@ -90,9 +90,9 @@ void TrayController::updateState(RecorderPhase phase, bool targetReady, bool win
             else m_tray->setIcon(m_idleIcon);
         }
         QString tip = QStringLiteral("Obscam");
-        if (recording) tip = QStringLiteral("Obscam - Recording");
-        else if (paused) tip = QStringLiteral("Obscam - Paused");
-        else if (countdown) tip = QStringLiteral("Obscam - Countdown");
+        if (recording) tip = tr("Obscam - Recording");
+        else if (paused) tip = tr("Obscam - Paused");
+        else if (countdown) tip = tr("Obscam - Countdown");
         if (!statusHint.isEmpty()) {
             tip += QStringLiteral("\n") + statusHint;
         }

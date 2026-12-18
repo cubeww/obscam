@@ -489,50 +489,50 @@ void RegionFrameWindow::buildToolbar()
         return b;
     };
 
-    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), QStringLiteral("Menu"));
+    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), tr("Menu"));
     connect(m_menuBtn, &QToolButton::clicked, this, &RegionFrameWindow::showHamburgerMenu);
-    installHoverHint(m_menuBtn, []() { return QStringLiteral("Menu"); });
+    installHoverHint(m_menuBtn, []() { return tr("Menu"); });
     l->addWidget(m_menuBtn);
 
-    m_sizeBtn = makeBtn(QStringLiteral("rect-outline"), QStringLiteral("Fullscreen"), 27);
+    m_sizeBtn = makeBtn(QStringLiteral("rect-outline"), tr("Fullscreen"), 27);
     connect(m_sizeBtn, &QToolButton::clicked, this, [this]() {
         setFullscreenExpanded(!m_fullscreenExpanded);
     });
     installHoverHint(m_sizeBtn, [this]() {
-        return m_fullscreenExpanded ? QStringLiteral("Exit fullscreen") : QStringLiteral("Fullscreen");
+        return m_fullscreenExpanded ? tr("Exit fullscreen") : tr("Fullscreen");
     });
     l->addWidget(m_sizeBtn);
 
-    m_pickAreaBtn = makeBtn(QStringLiteral("area-pick"), QStringLiteral("Select a recording area"));
+    m_pickAreaBtn = makeBtn(QStringLiteral("area-pick"), tr("Select a recording area"));
     connect(m_pickAreaBtn, &QToolButton::clicked, this, &RegionFrameWindow::selectAreaRequested);
-    installHoverHint(m_pickAreaBtn, []() { return QStringLiteral("Select a recording area"); });
+    installHoverHint(m_pickAreaBtn, []() { return tr("Select a recording area"); });
     l->addWidget(m_pickAreaBtn);
 
-    m_adjustBtn = makeBtn(QStringLiteral("resize-arrows"), QStringLiteral("Size"));
+    m_adjustBtn = makeBtn(QStringLiteral("resize-arrows"), tr("Size"));
     connect(m_adjustBtn, &QToolButton::clicked, this, [this]() {
         showSizeMenuAt(m_adjustBtn->mapToGlobal(QPoint(0, m_adjustBtn->height())));
     });
-    installHoverHint(m_adjustBtn, []() { return QStringLiteral("Size"); });
+    installHoverHint(m_adjustBtn, []() { return tr("Size"); });
     l->addWidget(m_adjustBtn);
 
     l->addSpacing(3);
     l->addWidget(makeToolbarSep(m_toolbar));
     l->addSpacing(3);
 
-    m_blurBtn = makeBtn(QStringLiteral("droplet"), QStringLiteral("Add blur effect"), 28);
+    m_blurBtn = makeBtn(QStringLiteral("droplet"), tr("Add blur effect"), 28);
     m_blurBtn->setObjectName(QStringLiteral("BlurBtn"));
     connect(m_blurBtn, &QToolButton::clicked, this, [this]() {
         setBlurActive(!m_blurActive);
         emit blurToggled(m_blurActive);
     });
     installHoverHint(m_blurBtn, [this]() {
-        return m_blurActive ? QStringLiteral("Remove blur effect") : QStringLiteral("Add blur effect");
+        return m_blurActive ? tr("Remove blur effect") : tr("Add blur effect");
     });
     l->addWidget(m_blurBtn);
 
-    m_webcamBtn = makeBtn(QStringLiteral("webcam-circle"), QStringLiteral("Webcam preview on screen"), 28);
+    m_webcamBtn = makeBtn(QStringLiteral("webcam-circle"), tr("Webcam preview on screen"), 28);
     connect(m_webcamBtn, &QToolButton::clicked, this, &RegionFrameWindow::webcamPreviewPendingRequested);
-    installHoverHint(m_webcamBtn, []() { return QStringLiteral("Webcam preview"); });
+    installHoverHint(m_webcamBtn, []() { return tr("Webcam preview"); });
     l->addWidget(m_webcamBtn);
 
     l->addSpacing(3);
@@ -549,7 +549,7 @@ void RegionFrameWindow::buildToolbar()
 
     m_speakerBtn = new MeteredIconButton(5.5 / 24.0, 18.5 / 24.0, QColor(0x49, 0x9a, 0xff), m_toolbar);
     m_speakerBtn->setFixedSize(26, kToolbarHeight - 1);
-    m_speakerBtn->setAccessibleName(QStringLiteral("Enable / Disable speaker"));
+    m_speakerBtn->setAccessibleName(tr("Enable / Disable speaker"));
     m_speakerBtn->setCursor(Qt::PointingHandCursor);
     connect(m_speakerBtn, &QToolButton::clicked, this, [this]() {
         m_state->updateSettings([](Settings &s) {
@@ -566,14 +566,14 @@ void RegionFrameWindow::buildToolbar()
     });
     installHoverHint(m_speakerBtn, [this]() {
         const auto &a = m_state->settings().audio;
-        return (a.recordSound && a.speakerEnabled) ? QStringLiteral("Disable speaker")
-                                                   : QStringLiteral("Enable speaker");
+        return (a.recordSound && a.speakerEnabled) ? tr("Disable speaker")
+                                                   : tr("Enable speaker");
     });
     l->addWidget(m_speakerBtn);
 
     m_micBtn = new MeteredIconButton(3.1 / 24.0, 20.9 / 24.0, QColor(0xff, 0x7e, 0x00), m_toolbar);
     m_micBtn->setFixedSize(26, kToolbarHeight - 1);
-    m_micBtn->setAccessibleName(QStringLiteral("Enable / Disable microphone"));
+    m_micBtn->setAccessibleName(tr("Enable / Disable microphone"));
     m_micBtn->setCursor(Qt::PointingHandCursor);
     connect(m_micBtn, &QToolButton::clicked, this, [this]() {
         m_state->updateSettings([](Settings &s) {
@@ -590,8 +590,8 @@ void RegionFrameWindow::buildToolbar()
     });
     installHoverHint(m_micBtn, [this]() {
         const auto &a = m_state->settings().audio;
-        return (a.recordSound && a.micEnabled) ? QStringLiteral("Disable microphone")
-                                               : QStringLiteral("Enable microphone");
+        return (a.recordSound && a.micEnabled) ? tr("Disable microphone")
+                                               : tr("Enable microphone");
     });
     l->addWidget(m_micBtn);
 
@@ -599,12 +599,12 @@ void RegionFrameWindow::buildToolbar()
     l->addWidget(makeToolbarSep(m_toolbar));
     l->addSpacing(2);
 
-    m_pauseBtn = makeBtn(QStringLiteral("pause"), QStringLiteral("Pause / Resume"), 26);
+    m_pauseBtn = makeBtn(QStringLiteral("pause"), tr("Pause / Resume"), 26);
     m_pauseBtn->setVisible(false);
     connect(m_pauseBtn, &QToolButton::clicked, this, &RegionFrameWindow::pauseRequested);
     installHoverHint(m_pauseBtn, [this]() {
-        return m_state->phase() == RecorderPhase::Paused ? QStringLiteral("Resume recording")
-                                                         : QStringLiteral("Pause recording");
+        return m_state->phase() == RecorderPhase::Paused ? tr("Resume recording")
+                                                         : tr("Pause recording");
     });
     l->addWidget(m_pauseBtn);
 
@@ -614,45 +614,45 @@ void RegionFrameWindow::buildToolbar()
     m_recBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_recBtn->setIconSize({14, 14});
     m_recBtn->setCursor(Qt::PointingHandCursor);
-    m_recBtn->setAccessibleName(QStringLiteral("Start or stop recording"));
+    m_recBtn->setAccessibleName(tr("Start or stop recording"));
     connect(m_recBtn, &QToolButton::clicked, this, &RegionFrameWindow::startStopRequested);
     installHoverHint(m_recBtn, [this]() {
         const RecorderPhase ph = m_state->phase();
         if (ph == RecorderPhase::Recording || ph == RecorderPhase::Paused || ph == RecorderPhase::Stopping) {
-            return QStringLiteral("Video record - stop");
+            return tr("Video record - stop");
         }
         if (ph == RecorderPhase::Countdown) {
-            return QStringLiteral("Cancel countdown");
+            return tr("Cancel countdown");
         }
-        return QStringLiteral("Video record - start");
+        return tr("Video record - start");
     });
     l->addWidget(m_recBtn);
 
-    m_captureBtn = makeBtn(QStringLiteral("camera"), QStringLiteral("Capture image"), 26);
+    m_captureBtn = makeBtn(QStringLiteral("camera"), tr("Capture image"), 26);
     connect(m_captureBtn, &QToolButton::clicked, this, &RegionFrameWindow::captureImageRequested);
-    installHoverHint(m_captureBtn, []() { return QStringLiteral("Image capture"); });
+    installHoverHint(m_captureBtn, []() { return tr("Image capture"); });
     l->addWidget(m_captureBtn);
 
-    m_drawBtn = makeBtn(QStringLiteral("pencil"), QStringLiteral("Drawing mode"), 26);
+    m_drawBtn = makeBtn(QStringLiteral("pencil"), tr("Drawing mode"), 26);
     connect(m_drawBtn, &QToolButton::clicked, this, &RegionFrameWindow::drawingPendingRequested);
-    installHoverHint(m_drawBtn, []() { return QStringLiteral("Drawing mode"); });
+    installHoverHint(m_drawBtn, []() { return tr("Drawing mode"); });
     l->addWidget(m_drawBtn);
 
     l->addSpacing(3);
     l->addWidget(makeToolbarSep(m_toolbar));
     l->addSpacing(1);
 
-    m_foldBtn = makeBtn(QStringLiteral("chevrons-down"), QStringLiteral("Move toolbar to bottom"), 25);
+    m_foldBtn = makeBtn(QStringLiteral("chevrons-down"), tr("Move toolbar to bottom"), 25);
     connect(m_foldBtn, &QToolButton::clicked, this, [this]() { setToolbarFolded(!m_toolbarFolded, true); });
     installHoverHint(m_foldBtn, [this]() {
-        return m_toolbarFolded ? QStringLiteral("Move toolbar to top") : QStringLiteral("Move toolbar to bottom");
+        return m_toolbarFolded ? tr("Move toolbar to top") : tr("Move toolbar to bottom");
     });
     l->addWidget(m_foldBtn);
 
-    m_closeBtn = makeBtn(QStringLiteral("win-close"), QStringLiteral("Close rectangle mode"), 25);
+    m_closeBtn = makeBtn(QStringLiteral("win-close"), tr("Close rectangle mode"), 25);
     m_closeBtn->setObjectName(QStringLiteral("CloseBtn"));
     connect(m_closeBtn, &QToolButton::clicked, this, &RegionFrameWindow::exitModeRequested);
-    installHoverHint(m_closeBtn, []() { return QStringLiteral("Close"); });
+    installHoverHint(m_closeBtn, []() { return tr("Close"); });
     l->addWidget(m_closeBtn);
 }
 
@@ -815,7 +815,7 @@ void RegionFrameWindow::setBlurActive(bool active)
     m_blurBtn->style()->polish(m_blurBtn);
     m_blurBtn->setIcon(makeTintedIcon(m_blurActive ? QStringLiteral("droplet-filled") : QStringLiteral("droplet"),
                                       {15, 15}, m_blurActive ? Qt::white : QColor(0xcb, 0xd5, 0xe1)));
-    m_blurBtn->setAccessibleName(m_blurActive ? QStringLiteral("Remove blur effect") : QStringLiteral("Add blur effect"));
+    m_blurBtn->setAccessibleName(m_blurActive ? tr("Remove blur effect") : tr("Add blur effect"));
     if (m_hoveredControl == m_blurBtn) {
         refreshReadoutText();
     }
@@ -881,11 +881,11 @@ void RegionFrameWindow::refreshFromState()
                                        paused ? QColor(0x2d, 0x92, 0xfe) : Qt::white));
 
     if (active) {
-        m_recBtn->setText(QStringLiteral("STOP"));
+        m_recBtn->setText(tr("STOP"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {11, 11}, QColor(0xff, 0x3b, 0x30)));
         m_recBtn->setEnabled(phase != RecorderPhase::Stopping);
     } else if (phase == RecorderPhase::Countdown) {
-        m_recBtn->setText(QStringLiteral("CANCEL"));
+        m_recBtn->setText(tr("CANCEL"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {11, 11}, QColor(0xff, 0x3b, 0x30)));
         m_recBtn->setEnabled(true);
     } else {
@@ -896,8 +896,8 @@ void RegionFrameWindow::refreshFromState()
 
     const bool lockResize = m_state->isSessionActive();
     if (m_sizeBtn) {
-        const QString fsTip = m_fullscreenExpanded ? QStringLiteral("Exit fullscreen")
-                                                   : QStringLiteral("Fullscreen");
+        const QString fsTip = m_fullscreenExpanded ? tr("Exit fullscreen")
+                                                   : tr("Fullscreen");
         m_sizeBtn->setIcon(makeTintedIcon(m_fullscreenExpanded ? QStringLiteral("fullscreen-exit")
                                                                : QStringLiteral("rect-outline"),
                                           {15, 15}, QColor(0xcb, 0xd5, 0xe1)));
@@ -910,8 +910,8 @@ void RegionFrameWindow::refreshFromState()
 
     if (m_foldBtn) {
         m_foldBtn->setVisible(!m_fullscreenExpanded);
-        const QString dockTip = m_toolbarFolded ? QStringLiteral("Move toolbar to top")
-                                                : QStringLiteral("Move toolbar to bottom");
+        const QString dockTip = m_toolbarFolded ? tr("Move toolbar to top")
+                                                : tr("Move toolbar to bottom");
         m_foldBtn->setIcon(makeTintedIcon(m_toolbarFolded ? QStringLiteral("chevrons-up")
                                                           : QStringLiteral("chevrons-down"),
                                           {15, 15}, QColor(0xcb, 0xd5, 0xe1)));
@@ -946,7 +946,7 @@ void RegionFrameWindow::refreshReadoutText()
         if (phase == RecorderPhase::Recording || phase == RecorderPhase::Paused) {
             text = platform::formatDurationHms(m_state->telemetry().elapsedMs);
         } else if (m_fullscreenExpanded) {
-            text = QStringLiteral("Fullscreen");
+            text = tr("Fullscreen");
         } else {
             text = QStringLiteral("%1x%2").arg(m_innerRect.width()).arg(m_innerRect.height());
         }
@@ -1391,17 +1391,17 @@ void RegionFrameWindow::contextMenuEvent(QContextMenuEvent *event)
     } else {
         QMenu *menu = createDarkMenu();
         if (!m_fullscreenExpanded) {
-            connect(menu->addAction(m_toolbarFolded ? QStringLiteral("Move toolbar to top")
-                                                    : QStringLiteral("Move toolbar to bottom")),
+            connect(menu->addAction(m_toolbarFolded ? tr("Move toolbar to top")
+                                                    : tr("Move toolbar to bottom")),
                     &QAction::triggered, this, [this]() { setToolbarFolded(!m_toolbarFolded, true); });
             menu->addSeparator();
         }
-        connect(menu->addAction(QStringLiteral("Select a recording area\tCtrl+Shift+F")), &QAction::triggered,
+        connect(menu->addAction(tr("Select a recording area") + QStringLiteral("\tCtrl+Shift+F")), &QAction::triggered,
                 this, &RegionFrameWindow::selectAreaRequested);
-        QMenu *sizeSub = menu->addMenu(QStringLiteral("Size"));
+        QMenu *sizeSub = menu->addMenu(tr("Size"));
         populateSizeMenu(sizeSub, QStringLiteral("Ctrl+F"));
         menu->addSeparator();
-        connect(menu->addAction(QStringLiteral("Hide frame\tCtrl+Alt+H")), &QAction::triggered,
+        connect(menu->addAction(tr("Hide frame") + QStringLiteral("\tCtrl+Alt+H")), &QAction::triggered,
                 this, &RegionFrameWindow::hideFrameRequested);
         menu->exec(event->globalPos());
         menu->deleteLater();
@@ -1628,41 +1628,41 @@ void RegionFrameWindow::showHamburgerMenu()
     QMenu *menu = createDarkMenu();
     const Settings &s = m_state->settings();
 
-    connect(menu->addAction(QStringLiteral("Drawing mode\tCtrl+Alt+D")), &QAction::triggered,
+    connect(menu->addAction(tr("Drawing mode") + QStringLiteral("\tCtrl+Alt+D")), &QAction::triggered,
             this, &RegionFrameWindow::drawingPendingRequested);
-    QAction *selAct = menu->addAction(QStringLiteral("Select a recording area\tCtrl+Shift+F"));
+    QAction *selAct = menu->addAction(tr("Select a recording area") + QStringLiteral("\tCtrl+Shift+F"));
     selAct->setEnabled(!m_state->isSessionActive());
     connect(selAct, &QAction::triggered, this, &RegionFrameWindow::selectAreaRequested);
-    connect(menu->addAction(QStringLiteral("Copy to Clipboard\tCtrl+C, Ctrl+Alt+C")), &QAction::triggered,
+    connect(menu->addAction(tr("Copy to Clipboard") + QStringLiteral("\tCtrl+C, Ctrl+Alt+C")), &QAction::triggered,
             this, &RegionFrameWindow::copyClipboardRequested);
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Show / Hide\tCtrl+Alt+H")), &QAction::triggered,
+    connect(menu->addAction(tr("Show / Hide") + QStringLiteral("\tCtrl+Alt+H")), &QAction::triggered,
             this, &RegionFrameWindow::hideFrameRequested);
 
-    QAction *topAct = menu->addAction(QStringLiteral("Always on top"));
+    QAction *topAct = menu->addAction(tr("Always on top"));
     topAct->setCheckable(true);
     topAct->setChecked(s.general.alwaysOnTop);
     connect(topAct, &QAction::toggled, this, [this](bool on) {
         m_state->updateSettings([on](Settings &st) { st.general.alwaysOnTop = on; });
     });
 
-    QAction *hideMainAct = menu->addAction(QStringLiteral("Hide main window during recording"));
+    QAction *hideMainAct = menu->addAction(tr("Hide main window during recording"));
     hideMainAct->setCheckable(true);
     hideMainAct->setChecked(s.recording.hideMainWindowWhileRecording);
     connect(hideMainAct, &QAction::toggled, this, [this](bool on) {
         m_state->updateSettings([on](Settings &st) { st.recording.hideMainWindowWhileRecording = on; });
     });
 
-    QMenu *cdMenu = menu->addMenu(QStringLiteral("Countdown timer"));
-    QAction *cdOff = cdMenu->addAction(QStringLiteral("Off"));
+    QMenu *cdMenu = menu->addMenu(tr("Countdown timer"));
+    QAction *cdOff = cdMenu->addAction(tr("Off"));
     cdOff->setCheckable(true);
     cdOff->setChecked(!s.recording.showCountdown);
     connect(cdOff, &QAction::triggered, this, [this]() {
         m_state->updateSettings([](Settings &st) { st.recording.showCountdown = false; });
     });
     for (int sec = 1; sec <= 10; ++sec) {
-        QAction *a = cdMenu->addAction(QStringLiteral("%1 sec").arg(sec));
+        QAction *a = cdMenu->addAction(tr("%1 sec").arg(sec));
         a->setCheckable(true);
         a->setChecked(s.recording.showCountdown && s.recording.countdownSeconds == sec);
         connect(a, &QAction::triggered, this, [this, sec]() {
@@ -1673,11 +1673,11 @@ void RegionFrameWindow::showHamburgerMenu()
         });
     }
 
-    QMenu *sizeMenu = menu->addMenu(QStringLiteral("Size"));
+    QMenu *sizeMenu = menu->addMenu(tr("Size"));
     sizeMenu->setEnabled(!m_state->isSessionActive());
     populateSizeMenu(sizeMenu, QStringLiteral("Ctrl+F"));
 
-    QMenu *opMenu = menu->addMenu(QStringLiteral("Opacity"));
+    QMenu *opMenu = menu->addMenu(tr("Opacity"));
     for (int pct = 20; pct <= 100; pct += 10) {
         QAction *a = opMenu->addAction(QStringLiteral("%1%").arg(pct));
         a->setCheckable(true);
@@ -1687,24 +1687,24 @@ void RegionFrameWindow::showHamburgerMenu()
         });
     }
 
-    QMenu *adjMenu = menu->addMenu(QStringLiteral("Adjust"));
-    connect(adjMenu->addAction(QStringLiteral("Center on screen")), &QAction::triggered,
+    QMenu *adjMenu = menu->addMenu(tr("Adjust"));
+    connect(adjMenu->addAction(tr("Center on screen")), &QAction::triggered,
             this, &RegionFrameWindow::centerOnCurrentDisplay);
-    QAction *findWinAct = adjMenu->addAction(QStringLiteral("Find window..."));
+    QAction *findWinAct = adjMenu->addAction(tr("Find window..."));
     findWinAct->setEnabled(!m_state->isSessionActive());
     connect(findWinAct, &QAction::triggered, this, &RegionFrameWindow::pickWindowRequested);
-    QAction *resetAct = adjMenu->addAction(QStringLiteral("Reset to 1280x720"));
+    QAction *resetAct = adjMenu->addAction(tr("Reset to 1280x720"));
     resetAct->setEnabled(!m_state->isSessionActive());
     connect(resetAct, &QAction::triggered, this, [this]() { applyPresetSize({1280, 720}, true); });
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Open output folder")), &QAction::triggered,
+    connect(menu->addAction(tr("Open output folder")), &QAction::triggered,
             this, &RegionFrameWindow::openOutputFolderRequested);
-    connect(menu->addAction(QStringLiteral("Output file list")), &QAction::triggered,
+    connect(menu->addAction(tr("Output file list")), &QAction::triggered,
             this, &RegionFrameWindow::openFileListRequested);
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Exit Obscam")), &QAction::triggered,
+    connect(menu->addAction(tr("Exit Obscam")), &QAction::triggered,
             this, &RegionFrameWindow::exitAppRequested);
 
     menu->exec(m_menuBtn->mapToGlobal(QPoint(0, m_menuBtn->height())));
@@ -1725,13 +1725,13 @@ void RegionFrameWindow::showSizeMenuAt(const QPoint &globalPos)
 
 void RegionFrameWindow::populateSizeMenu(QMenu *menu, const QString &selectShortcut)
 {
-    connect(menu->addAction(QStringLiteral("Select a recording area\t%1").arg(selectShortcut)),
+    connect(menu->addAction(tr("Select a recording area") + QStringLiteral("\t") + selectShortcut),
             &QAction::triggered, this, &RegionFrameWindow::selectAreaRequested);
-    connect(menu->addAction(QStringLiteral("Fullscreen\tCtrl+Enter")),
+    connect(menu->addAction(tr("Fullscreen") + QStringLiteral("\tCtrl+Enter")),
             &QAction::triggered, this, &RegionFrameWindow::fullscreenRequested);
     menu->addSeparator();
 
-    QMenu *presetSub = menu->addMenu(QStringLiteral("Size Preset"));
+    QMenu *presetSub = menu->addMenu(tr("Size Preset"));
     const QList<QSize> allPresets = {
         {320, 240}, {480, 268}, {480, 360}, {640, 360}, {640, 480},
         {800, 600}, {848, 480}, {1024, 768}, {1280, 720}, {1600, 900},
@@ -1742,10 +1742,10 @@ void RegionFrameWindow::populateSizeMenu(QMenu *menu, const QString &selectShort
         connect(a, &QAction::triggered, this, [this, sz]() { applyPresetSize(sz); });
     }
 
-    QMenu *recentSub = menu->addMenu(QStringLiteral("Recently used size"));
+    QMenu *recentSub = menu->addMenu(tr("Recently used size"));
     const QStringList &recents = m_state->settings().ui.recentRegionSizes;
     if (recents.isEmpty()) {
-        recentSub->addAction(QStringLiteral("(None)"))->setEnabled(false);
+        recentSub->addAction(tr("(None)"))->setEnabled(false);
     } else {
         for (const QString &entry : recents) {
             QRect r;
@@ -1769,13 +1769,13 @@ void RegionFrameWindow::populateSizeMenu(QMenu *menu, const QString &selectShort
             [this]() { applyPresetSize({608, 1080}); });
     connect(menu->addAction(QStringLiteral("720x1280 (9:16)\tCtrl+5")), &QAction::triggered, this,
             [this]() { applyPresetSize({720, 1280}); });
-    connect(menu->addAction(QStringLiteral("Custom size\tCtrl+U")), &QAction::triggered,
+    connect(menu->addAction(tr("Custom size") + QStringLiteral("\tCtrl+U")), &QAction::triggered,
             this, &RegionFrameWindow::customSizeRequested);
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Fit to 4:3")), &QAction::triggered, this,
+    connect(menu->addAction(tr("Fit to 4:3")), &QAction::triggered, this,
             [this]() { fitAspectRatio(4, 3); });
-    connect(menu->addAction(QStringLiteral("Fit to 16:9")), &QAction::triggered, this,
+    connect(menu->addAction(tr("Fit to 16:9")), &QAction::triggered, this,
             [this]() { fitAspectRatio(16, 9); });
 }
 

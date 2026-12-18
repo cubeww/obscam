@@ -164,7 +164,7 @@ RecordingSettingsDialog::RecordingSettingsDialog(const Settings &current, bool a
     , m_videoSize(videoSize.width() >= 16 ? videoSize : QSize(1920, 1080))
     , m_audioOnly(audioOnly)
 {
-    setWindowTitle(QStringLiteral("Recording settings"));
+    setWindowTitle(tr("Recording settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -189,14 +189,14 @@ RecordingSettingsDialog::RecordingSettingsDialog(const Settings &current, bool a
     root->setSpacing(10);
 
     m_tabs = new QTabWidget(this);
-    m_tabs->addTab(buildSoundTab(audioOnly), QStringLiteral("Sound"));
+    m_tabs->addTab(buildSoundTab(audioOnly), tr("Sound"));
     if (!audioOnly) {
-        m_tabs->addTab(buildWebcamTab(), QStringLiteral("Webcam"));
-        m_tabs->addTab(buildMouseTab(), QStringLiteral("Mouse"));
-        m_tabs->addTab(buildKeystrokeTab(), QStringLiteral("Keystroke"));
-        m_tabs->addTab(buildLogoTab(), QStringLiteral("Logo"));
-        m_tabs->addTab(buildTextTab(), QStringLiteral("Text"));
-        m_tabs->addTab(buildOptionsTab(), QStringLiteral("Options"));
+        m_tabs->addTab(buildWebcamTab(), tr("Webcam"));
+        m_tabs->addTab(buildMouseTab(), tr("Mouse"));
+        m_tabs->addTab(buildKeystrokeTab(), tr("Keystroke"));
+        m_tabs->addTab(buildLogoTab(), tr("Logo"));
+        m_tabs->addTab(buildTextTab(), tr("Text"));
+        m_tabs->addTab(buildOptionsTab(), tr("Options"));
 
         const int targetTab = (initialTab >= 0 && initialTab < m_tabs->count())
                                   ? initialTab
@@ -210,10 +210,10 @@ RecordingSettingsDialog::RecordingSettingsDialog(const Settings &current, bool a
 
     auto *buttons = new QHBoxLayout();
     buttons->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(88, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(88, 26);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
@@ -242,10 +242,10 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
     const QVector<AudioDeviceEntry> inputs = AudioRouter::enumerateInputDevices();
 
     if (audioOnly) {
-        l->addWidget(new QLabel(QStringLiteral("Please select at least one sound device for audio recording."), page));
+        l->addWidget(new QLabel(tr("Please select at least one sound device for audio recording."), page));
         l->addSpacing(4);
     } else {
-        m_recordSoundCheck = new QCheckBox(QStringLiteral("Record sound"), page);
+        m_recordSoundCheck = new QCheckBox(tr("Record sound"), page);
         m_recordSoundCheck->setChecked(m_draft.audio.recordSound);
         connect(m_recordSoundCheck, &QCheckBox::toggled, this, [this](bool on) {
             m_draft.audio.recordSound = on;
@@ -255,9 +255,9 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
 
         auto *sideRow = new QHBoxLayout();
         sideRow->setContentsMargins(18, 0, 0, 0);
-        m_saveSidecarCheck = new QCheckBox(QStringLiteral("Save audio tracks while recording"), page);
+        m_saveSidecarCheck = new QCheckBox(tr("Save audio tracks while recording"), page);
         m_saveSidecarCheck->setChecked(m_draft.audio.saveSidecar);
-        m_saveSidecarCheck->setToolTip(QStringLiteral("Writes parallel WAV or MP3 sidecar audio tracks alongside the recording."));
+        m_saveSidecarCheck->setToolTip(tr("Writes parallel WAV or MP3 sidecar audio tracks alongside the recording."));
         connect(m_saveSidecarCheck, &QCheckBox::toggled, this, [this](bool on) {
             m_draft.audio.saveSidecar = on;
             refreshSoundEnabledStates();
@@ -266,11 +266,15 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
         sideRow->addStretch();
 
         m_sidecarFormatCombo = new QComboBox(page);
-        m_sidecarFormatCombo->addItems({QStringLiteral("WAV"), QStringLiteral("MP3")});
-        m_sidecarFormatCombo->setCurrentText(m_draft.audio.sidecarFormat);
+        m_sidecarFormatCombo->addItem(QStringLiteral("WAV"), QStringLiteral("WAV"));
+        m_sidecarFormatCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
+        const int sfIdx = m_sidecarFormatCombo->findData(m_draft.audio.sidecarFormat);
+        m_sidecarFormatCombo->setCurrentIndex(sfIdx >= 0 ? sfIdx : 0);
         m_sidecarFormatCombo->setFixedWidth(82);
-        connect(m_sidecarFormatCombo, &QComboBox::currentTextChanged, this, [this](const QString &t) {
-            m_draft.audio.sidecarFormat = t;
+        connect(m_sidecarFormatCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+            if (idx >= 0) {
+                m_draft.audio.sidecarFormat = m_sidecarFormatCombo->itemData(idx).toString();
+            }
         });
         sideRow->addWidget(m_sidecarFormatCombo);
         l->addLayout(sideRow);
@@ -282,15 +286,15 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
     bl->setSpacing(14);
 
     // Primary Sound Device group
-    auto *primBox = new QGroupBox(QStringLiteral("Primary Sound Device"), m_soundBody);
+    auto *primBox = new QGroupBox(tr("Primary Sound Device"), m_soundBody);
     auto *pl = new QVBoxLayout(primBox);
     pl->setContentsMargins(14, 14, 14, 14);
     pl->setSpacing(6);
 
-    pl->addWidget(new QLabel(QStringLiteral("Speakers"), primBox));
+    pl->addWidget(new QLabel(tr("Speakers"), primBox));
     auto *spkRow = new QHBoxLayout();
     m_speakerCombo = new QComboBox(primBox);
-    m_speakerCombo->addItem(QStringLiteral("-- Disable --"), QString());
+    m_speakerCombo->addItem(tr("-- Disable --"), QString());
     for (const auto &d : outputs) {
         m_speakerCombo->addItem(d.name, d.id);
     }
@@ -316,20 +320,20 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
     });
     spkRow->addWidget(m_speakerCombo, 1);
 
-    auto *spkSet = new QPushButton(QStringLiteral("Setting..."), primBox);
+    auto *spkSet = new QPushButton(tr("Setting..."), primBox);
     spkSet->setFixedWidth(96);
     connect(spkSet, &QPushButton::clicked, this, [this]() {
-        openDeviceVolumeDialog(QStringLiteral("Speakers settings"), &m_draft.audio.speakerVolume, &m_draft.audio.speakerMono);
+        openDeviceVolumeDialog(tr("Speakers settings"), &m_draft.audio.speakerVolume, &m_draft.audio.speakerMono);
     });
     m_speakerSetBtn = spkSet;
     spkRow->addWidget(spkSet);
     pl->addLayout(spkRow);
 
     pl->addSpacing(6);
-    pl->addWidget(new QLabel(QStringLiteral("Microphone"), primBox));
+    pl->addWidget(new QLabel(tr("Microphone"), primBox));
     auto *micRow = new QHBoxLayout();
     m_micCombo = new QComboBox(primBox);
-    m_micCombo->addItem(QStringLiteral("-- Disable --"), QString());
+    m_micCombo->addItem(tr("-- Disable --"), QString());
     for (const auto &d : inputs) {
         m_micCombo->addItem(d.name, d.id);
     }
@@ -355,10 +359,10 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
     });
     micRow->addWidget(m_micCombo, 1);
 
-    auto *micSet = new QPushButton(QStringLiteral("Setting..."), primBox);
+    auto *micSet = new QPushButton(tr("Setting..."), primBox);
     micSet->setFixedWidth(96);
     connect(micSet, &QPushButton::clicked, this, [this]() {
-        openDeviceVolumeDialog(QStringLiteral("Microphone settings"), &m_draft.audio.micVolume, &m_draft.audio.micMono);
+        openDeviceVolumeDialog(tr("Microphone settings"), &m_draft.audio.micVolume, &m_draft.audio.micMono);
     });
     m_micSetBtn = micSet;
     micRow->addWidget(micSet);
@@ -366,19 +370,19 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
     bl->addWidget(primBox);
 
     if (!audioOnly) {
-        auto *secBox = new QGroupBox(QStringLiteral("Secondary Sound Device (Advanced)"), m_soundBody);
+        auto *secBox = new QGroupBox(tr("Secondary Sound Device (Advanced)"), m_soundBody);
         auto *sl = new QVBoxLayout(secBox);
         sl->setContentsMargins(14, 14, 14, 14);
         sl->setSpacing(10);
 
         auto *secRow = new QHBoxLayout();
         m_secondaryCombo = new QComboBox(secBox);
-        m_secondaryCombo->addItem(QStringLiteral("-- Disable (Recommended) --"), QString());
+        m_secondaryCombo->addItem(tr("-- Disable (Recommended) --"), QString());
         for (const auto &d : inputs) {
-            m_secondaryCombo->addItem(QStringLiteral("[In] ") + d.name, QStringLiteral("in:") + d.id);
+            m_secondaryCombo->addItem(tr("[In] %1").arg(d.name), QStringLiteral("in:") + d.id);
         }
         for (const auto &d : outputs) {
-            m_secondaryCombo->addItem(QStringLiteral("[Out] ") + d.name, QStringLiteral("out:") + d.id);
+            m_secondaryCombo->addItem(tr("[Out] %1").arg(d.name), QStringLiteral("out:") + d.id);
         }
         const int sidx = m_secondaryCombo->findData(m_draft.audio.secondaryDeviceId);
         m_secondaryCombo->setCurrentIndex(sidx >= 0 ? sidx : 0);
@@ -388,23 +392,23 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
         });
         secRow->addWidget(m_secondaryCombo, 1);
 
-        auto *secSet = new QPushButton(QStringLiteral("Setting..."), secBox);
+        auto *secSet = new QPushButton(tr("Setting..."), secBox);
         secSet->setFixedWidth(96);
         connect(secSet, &QPushButton::clicked, this, [this]() {
-            openDeviceVolumeDialog(QStringLiteral("Secondary device settings"), &m_draft.audio.secondaryVolume, &m_draft.audio.secondaryMono);
+            openDeviceVolumeDialog(tr("Secondary device settings"), &m_draft.audio.secondaryVolume, &m_draft.audio.secondaryMono);
         });
         m_secondarySetBtn = secSet;
         secRow->addWidget(secSet);
         sl->addLayout(secRow);
 
-        m_mixCheck = new QCheckBox(QStringLiteral("Two Sound Mixing (Primary+Secondary into one audio track)"), secBox);
+        m_mixCheck = new QCheckBox(tr("Two Sound Mixing (Primary+Secondary into one audio track)"), secBox);
         m_mixCheck->setChecked(m_draft.audio.mixTwoSounds);
         connect(m_mixCheck, &QCheckBox::toggled, this, [this](bool on) {
             m_draft.audio.mixTwoSounds = on;
         });
         sl->addWidget(m_mixCheck);
 
-        m_pttCheck = new QCheckBox(QStringLiteral("Push-To-Talk or Push-To-Mute"), secBox);
+        m_pttCheck = new QCheckBox(tr("Push-To-Talk or Push-To-Mute"), secBox);
         m_pttCheck->setChecked(m_draft.audio.pushToTalkEnabled);
         connect(m_pttCheck, &QCheckBox::toggled, this, [this](bool on) {
             m_draft.audio.pushToTalkEnabled = on;
@@ -416,8 +420,8 @@ QWidget *RecordingSettingsDialog::buildSoundTab(bool audioOnly)
         pttRow->setContentsMargins(18, 0, 0, 0);
         pttRow->setSpacing(8);
         m_pttModeCombo = new QComboBox(secBox);
-        m_pttModeCombo->addItem(QStringLiteral("[PTT] Only record while pushing"), false);
-        m_pttModeCombo->addItem(QStringLiteral("[PTM] Mute while pushing"), true);
+        m_pttModeCombo->addItem(tr("[PTT] Only record while pushing"), false);
+        m_pttModeCombo->addItem(tr("[PTM] Mute while pushing"), true);
         m_pttModeCombo->setCurrentIndex(m_draft.audio.pushToMuteMode ? 1 : 0);
         connect(m_pttModeCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
             m_draft.audio.pushToMuteMode = m_pttModeCombo->itemData(idx).toBool();
@@ -457,47 +461,47 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     l->setSpacing(12);
 
     // Options group
-    auto *optBox = new QGroupBox(QStringLiteral("Options"), content);
+    auto *optBox = new QGroupBox(tr("Options"), content);
     auto *ol = new QVBoxLayout(optBox);
     ol->setContentsMargins(10, 14, 10, 14);
     ol->setSpacing(8);
 
-    ol->addWidget(new QLabel(QStringLiteral("Recording priority:"), optBox));
+    ol->addWidget(new QLabel(tr("Recording priority:"), optBox));
     m_priorityCombo = new QComboBox(optBox);
-    m_priorityCombo->addItem(QStringLiteral("[Normal] General priority"), QStringLiteral("normal"));
-    m_priorityCombo->addItem(QStringLiteral("[High] Higher than normal priority"), QStringLiteral("high"));
-    m_priorityCombo->addItem(QStringLiteral("[Highest] Other tasks may slow down"), QStringLiteral("highest"));
+    m_priorityCombo->addItem(tr("[Normal] General priority"), QStringLiteral("normal"));
+    m_priorityCombo->addItem(tr("[High] Higher than normal priority"), QStringLiteral("high"));
+    m_priorityCombo->addItem(tr("[Highest] Other tasks may slow down"), QStringLiteral("highest"));
     const int pidx = m_priorityCombo->findData(m_draft.recording.priority);
     m_priorityCombo->setCurrentIndex(pidx >= 0 ? pidx : 1);
     connect(m_priorityCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         m_draft.recording.priority = m_priorityCombo->itemData(idx).toString();
     });
     ol->addWidget(m_priorityCombo);
-    auto *hint = new QLabel(QStringLiteral("Higher priority may reduce dropped frames."), optBox);
+    auto *hint = new QLabel(tr("Higher priority may reduce dropped frames."), optBox);
     hint->setContentsMargins(8, 0, 0, 4);
     ol->addWidget(hint);
 
-    m_eventSoundsCheck = new QCheckBox(QStringLiteral("Play sound effects when the recording starts or stops"), optBox);
+    m_eventSoundsCheck = new QCheckBox(tr("Play sound effects when the recording starts or stops"), optBox);
     m_eventSoundsCheck->setChecked(m_draft.recording.playEventSounds);
     connect(m_eventSoundsCheck, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.playEventSounds = on; });
     ol->addWidget(m_eventSoundsCheck);
 
-    m_openPlayerCheck = new QCheckBox(QStringLiteral("Open video player after recording"), optBox);
+    m_openPlayerCheck = new QCheckBox(tr("Open video player after recording"), optBox);
     m_openPlayerCheck->setChecked(m_draft.recording.openPlayerAfterRecording);
     connect(m_openPlayerCheck, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.openPlayerAfterRecording = on; });
     ol->addWidget(m_openPlayerCheck);
-    auto *pnote = new QLabel(QStringLiteral("(Does not work in Game recording mode.)"), optBox);
+    auto *pnote = new QLabel(tr("(Does not work in Game recording mode.)"), optBox);
     pnote->setContentsMargins(18, 0, 0, 0);
     ol->addWidget(pnote);
     l->addWidget(optBox);
 
     // For Screen Recording Mode group
-    auto *scrBox = new QGroupBox(QStringLiteral("For Screen Recording Mode"), content);
+    auto *scrBox = new QGroupBox(tr("For Screen Recording Mode"), content);
     auto *sl = new QVBoxLayout(scrBox);
     sl->setContentsMargins(10, 14, 10, 14);
     sl->setSpacing(8);
 
-    m_enhancedCheck = new QCheckBox(QStringLiteral("Use enhanced capture method (faster, for Windows 8 and above)"), scrBox);
+    m_enhancedCheck = new QCheckBox(tr("Use enhanced capture method (faster, for Windows 8 and above)"), scrBox);
     m_enhancedCheck->setChecked(m_draft.recording.enhancedCapture);
     connect(m_enhancedCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.enhancedCapture = on;
@@ -506,9 +510,9 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     sl->addWidget(m_enhancedCheck);
 
     m_methodCombo = new QComboBox(scrBox);
-    m_methodCombo->addItem(QStringLiteral("Auto select method (default)"), QStringLiteral("auto"));
-    m_methodCombo->addItem(QStringLiteral("Method 1: DXGI Desktop Duplication"), QStringLiteral("dxgi"));
-    m_methodCombo->addItem(QStringLiteral("Method 2: Windows Graphics Capture (Win 10+)"), QStringLiteral("wgc"));
+    m_methodCombo->addItem(tr("Auto select method (default)"), QStringLiteral("auto"));
+    m_methodCombo->addItem(tr("Method 1: DXGI Desktop Duplication"), QStringLiteral("dxgi"));
+    m_methodCombo->addItem(tr("Method 2: Windows Graphics Capture (Win 10+)"), QStringLiteral("wgc"));
     const int midx = m_methodCombo->findData(m_draft.recording.captureMethod);
     m_methodCombo->setCurrentIndex(midx >= 0 ? midx : 0);
     connect(m_methodCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -519,7 +523,7 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     mRow->addWidget(m_methodCombo);
     sl->addLayout(mRow);
 
-    m_excludeCheck = new QCheckBox(QStringLiteral("Exclude Obscam windows from recording"), scrBox);
+    m_excludeCheck = new QCheckBox(tr("Exclude Obscam windows from recording"), scrBox);
     m_excludeCheck->setChecked(m_draft.recording.excludeFromCapture);
     connect(m_excludeCheck, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.excludeFromCapture = on; });
     auto *eRow = new QHBoxLayout();
@@ -527,13 +531,13 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     eRow->addWidget(m_excludeCheck);
     sl->addLayout(eRow);
 
-    m_hideMainCheck = new QCheckBox(QStringLiteral("Hide main window during recording"), scrBox);
+    m_hideMainCheck = new QCheckBox(tr("Hide main window during recording"), scrBox);
     m_hideMainCheck->setChecked(m_draft.recording.hideMainWindowWhileRecording);
     connect(m_hideMainCheck, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.hideMainWindowWhileRecording = on; });
     sl->addWidget(m_hideMainCheck);
 
     auto *cdRow = new QHBoxLayout();
-    m_countdownCheck = new QCheckBox(QStringLiteral("Show countdown timer before recording begins"), scrBox);
+    m_countdownCheck = new QCheckBox(tr("Show countdown timer before recording begins"), scrBox);
     m_countdownCheck->setChecked(m_draft.recording.showCountdown);
     connect(m_countdownCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.showCountdown = on;
@@ -544,7 +548,7 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     m_countdownCombo = new QComboBox(scrBox);
     m_countdownCombo->setFixedWidth(82);
     for (int i = 1; i <= 10; ++i) {
-        m_countdownCombo->addItem(QStringLiteral("%1 sec").arg(i), i);
+        m_countdownCombo->addItem(tr("%1 sec").arg(i), i);
     }
     const int cidx = m_countdownCombo->findData(m_draft.recording.countdownSeconds);
     m_countdownCombo->setCurrentIndex(cidx >= 0 ? cidx : 2);
@@ -555,9 +559,9 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     sl->addLayout(cdRow);
 
     auto *apRow = new QHBoxLayout();
-    m_autoPauseCheck = new QCheckBox(QStringLiteral("Auto-Pause Recording (inactivity)"), scrBox);
+    m_autoPauseCheck = new QCheckBox(tr("Auto-Pause Recording (inactivity)"), scrBox);
     m_autoPauseCheck->setChecked(m_draft.recording.autoPauseEnabled);
-    m_autoPauseCheck->setToolTip(QStringLiteral("Automatically pauses when there is no mouse or keyboard input, and resumes on activity."));
+    m_autoPauseCheck->setToolTip(tr("Automatically pauses when there is no mouse or keyboard input, and resumes on activity."));
     connect(m_autoPauseCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.autoPauseEnabled = on;
         refreshOptionsEnabledStates();
@@ -567,7 +571,7 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     m_autoPauseCombo = new QComboBox(scrBox);
     m_autoPauseCombo->setFixedWidth(82);
     for (int s : {5, 7, 10, 12, 15, 20, 25, 30, 40, 50, 60}) {
-        m_autoPauseCombo->addItem(QStringLiteral("%1 sec").arg(s), s);
+        m_autoPauseCombo->addItem(tr("%1 sec").arg(s), s);
     }
     const int aidx = m_autoPauseCombo->findData(m_draft.recording.autoPauseIdleSeconds);
     m_autoPauseCombo->setCurrentIndex(aidx >= 0 ? aidx : 2);
@@ -579,10 +583,10 @@ QWidget *RecordingSettingsDialog::buildOptionsTab()
     l->addWidget(scrBox);
 
     // For Game Recording Mode group
-    auto *gameBox = new QGroupBox(QStringLiteral("For Game Recording Mode"), content);
+    auto *gameBox = new QGroupBox(tr("For Game Recording Mode"), content);
     auto *gl = new QVBoxLayout(gameBox);
     gl->setContentsMargins(14, 14, 14, 14);
-    m_skipUnchangedCheck = new QCheckBox(QStringLiteral("Skip recording while frame is not updated"), gameBox);
+    m_skipUnchangedCheck = new QCheckBox(tr("Skip recording while frame is not updated"), gameBox);
     m_skipUnchangedCheck->setChecked(m_draft.recording.skipUnchangedGameFrames);
     connect(m_skipUnchangedCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.skipUnchangedGameFrames = on;
@@ -602,7 +606,7 @@ QWidget *RecordingSettingsDialog::buildWebcamTab()
     l->setContentsMargins(16, 16, 16, 16);
     l->setSpacing(10);
 
-    m_addWebcamCheck = new QCheckBox(QStringLiteral("Add webcam overlay to video"), page);
+    m_addWebcamCheck = new QCheckBox(tr("Add webcam overlay to video"), page);
     m_addWebcamCheck->setChecked(m_draft.recording.addWebcamOverlay);
     connect(m_addWebcamCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.addWebcamOverlay = on;
@@ -610,7 +614,7 @@ QWidget *RecordingSettingsDialog::buildWebcamTab()
     });
     l->addWidget(m_addWebcamCheck);
 
-    m_saveWebcamMp4Check = new QCheckBox(QStringLiteral("Save webcam recording as MP4"), page);
+    m_saveWebcamMp4Check = new QCheckBox(tr("Save webcam recording as MP4"), page);
     m_saveWebcamMp4Check->setChecked(m_draft.recording.saveWebcamSeparateMp4);
     connect(m_saveWebcamMp4Check, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.saveWebcamSeparateMp4 = on;
@@ -618,12 +622,12 @@ QWidget *RecordingSettingsDialog::buildWebcamTab()
     l->addWidget(m_saveWebcamMp4Check);
 
     l->addSpacing(8);
-    auto *setBox = new QGroupBox(QStringLiteral("Settings"), page);
+    auto *setBox = new QGroupBox(tr("Settings"), page);
     auto *sl = new QVBoxLayout(setBox);
     sl->setContentsMargins(16, 16, 16, 16);
     sl->setSpacing(10);
 
-    auto *ovBtn = new QPushButton(QStringLiteral("Overlay settings"), setBox);
+    auto *ovBtn = new QPushButton(tr("Overlay settings"), setBox);
     ovBtn->setObjectName(QStringLiteral("OpenWebcamEditorBtn"));
     ovBtn->setFixedSize(210, 28);
     connect(ovBtn, &QPushButton::clicked, this, [this]() {
@@ -634,18 +638,18 @@ QWidget *RecordingSettingsDialog::buildWebcamTab()
     });
     sl->addWidget(ovBtn, 0, Qt::AlignLeft);
 
-    auto *desc = new QLabel(QStringLiteral("You can change the webcam device and overlay settings such as the webcam background and shape."), setBox);
+    auto *desc = new QLabel(tr("You can change the webcam device and overlay settings such as the webcam background and shape."), setBox);
     desc->setWordWrap(true);
     sl->addWidget(desc);
     l->addWidget(setBox);
 
     l->addSpacing(8);
-    auto *prevBox = new QGroupBox(QStringLiteral("Webcam preview"), page);
+    auto *prevBox = new QGroupBox(tr("Webcam preview"), page);
     auto *pl = new QVBoxLayout(prevBox);
     pl->setContentsMargins(16, 16, 16, 16);
     pl->setSpacing(10);
 
-    m_webcamPreviewCheck = new QCheckBox(QStringLiteral("Preview webcam on screen"), prevBox);
+    m_webcamPreviewCheck = new QCheckBox(tr("Preview webcam on screen"), prevBox);
     m_webcamPreviewCheck->setChecked(m_draft.recording.webcamPreviewOnScreen);
     connect(m_webcamPreviewCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.webcamPreviewOnScreen = on;
@@ -655,7 +659,7 @@ QWidget *RecordingSettingsDialog::buildWebcamTab()
 
     auto *hkRow = new QHBoxLayout();
     hkRow->setContentsMargins(20, 0, 0, 0);
-    m_webcamPreviewKeyCheck = new QCheckBox(QStringLiteral("Enable preview toggle hotkey"), prevBox);
+    m_webcamPreviewKeyCheck = new QCheckBox(tr("Enable preview toggle hotkey"), prevBox);
     m_webcamPreviewKeyCheck->setChecked(m_draft.recording.webcamPreviewHotkey.enabled);
     connect(m_webcamPreviewKeyCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.webcamPreviewHotkey.enabled = on;
@@ -685,7 +689,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     l->setContentsMargins(16, 14, 16, 14);
     l->setSpacing(12);
 
-    auto *fxBox = new QGroupBox(QStringLiteral("Mouse effects"), page);
+    auto *fxBox = new QGroupBox(tr("Mouse effects"), page);
     auto *fl = new QHBoxLayout(fxBox);
     fl->setContentsMargins(14, 14, 14, 14);
     fl->setSpacing(14);
@@ -695,7 +699,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     leftGrid->setVerticalSpacing(8);
     leftGrid->setColumnMinimumWidth(0, 128);
 
-    m_showCursorCheck = new QCheckBox(QStringLiteral("Show mouse cursor"), fxBox);
+    m_showCursorCheck = new QCheckBox(tr("Show mouse cursor"), fxBox);
     m_showCursorCheck->setChecked(m_draft.recording.showCursor);
     connect(m_showCursorCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.showCursor = on;
@@ -703,7 +707,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     });
     leftGrid->addWidget(m_showCursorCheck, 0, 0, 1, 3);
 
-    auto *curSzLbl = new QLabel(QStringLiteral("Size"), fxBox);
+    auto *curSzLbl = new QLabel(tr("Size"), fxBox);
     curSzLbl->setContentsMargins(18, 0, 0, 0);
     m_cursorSizeCombo = makePercentCombo(m_draft.recording.cursorSizePct, fxBox);
     connect(m_cursorSizeCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -716,7 +720,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
 
     leftGrid->setRowMinimumHeight(2, 6);
 
-    m_clickFxCheck = new QCheckBox(QStringLiteral("Add mouse click effect"), fxBox);
+    m_clickFxCheck = new QCheckBox(tr("Add mouse click effect"), fxBox);
     m_clickFxCheck->setChecked(m_draft.recording.addClickEffects);
     connect(m_clickFxCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.addClickEffects = on;
@@ -724,7 +728,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     });
     leftGrid->addWidget(m_clickFxCheck, 3, 0, 1, 3);
 
-    auto *clkSzLbl = new QLabel(QStringLiteral("Size"), fxBox);
+    auto *clkSzLbl = new QLabel(tr("Size"), fxBox);
     clkSzLbl->setContentsMargins(18, 0, 0, 0);
     m_clickSizeCombo = makePercentCombo(m_draft.recording.clickEffectSizePct, fxBox);
     connect(m_clickSizeCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -735,12 +739,12 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     leftGrid->addWidget(m_clickSizeCombo, 4, 1);
     leftGrid->addWidget(new QLabel(QStringLiteral("%"), fxBox), 4, 2);
 
-    auto *lcLbl = new QLabel(QStringLiteral("Left click color"), fxBox);
+    auto *lcLbl = new QLabel(tr("Left click color"), fxBox);
     lcLbl->setContentsMargins(18, 0, 0, 0);
     m_leftClickColorBtn = new QPushButton(fxBox);
     m_leftClickColorBtn->setFixedSize(74, 22);
     connect(m_leftClickColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.recording.leftClickColor, this, QStringLiteral("Left click color"));
+        const QColor c = QColorDialog::getColor(m_draft.recording.leftClickColor, this, tr("Left click color"));
         if (c.isValid()) {
             m_draft.recording.leftClickColor = c;
             refreshMouseEnabledStates();
@@ -749,12 +753,12 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     leftGrid->addWidget(lcLbl, 5, 0);
     leftGrid->addWidget(m_leftClickColorBtn, 5, 1);
 
-    auto *rcLbl = new QLabel(QStringLiteral("Right click color"), fxBox);
+    auto *rcLbl = new QLabel(tr("Right click color"), fxBox);
     rcLbl->setContentsMargins(18, 0, 0, 0);
     m_rightClickColorBtn = new QPushButton(fxBox);
     m_rightClickColorBtn->setFixedSize(74, 22);
     connect(m_rightClickColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.recording.rightClickColor, this, QStringLiteral("Right click color"));
+        const QColor c = QColorDialog::getColor(m_draft.recording.rightClickColor, this, tr("Right click color"));
         if (c.isValid()) {
             m_draft.recording.rightClickColor = c;
             refreshMouseEnabledStates();
@@ -765,7 +769,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
 
     leftGrid->setRowMinimumHeight(7, 6);
 
-    m_highlightCheck = new QCheckBox(QStringLiteral("Add mouse highlight effect"), fxBox);
+    m_highlightCheck = new QCheckBox(tr("Add mouse highlight effect"), fxBox);
     m_highlightCheck->setChecked(m_draft.recording.addHighlightEffect);
     connect(m_highlightCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.recording.addHighlightEffect = on;
@@ -773,7 +777,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     });
     leftGrid->addWidget(m_highlightCheck, 8, 0, 1, 3);
 
-    auto *hlSzLbl = new QLabel(QStringLiteral("Size"), fxBox);
+    auto *hlSzLbl = new QLabel(tr("Size"), fxBox);
     hlSzLbl->setContentsMargins(18, 0, 0, 0);
     m_highlightSizeCombo = makePercentCombo(m_draft.recording.highlightSizePct, fxBox);
     connect(m_highlightSizeCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -784,12 +788,12 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     leftGrid->addWidget(m_highlightSizeCombo, 9, 1);
     leftGrid->addWidget(new QLabel(QStringLiteral("%"), fxBox), 9, 2);
 
-    auto *hlColLbl = new QLabel(QStringLiteral("Highlight color"), fxBox);
+    auto *hlColLbl = new QLabel(tr("Highlight color"), fxBox);
     hlColLbl->setContentsMargins(18, 0, 0, 0);
     m_highlightColorBtn = new QPushButton(fxBox);
     m_highlightColorBtn->setFixedSize(74, 22);
     connect(m_highlightColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.recording.highlightColor, this, QStringLiteral("Highlight color"));
+        const QColor c = QColorDialog::getColor(m_draft.recording.highlightColor, this, tr("Highlight color"));
         if (c.isValid()) {
             m_draft.recording.highlightColor = c;
             refreshMouseEnabledStates();
@@ -798,7 +802,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     leftGrid->addWidget(hlColLbl, 10, 0);
     leftGrid->addWidget(m_highlightColorBtn, 10, 1);
 
-    auto *opLbl = new QLabel(QStringLiteral("Opacity"), fxBox);
+    auto *opLbl = new QLabel(tr("Opacity"), fxBox);
     opLbl->setContentsMargins(18, 0, 0, 0);
     m_highlightOpacitySpin = new QSpinBox(fxBox);
     m_highlightOpacitySpin->setRange(5, 100);
@@ -820,7 +824,7 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
 
     auto *rightCol = new QVBoxLayout();
     rightCol->setSpacing(6);
-    rightCol->addWidget(new QLabel(QStringLiteral("Preview"), fxBox));
+    rightCol->addWidget(new QLabel(tr("Preview"), fxBox));
     m_mousePreview = new MousePreviewWidget(fxBox);
     rightCol->addWidget(m_mousePreview);
     rightCol->addStretch();
@@ -839,13 +843,13 @@ QWidget *RecordingSettingsDialog::buildMouseTab()
     fl->addLayout(rightCol);
     l->addWidget(fxBox);
 
-    auto *sndBox = new QGroupBox(QStringLiteral("Play mouse click sounds while recording"), page);
+    auto *sndBox = new QGroupBox(tr("Play mouse click sounds while recording"), page);
     auto *sl = new QHBoxLayout(sndBox);
     sl->setContentsMargins(16, 14, 16, 14);
-    auto *lSnd = new QCheckBox(QStringLiteral("Left click"), sndBox);
+    auto *lSnd = new QCheckBox(tr("Left click"), sndBox);
     lSnd->setChecked(m_draft.recording.leftClickSound);
     connect(lSnd, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.leftClickSound = on; });
-    auto *rSnd = new QCheckBox(QStringLiteral("Right click"), sndBox);
+    auto *rSnd = new QCheckBox(tr("Right click"), sndBox);
     rSnd->setChecked(m_draft.recording.rightClickSound);
     connect(rSnd, &QCheckBox::toggled, this, [this](bool on) { m_draft.recording.rightClickSound = on; });
     sl->addWidget(lSnd);
@@ -865,15 +869,15 @@ QWidget *RecordingSettingsDialog::buildKeystrokeTab()
     l->setContentsMargins(16, 16, 16, 16);
     l->setSpacing(8);
 
-    auto *enableCheck = new QCheckBox(QStringLiteral("Add keystroke to video"), page);
+    auto *enableCheck = new QCheckBox(tr("Add keystroke to video"), page);
     enableCheck->setChecked(m_draft.recording.addKeystrokeOverlay);
     l->addWidget(enableCheck);
 
-    auto *note = new QLabel(QStringLiteral("Keystroke overlay is only available in Screen Recording Mode"), page);
+    auto *note = new QLabel(tr("Keystroke overlay is only available in Screen Recording Mode"), page);
     note->setContentsMargins(20, 0, 0, 8);
     l->addWidget(note);
 
-    auto *box = new QGroupBox(QStringLiteral("Settings"), page);
+    auto *box = new QGroupBox(tr("Settings"), page);
     auto *g = new QGridLayout(box);
     g->setContentsMargins(20, 18, 20, 20);
     g->setHorizontalSpacing(12);
@@ -881,11 +885,11 @@ QWidget *RecordingSettingsDialog::buildKeystrokeTab()
     g->setColumnMinimumWidth(0, 74);
     g->setColumnStretch(1, 1);
 
-    auto *szLbl = new QLabel(QStringLiteral("Font size:"), box);
+    auto *szLbl = new QLabel(tr("Font size:"), box);
     szLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     auto *szCombo = new QComboBox(box);
     szCombo->setFixedWidth(130);
-    szCombo->addItems({QStringLiteral("Small"), QStringLiteral("Medium"), QStringLiteral("Large")});
+    szCombo->addItems({tr("Small"), tr("Medium"), tr("Large")});
     szCombo->setCurrentIndex(qBound(0, m_draft.recording.keystroke.sizeIndex, 2));
     connect(szCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         m_draft.recording.keystroke.sizeIndex = qBound(0, idx, 2);
@@ -893,7 +897,7 @@ QWidget *RecordingSettingsDialog::buildKeystrokeTab()
     g->addWidget(szLbl, 0, 0);
     g->addWidget(szCombo, 0, 1, Qt::AlignLeft);
 
-    auto *posLbl = new QLabel(QStringLiteral("Position:"), box);
+    auto *posLbl = new QLabel(tr("Position:"), box);
     posLbl->setAlignment(Qt::AlignRight | Qt::AlignTop);
     posLbl->setContentsMargins(0, 4, 0, 0);
     g->addWidget(posLbl, 1, 0);
@@ -935,11 +939,11 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
     l->setContentsMargins(16, 16, 16, 16);
     l->setSpacing(12);
 
-    m_addLogoCheck = new QCheckBox(QStringLiteral("Add logo overlay to video"), page);
+    m_addLogoCheck = new QCheckBox(tr("Add logo overlay to video"), page);
     m_addLogoCheck->setChecked(m_draft.recording.addLogoOverlay);
     l->addWidget(m_addLogoCheck);
 
-    m_logoBox = new QGroupBox(QStringLiteral("Settings"), page);
+    m_logoBox = new QGroupBox(tr("Settings"), page);
     auto *g = new QGridLayout(m_logoBox);
     g->setContentsMargins(16, 16, 16, 18);
     g->setHorizontalSpacing(10);
@@ -953,20 +957,20 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
         return lbl;
     };
 
-    g->addWidget(rightLbl(QStringLiteral("Image:")), 0, 0);
+    g->addWidget(rightLbl(tr("Image:")), 0, 0);
     auto *pathRow = new QHBoxLayout();
     pathRow->setSpacing(6);
     m_logoPathEdit = new QLineEdit(m_draft.recording.logo.imagePath, m_logoBox);
     m_logoPathEdit->setReadOnly(true);
-    m_logoPathEdit->setPlaceholderText(QStringLiteral("Select a PNG, JPG, or BMP image..."));
+    m_logoPathEdit->setPlaceholderText(tr("Select a PNG, JPG, or BMP image..."));
     auto *browseBtn = new QPushButton(QStringLiteral("..."), m_logoBox);
     browseBtn->setFixedWidth(36);
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
         const QString start = m_logoPathEdit->text().isEmpty()
                                   ? QDir::homePath()
                                   : QFileInfo(m_logoPathEdit->text()).absolutePath();
-        const QString file = QFileDialog::getOpenFileName(this, QStringLiteral("Select Logo Image"), start,
-                                                          QStringLiteral("Images (*.png *.jpg *.jpeg *.bmp)"));
+        const QString file = QFileDialog::getOpenFileName(this, tr("Select Logo Image"), start,
+                                                          tr("Images (*.png *.jpg *.jpeg *.bmp)"));
         if (!file.isEmpty()) {
             const QString native = QDir::toNativeSeparators(file);
             m_logoPathEdit->setText(native);
@@ -977,7 +981,7 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
     pathRow->addWidget(browseBtn);
     g->addLayout(pathRow, 0, 1);
 
-    g->addWidget(rightLbl(QStringLiteral("Opacity:")), 1, 0);
+    g->addWidget(rightLbl(tr("Opacity:")), 1, 0);
     auto *opRow = new QHBoxLayout();
     opRow->setSpacing(6);
     auto *opSpin = new QSpinBox(m_logoBox);
@@ -990,7 +994,7 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
     opRow->addStretch();
     g->addLayout(opRow, 1, 1);
 
-    auto *posLbl = rightLbl(QStringLiteral("Position:"));
+    auto *posLbl = rightLbl(tr("Position:"));
     posLbl->setAlignment(Qt::AlignRight | Qt::AlignTop);
     posLbl->setContentsMargins(0, 4, 0, 0);
     g->addWidget(posLbl, 2, 0);
@@ -1016,7 +1020,7 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
     auto *mg = new QGridLayout();
     mg->setHorizontalSpacing(8);
     mg->setVerticalSpacing(10);
-    mg->addWidget(rightLbl(QStringLiteral("Left/R Margins:")), 0, 0);
+    mg->addWidget(rightLbl(tr("Left/R Margins:")), 0, 0);
     auto *mxSpin = new QSpinBox(m_logoBox);
     mxSpin->setRange(0, 50);
     mxSpin->setValue(qBound(0, m_draft.recording.logo.marginXPct, 50));
@@ -1025,7 +1029,7 @@ QWidget *RecordingSettingsDialog::buildLogoTab()
     mg->addWidget(mxSpin, 0, 1);
     mg->addWidget(new QLabel(QStringLiteral("%"), m_logoBox), 0, 2);
 
-    mg->addWidget(rightLbl(QStringLiteral("Top/B Margins:")), 1, 0);
+    mg->addWidget(rightLbl(tr("Top/B Margins:")), 1, 0);
     auto *mySpin = new QSpinBox(m_logoBox);
     mySpin->setRange(0, 50);
     mySpin->setValue(qBound(0, m_draft.recording.logo.marginYPct, 50));
@@ -1055,7 +1059,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
     l->setContentsMargins(16, 14, 16, 14);
     l->setSpacing(10);
 
-    m_addTextCheck = new QCheckBox(QStringLiteral("Add text overlay to video"), page);
+    m_addTextCheck = new QCheckBox(tr("Add text overlay to video"), page);
     m_addTextCheck->setChecked(m_draft.recording.addTextOverlay);
     connect(m_addTextCheck, &QCheckBox::clicked, this, [this](bool checked) {
         if (checked && m_draft.recording.textOverlays.isEmpty()) {
@@ -1111,7 +1115,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
 
     auto *btnCol = new QVBoxLayout();
     btnCol->setSpacing(6);
-    m_textAddBtn = new QPushButton(QStringLiteral("Add"), page);
+    m_textAddBtn = new QPushButton(tr("Add"), page);
     m_textAddBtn->setFixedSize(102, 24);
     connect(m_textAddBtn, &QPushButton::clicked, this, [this]() {
         TextOverlayItem item;
@@ -1122,7 +1126,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
             m_textList->setCurrentRow(m_draft.recording.textOverlays.size() - 1);
         }
     });
-    m_textEditBtn = new QPushButton(QStringLiteral("Edit"), page);
+    m_textEditBtn = new QPushButton(tr("Edit"), page);
     m_textEditBtn->setFixedSize(102, 24);
     connect(m_textEditBtn, &QPushButton::clicked, this, [this]() {
         const int row = m_textList->currentRow();
@@ -1134,7 +1138,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
             m_textList->setCurrentRow(row);
         }
     });
-    m_textDelBtn = new QPushButton(QStringLiteral("Delete"), page);
+    m_textDelBtn = new QPushButton(tr("Delete"), page);
     m_textDelBtn->setFixedSize(102, 24);
     connect(m_textDelBtn, &QPushButton::clicked, this, [this]() {
         const int row = m_textList->currentRow();
@@ -1148,7 +1152,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
 
     auto *ordRow = new QHBoxLayout();
     ordRow->setSpacing(4);
-    m_textUpBtn = new QPushButton(QStringLiteral("Up"), page);
+    m_textUpBtn = new QPushButton(tr("Up"), page);
     m_textUpBtn->setFixedSize(49, 24);
     connect(m_textUpBtn, &QPushButton::clicked, this, [this]() {
         const int row = m_textList->currentRow();
@@ -1157,7 +1161,7 @@ QWidget *RecordingSettingsDialog::buildTextTab()
         refreshTextList();
         m_textList->setCurrentRow(row - 1);
     });
-    m_textDownBtn = new QPushButton(QStringLiteral("Down"), page);
+    m_textDownBtn = new QPushButton(tr("Down"), page);
     m_textDownBtn->setFixedSize(49, 24);
     connect(m_textDownBtn, &QPushButton::clicked, this, [this]() {
         const int row = m_textList->currentRow();
@@ -1230,7 +1234,7 @@ void RecordingSettingsDialog::refreshTextList()
     for (const auto &it : m_draft.recording.textOverlays) {
         QString label = it.text;
         label.replace(QLatin1Char('\n'), QLatin1Char(' '));
-        if (label.trimmed().isEmpty()) label = QStringLiteral("(Empty)");
+        if (label.trimmed().isEmpty()) label = tr("(Empty)");
         auto *rowItem = new QListWidgetItem(label, m_textList);
         rowItem->setFlags(rowItem->flags() | Qt::ItemIsUserCheckable);
         rowItem->setCheckState(it.enabled ? Qt::Checked : Qt::Unchecked);
@@ -1270,15 +1274,15 @@ void RecordingSettingsDialog::openDeviceVolumeDialog(const QString &title, int *
     bool draftMono = *mono;
 
     auto *l = new QVBoxLayout(&dlg);
-    auto *valLabel = new QLabel(QStringLiteral("Volume: %1%").arg(draftVol), &dlg);
+    auto *valLabel = new QLabel(tr("Volume: %1%").arg(draftVol), &dlg);
     auto *slider = new QSlider(Qt::Horizontal, &dlg);
     slider->setRange(0, 200);
     slider->setValue(draftVol);
     connect(slider, &QSlider::valueChanged, &dlg, [&](int v) {
         draftVol = v;
-        valLabel->setText(QStringLiteral("Volume: %1%").arg(v));
+        valLabel->setText(tr("Volume: %1%").arg(v));
     });
-    auto *monoCheck = new QCheckBox(QStringLiteral("Downmix to Mono"), &dlg);
+    auto *monoCheck = new QCheckBox(tr("Downmix to Mono"), &dlg);
     monoCheck->setChecked(draftMono);
     connect(monoCheck, &QCheckBox::toggled, &dlg, [&](bool on) { draftMono = on; });
 

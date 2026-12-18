@@ -30,7 +30,7 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
     m_timer.startAtTime = QTime::currentTime().addSecs(60);
     m_timer.minimizeToTray = false;
 
-    setWindowTitle(QStringLiteral("Timer Recording"));
+    setWindowTitle(tr("Timer Recording"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -43,7 +43,7 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
     root->setContentsMargins(12, 10, 12, 12);
     root->setSpacing(12);
 
-    auto *setBox = new QGroupBox(QStringLiteral("Settings"), this);
+    auto *setBox = new QGroupBox(tr("Settings"), this);
     auto *g = new QGridLayout(setBox);
     g->setContentsMargins(14, 14, 14, 12);
     g->setHorizontalSpacing(10);
@@ -52,8 +52,8 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
     g->setColumnStretch(2, 1);
 
     auto *grp = new QButtonGroup(setBox);
-    m_delayRadio = new QRadioButton(QStringLiteral("Start in"), setBox);
-    m_clockRadio = new QRadioButton(QStringLiteral("Start at"), setBox);
+    m_delayRadio = new QRadioButton(tr("Start in"), setBox);
+    m_clockRadio = new QRadioButton(tr("Start at"), setBox);
     grp->addButton(m_delayRadio, 0);
     grp->addButton(m_clockRadio, 1);
     m_delayRadio->setChecked(true);
@@ -69,16 +69,16 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
 
     g->addWidget(m_delayRadio, 0, 0);
     g->addWidget(m_delaySpin, 0, 1);
-    g->addWidget(new QLabel(QStringLiteral("minutes"), setBox), 0, 2);
+    g->addWidget(new QLabel(tr("minutes"), setBox), 0, 2);
 
     g->addWidget(m_clockRadio, 1, 0);
     g->addWidget(m_clockEdit, 1, 1, 1, 2, Qt::AlignLeft);
 
-    m_minimizeCheck = new QCheckBox(QStringLiteral("Minimize Obscam to tray when recording starts."), setBox);
+    m_minimizeCheck = new QCheckBox(tr("Minimize Obscam to tray when recording starts."), setBox);
     g->addWidget(m_minimizeCheck, 2, 0, 1, 3);
     root->addWidget(setBox);
 
-    auto *acBox = new QGroupBox(QStringLiteral("Auto Complete Recording"), this);
+    auto *acBox = new QGroupBox(tr("Auto Complete Recording"), this);
     auto *acl = new QHBoxLayout(acBox);
     acl->setContentsMargins(14, 14, 14, 12);
     acl->setSpacing(8);
@@ -86,7 +86,7 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
     m_acSummary->setReadOnly(true);
     m_acSummary->setFixedHeight(26);
     acl->addWidget(m_acSummary, 1);
-    auto *acBtn = new QPushButton(QStringLiteral("Setting"), acBox);
+    auto *acBtn = new QPushButton(tr("Setting"), acBox);
     acBtn->setFixedSize(82, 26);
     connect(acBtn, &QPushButton::clicked, this, [this]() {
         AutoCompleteDialog dlg(m_autoComplete, this);
@@ -100,7 +100,7 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
 
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(86, 28);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
@@ -110,7 +110,7 @@ TimerSettingsDialog::TimerSettingsDialog(const AutoCompleteSettings &autoComplet
         m_timer.minimizeToTray = m_minimizeCheck->isChecked();
         accept();
     });
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(86, 28);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     btnRow->addWidget(okBtn);

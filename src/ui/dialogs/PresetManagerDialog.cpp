@@ -51,10 +51,10 @@ bool PresetManagerDialog::promptPresetName(const QString &title,
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), &dlg);
+    auto *okBtn = new QPushButton(tr("OK"), &dlg);
     okBtn->setDefault(true);
     okBtn->setFixedSize(88, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), &dlg);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), &dlg);
     cancelBtn->setFixedSize(88, 26);
     btns->addWidget(okBtn);
     btns->addSpacing(8);
@@ -66,7 +66,7 @@ bool PresetManagerDialog::promptPresetName(const QString &title,
         if (norm.isEmpty()) {
             okBtn->setEnabled(false);
             if (!edit->text().isEmpty()) {
-                errLbl->setText(QStringLiteral("Preset name cannot be blank or whitespace only."));
+                errLbl->setText(tr("Preset name cannot be blank or whitespace only."));
                 errLbl->setVisible(true);
             } else {
                 errLbl->setVisible(false);
@@ -75,7 +75,7 @@ bool PresetManagerDialog::promptPresetName(const QString &title,
         }
         if (FormatPresets::hasDuplicateName(existing, norm, ignoreIndex)) {
             okBtn->setEnabled(false);
-            errLbl->setText(QStringLiteral("A preset with this name already exists."));
+            errLbl->setText(tr("A preset with this name already exists."));
             errLbl->setVisible(true);
             return;
         }
@@ -121,7 +121,7 @@ PresetManagerDialog::PresetManagerDialog(const QVector<UserFormatPreset> &preset
     , m_draft(presets)
     , m_currentFormat(currentFormat)
 {
-    setWindowTitle(QStringLiteral("Edit Presets"));
+    setWindowTitle(tr("Edit Presets"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -147,14 +147,14 @@ PresetManagerDialog::PresetManagerDialog(const QVector<UserFormatPreset> &preset
         return b;
     };
 
-    m_addBtn = makeBtn(QStringLiteral("Add"));
-    m_deleteBtn = makeBtn(QStringLiteral("Delete"));
-    m_renameBtn = makeBtn(QStringLiteral("Rename"));
-    m_upBtn = makeBtn(QStringLiteral("Up"));
-    m_downBtn = makeBtn(QStringLiteral("Down"));
-    auto *okBtn = makeBtn(QStringLiteral("OK"));
+    m_addBtn = makeBtn(tr("Add"));
+    m_deleteBtn = makeBtn(tr("Delete"));
+    m_renameBtn = makeBtn(tr("Rename"));
+    m_upBtn = makeBtn(tr("Up"));
+    m_downBtn = makeBtn(tr("Down"));
+    auto *okBtn = makeBtn(tr("OK"));
     okBtn->setDefault(true);
-    auto *cancelBtn = makeBtn(QStringLiteral("Cancel"));
+    auto *cancelBtn = makeBtn(tr("Cancel"));
 
     connect(m_addBtn, &QPushButton::clicked, this, &PresetManagerDialog::onAdd);
     connect(m_deleteBtn, &QPushButton::clicked, this, &PresetManagerDialog::onDelete);
@@ -216,9 +216,9 @@ void PresetManagerDialog::updateButtonStates()
 void PresetManagerDialog::onAdd()
 {
     QString name;
-    if (promptPresetName(QStringLiteral("Add a New Preset"),
-                         QStringLiteral("You can save the current format settings as a new preset.\n"
-                                        "Enter a name for the new preset."),
+    if (promptPresetName(tr("Add a New Preset"),
+                         tr("You can save the current format settings as a new preset.\n"
+                            "Enter a name for the new preset."),
                          QString(), m_draft, -1, this, &name)) {
         m_draft.push_back(UserFormatPreset{name, m_currentFormat});
         rebuildList(m_draft.size() - 1);
@@ -244,8 +244,8 @@ void PresetManagerDialog::onRename()
         return;
     }
     QString name;
-    if (promptPresetName(QStringLiteral("Rename Preset"),
-                         QStringLiteral("Enter a new name for the selected preset."),
+    if (promptPresetName(tr("Rename Preset"),
+                         tr("Enter a new name for the selected preset."),
                          m_draft[row].name, m_draft, row, this, &name)) {
         m_draft[row].name = name;
         rebuildList(row);

@@ -32,7 +32,7 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     : QDialog(nullptr)
     , m_draft(current)
 {
-    setWindowTitle(QStringLiteral("Auto Complete Recording"));
+    setWindowTitle(tr("Auto Complete Recording"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -46,7 +46,7 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     root->setSpacing(12);
 
     // Top group: Auto Complete Recording condition
-    auto *condBox = new QGroupBox(QStringLiteral("Auto Complete Recording"), this);
+    auto *condBox = new QGroupBox(tr("Auto Complete Recording"), this);
     auto *cg = new QGridLayout(condBox);
     cg->setContentsMargins(14, 14, 14, 12);
     cg->setHorizontalSpacing(8);
@@ -54,10 +54,10 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     cg->setColumnStretch(0, 1);
 
     auto *modeGrp = new QButtonGroup(condBox);
-    m_disableRadio = new QRadioButton(QStringLiteral("Disable"), condBox);
-    m_timeRadio = new QRadioButton(QStringLiteral("By recording time"), condBox);
-    m_sizeRadio = new QRadioButton(QStringLiteral("By recorded file size"), condBox);
-    m_silenceRadio = new QRadioButton(QStringLiteral("By silent duration (sec)"), condBox);
+    m_disableRadio = new QRadioButton(tr("Disable"), condBox);
+    m_timeRadio = new QRadioButton(tr("By recording time"), condBox);
+    m_sizeRadio = new QRadioButton(tr("By recorded file size"), condBox);
+    m_silenceRadio = new QRadioButton(tr("By silent duration (sec)"), condBox);
     modeGrp->addButton(m_disableRadio, 0);
     modeGrp->addButton(m_timeRadio, 1);
     modeGrp->addButton(m_sizeRadio, 2);
@@ -66,7 +66,7 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     cg->addWidget(m_disableRadio, 0, 0, 1, 3);
 
     cg->addWidget(m_timeRadio, 1, 0);
-    m_timeMaxLbl = new QLabel(QStringLiteral("Max"), condBox);
+    m_timeMaxLbl = new QLabel(tr("Max"), condBox);
     m_timeMaxLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     cg->addWidget(m_timeMaxLbl, 1, 1);
     m_timeBtn = new QPushButton(condBox);
@@ -82,7 +82,7 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     cg->addWidget(m_timeBtn, 1, 2);
 
     cg->addWidget(m_sizeRadio, 2, 0);
-    m_sizeMaxLbl = new QLabel(QStringLiteral("Max"), condBox);
+    m_sizeMaxLbl = new QLabel(tr("Max"), condBox);
     m_sizeMaxLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     cg->addWidget(m_sizeMaxLbl, 2, 1);
     m_sizeBtn = new QPushButton(condBox);
@@ -109,7 +109,7 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     });
     cg->addWidget(m_silenceSpin, 3, 2);
 
-    m_silenceWarnCheck = new QCheckBox(QStringLiteral("Show a silent pop-up before stopping recording"), condBox);
+    m_silenceWarnCheck = new QCheckBox(tr("Show a silent pop-up before stopping recording"), condBox);
     m_silenceWarnCheck->setChecked(m_draft.warnBeforeSilenceStop);
     connect(m_silenceWarnCheck, &QCheckBox::toggled, this, [this](bool on) {
         m_draft.warnBeforeSilenceStop = on;
@@ -121,17 +121,17 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
     root->addWidget(condBox);
 
     // Bottom group: After Recording
-    m_afterBox = new QGroupBox(QStringLiteral("After Recording"), this);
+    m_afterBox = new QGroupBox(tr("After Recording"), this);
     auto *al = new QVBoxLayout(m_afterBox);
     al->setContentsMargins(14, 14, 14, 12);
     al->setSpacing(6);
 
     auto *actGrp = new QButtonGroup(m_afterBox);
-    m_actNothing = new QRadioButton(QStringLiteral("Do nothing"), m_afterBox);
-    m_actNew = new QRadioButton(QStringLiteral("Start new recording"), m_afterBox);
-    m_actExit = new QRadioButton(QStringLiteral("Stop recording and exit Obscam"), m_afterBox);
-    m_actShutdown = new QRadioButton(QStringLiteral("Shutdown your computer"), m_afterBox);
-    m_actHibernate = new QRadioButton(QStringLiteral("Hibernate your computer"), m_afterBox);
+    m_actNothing = new QRadioButton(tr("Do nothing"), m_afterBox);
+    m_actNew = new QRadioButton(tr("Start new recording"), m_afterBox);
+    m_actExit = new QRadioButton(tr("Stop recording and exit Obscam"), m_afterBox);
+    m_actShutdown = new QRadioButton(tr("Shutdown your computer"), m_afterBox);
+    m_actHibernate = new QRadioButton(tr("Hibernate your computer"), m_afterBox);
     actGrp->addButton(m_actNothing, 0);
     actGrp->addButton(m_actNew, 1);
     actGrp->addButton(m_actExit, 2);
@@ -141,18 +141,18 @@ AutoCompleteDialog::AutoCompleteDialog(const AutoCompleteSettings &current, QWid
         al->addWidget(r);
     }
     if (!platform::SystemPower::canHibernate()) {
-        m_actHibernate->setToolTip(QStringLiteral("Hibernation is disabled on this Windows system."));
+        m_actHibernate->setToolTip(tr("Hibernation is disabled on this Windows system."));
     }
     root->addWidget(m_afterBox, 1);
 
     // Buttons
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(88, 28);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(88, 28);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     btnRow->addWidget(okBtn);

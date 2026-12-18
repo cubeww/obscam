@@ -26,7 +26,7 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     : QDialog(nullptr)
     , m_draft(current)
 {
-    setWindowTitle(QStringLiteral("Image capture settings"));
+    setWindowTitle(tr("Image capture settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -44,11 +44,11 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     tl->setContentsMargins(16, 16, 16, 16);
     tl->setSpacing(12);
 
-    m_enableCheck = new QCheckBox(QStringLiteral("Add logo to image"), logoTab);
+    m_enableCheck = new QCheckBox(tr("Add logo to image"), logoTab);
     m_enableCheck->setChecked(m_draft.addLogoOverlay);
     tl->addWidget(m_enableCheck);
 
-    m_settingsBox = new QGroupBox(QStringLiteral("Settings"), logoTab);
+    m_settingsBox = new QGroupBox(tr("Settings"), logoTab);
     auto *g = new QGridLayout(m_settingsBox);
     g->setContentsMargins(16, 16, 16, 16);
     g->setHorizontalSpacing(10);
@@ -62,12 +62,12 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
         return l;
     };
 
-    g->addWidget(rightLbl(QStringLiteral("Image:")), 0, 0);
+    g->addWidget(rightLbl(tr("Image:")), 0, 0);
     auto *pathRow = new QHBoxLayout();
     pathRow->setSpacing(6);
     m_pathEdit = new QLineEdit(m_draft.logo.imagePath, m_settingsBox);
     m_pathEdit->setReadOnly(true);
-    m_pathEdit->setPlaceholderText(QStringLiteral("Select a PNG, JPG, or BMP image..."));
+    m_pathEdit->setPlaceholderText(tr("Select a PNG, JPG, or BMP image..."));
     auto *browseBtn = new QPushButton(QStringLiteral("..."), m_settingsBox);
     browseBtn->setFixedWidth(36);
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
@@ -75,8 +75,8 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
                                      ? QDir::homePath()
                                      : QFileInfo(m_pathEdit->text()).absolutePath();
         const QString file = QFileDialog::getOpenFileName(
-            this, QStringLiteral("Select Logo Image"), startDir,
-            QStringLiteral("Images (*.png *.jpg *.jpeg *.bmp)"));
+            this, tr("Select Logo Image"), startDir,
+            QStringLiteral("%1 (*.png *.jpg *.jpeg *.bmp)").arg(tr("Images")));
         if (!file.isEmpty()) {
             m_pathEdit->setText(QDir::toNativeSeparators(file));
         }
@@ -85,7 +85,7 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     pathRow->addWidget(browseBtn);
     g->addLayout(pathRow, 0, 1);
 
-    g->addWidget(rightLbl(QStringLiteral("Opacity:")), 1, 0);
+    g->addWidget(rightLbl(tr("Opacity:")), 1, 0);
     auto *opRow = new QHBoxLayout();
     opRow->setSpacing(6);
     m_opacitySpin = new QSpinBox(m_settingsBox);
@@ -97,7 +97,7 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     opRow->addStretch();
     g->addLayout(opRow, 1, 1);
 
-    auto *posLbl = rightLbl(QStringLiteral("Position:"));
+    auto *posLbl = rightLbl(tr("Position:"));
     posLbl->setAlignment(Qt::AlignRight | Qt::AlignTop);
     posLbl->setContentsMargins(0, 4, 0, 0);
     g->addWidget(posLbl, 2, 0);
@@ -122,7 +122,7 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     auto *mg = new QGridLayout();
     mg->setHorizontalSpacing(8);
     mg->setVerticalSpacing(10);
-    mg->addWidget(rightLbl(QStringLiteral("Left/R Margins:")), 0, 0);
+    mg->addWidget(rightLbl(tr("Left/R Margins:")), 0, 0);
     m_marginXSpin = new QSpinBox(m_settingsBox);
     m_marginXSpin->setRange(0, 50);
     m_marginXSpin->setValue(qBound(0, m_draft.logo.marginXPct, 50));
@@ -130,7 +130,7 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     mg->addWidget(m_marginXSpin, 0, 1);
     mg->addWidget(new QLabel(QStringLiteral("%"), m_settingsBox), 0, 2);
 
-    mg->addWidget(rightLbl(QStringLiteral("Top/B Margins:")), 1, 0);
+    mg->addWidget(rightLbl(tr("Top/B Margins:")), 1, 0);
     m_marginYSpin = new QSpinBox(m_settingsBox);
     m_marginYSpin->setRange(0, 50);
     m_marginYSpin->setValue(qBound(0, m_draft.logo.marginYPct, 50));
@@ -148,15 +148,15 @@ ImageSettingsDialog::ImageSettingsDialog(const ImageSettings &current, QWidget *
     m_settingsBox->setEnabled(m_enableCheck->isChecked());
     connect(m_enableCheck, &QCheckBox::toggled, m_settingsBox, &QWidget::setEnabled);
 
-    tabs->addTab(logoTab, QStringLiteral("Logo"));
+    tabs->addTab(logoTab, tr("Logo"));
     root->addWidget(tabs, 1);
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(92, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 26);
     connect(okBtn, &QPushButton::clicked, this, [this, posGroup]() {
         m_draft.addLogoOverlay = m_enableCheck->isChecked();

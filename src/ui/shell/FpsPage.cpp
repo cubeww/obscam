@@ -119,14 +119,14 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     root->setContentsMargins(0, 14, 0, 16);
     root->setSpacing(0);
 
-    addSectionHeader(root, QStringLiteral("FPS Overlay"), this);
+    addSectionHeader(root, tr("FPS Overlay"), this);
 
     auto *ovGrid = new QGridLayout();
     ovGrid->setHorizontalSpacing(12);
     ovGrid->setVerticalSpacing(8);
     ovGrid->setColumnStretch(0, 1);
 
-    m_showHideCheck = new QCheckBox(QStringLiteral("Show/Hide Hotkey"), this);
+    m_showHideCheck = new QCheckBox(tr("Show/Hide Hotkey"), this);
     m_showHideField = new HotkeyField(this);
     m_showHideField->setFixedWidth(171);
     connect(m_showHideCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -141,7 +141,7 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     ovGrid->addWidget(m_showHideCheck, 0, 0);
     ovGrid->addWidget(m_showHideField, 0, 1);
 
-    m_posCheck = new QCheckBox(QStringLiteral("Position Hotkey"), this);
+    m_posCheck = new QCheckBox(tr("Position Hotkey"), this);
     m_posField = new HotkeyField(this);
     m_posField->setFixedWidth(171);
     connect(m_posCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -156,7 +156,7 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     ovGrid->addWidget(m_posCheck, 1, 0);
     ovGrid->addWidget(m_posField, 1, 1);
 
-    m_showOverlayCheck = new QCheckBox(QStringLiteral("Show FPS Overlay"), this);
+    m_showOverlayCheck = new QCheckBox(tr("Show FPS Overlay"), this);
     connect(m_showOverlayCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.fps.showOverlay = on; });
@@ -169,18 +169,18 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     root->addLayout(ovGrid);
 
     root->addSpacing(34);
-    addSectionHeader(root, QStringLiteral("FPS Limit"), this);
+    addSectionHeader(root, tr("FPS Limit"), this);
 
     // True in-game render-thread FPS limiting requires an unsigned graphics hook,
     // which is not currently supported; controls stay visible and disabled per Decision 3.
-    const QString limitTip = QStringLiteral("In-game FPS limiting is not currently supported (requires an unsigned graphics hook).");
+    const QString limitTip = tr("In-game FPS limiting is not currently supported (requires an unsigned graphics hook).");
 
     auto *limGrid = new QGridLayout();
     limGrid->setHorizontalSpacing(12);
     limGrid->setVerticalSpacing(8);
     limGrid->setColumnStretch(0, 1);
 
-    m_limitHotkeyCheck = new QCheckBox(QStringLiteral("Hotkey"), this);
+    m_limitHotkeyCheck = new QCheckBox(tr("Hotkey"), this);
     m_limitHotkeyCheck->setEnabled(false);
     m_limitHotkeyCheck->setToolTip(limitTip);
     m_limitHotkeyField = new HotkeyField(this);
@@ -190,7 +190,7 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     limGrid->addWidget(m_limitHotkeyCheck, 0, 0);
     limGrid->addWidget(m_limitHotkeyField, 0, 1);
 
-    m_limitCheck = new QCheckBox(QStringLiteral("Set FPS Limit to"), this);
+    m_limitCheck = new QCheckBox(tr("Set FPS Limit to"), this);
     m_limitCheck->setEnabled(false);
     m_limitCheck->setToolTip(limitTip);
     m_limitEdit = new QLineEdit(this);
@@ -202,7 +202,7 @@ FpsPage::FpsPage(AppState *state, QWidget *parent)
     limGrid->addWidget(m_limitCheck, 1, 0);
     limGrid->addWidget(m_limitEdit, 1, 1);
 
-    m_limitOnlyCap = new QCheckBox(QStringLiteral("Only when capturing"), this);
+    m_limitOnlyCap = new QCheckBox(tr("Only when capturing"), this);
     m_limitOnlyCap->setEnabled(false);
     m_limitOnlyCap->setToolTip(limitTip);
     limGrid->addWidget(m_limitOnlyCap, 2, 1);

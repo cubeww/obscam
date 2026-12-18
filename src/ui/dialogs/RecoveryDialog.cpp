@@ -39,7 +39,7 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
     , m_lastFolder(initialFolder)
 {
     setObjectName(QStringLiteral("RecoveryDialog"));
-    setWindowTitle(QStringLiteral("OBSFIX - Video Recovery"));
+    setWindowTitle(tr("OBSFIX - Video Recovery"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setWindowModality(Qt::ApplicationModal);
@@ -95,19 +95,19 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
     body->setContentsMargins(24, 18, 24, 18);
     body->setSpacing(8);
 
-    auto *inLbl = new QLabel(QStringLiteral("Input File"), this);
+    auto *inLbl = new QLabel(tr("Input File"), this);
     inLbl->setObjectName(QStringLiteral("SectionLbl"));
     body->addWidget(inLbl);
     auto *rule1 = new QFrame(this);
     rule1->setObjectName(QStringLiteral("FixRule"));
     body->addWidget(rule1);
 
-    m_inputHint = new QLabel(QStringLiteral("Open a corrupt mp4, avi, mkv, or mov file."), this);
+    m_inputHint = new QLabel(tr("Open a corrupt mp4, avi, mkv, or mov file."), this);
     m_inputHint->setWordWrap(false);
     body->addSpacing(4);
     body->addWidget(m_inputHint);
 
-    m_openBtn = new QPushButton(QStringLiteral("Open"), this);
+    m_openBtn = new QPushButton(tr("Open"), this);
     m_openBtn->setObjectName(QStringLiteral("OpenBtn"));
     m_openBtn->setFixedHeight(32);
     m_openBtn->setCursor(Qt::PointingHandCursor);
@@ -115,11 +115,11 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
     body->addWidget(m_openBtn);
 
     body->addSpacing(12);
-    auto *outLbl = new QLabel(QStringLiteral("Output File"), this);
+    auto *outLbl = new QLabel(tr("Output File"), this);
     outLbl->setObjectName(QStringLiteral("SectionLbl"));
     body->addWidget(outLbl);
 
-    m_statusBox = new QLabel(QStringLiteral("Ready"), this);
+    m_statusBox = new QLabel(tr("Ready"), this);
     m_statusBox->setObjectName(QStringLiteral("StatusBox"));
     m_statusBox->setAlignment(Qt::AlignCenter);
     m_statusBox->setFixedHeight(40);
@@ -141,7 +141,7 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
 
     auto *btnRow = new QHBoxLayout();
     btnRow->setSpacing(10);
-    m_playBtn = new QPushButton(QStringLiteral("Play"), this);
+    m_playBtn = new QPushButton(tr("Play"), this);
     m_playBtn->setObjectName(QStringLiteral("PrimaryBtn"));
     m_playBtn->setFixedSize(136, 36);
     m_playBtn->setEnabled(false);
@@ -157,7 +157,7 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
     });
     btnRow->addWidget(m_playBtn);
 
-    m_folderBtn = new QPushButton(QStringLiteral("Open Folder"), this);
+    m_folderBtn = new QPushButton(tr("Open Folder"), this);
     m_folderBtn->setObjectName(QStringLiteral("PrimaryBtn"));
     m_folderBtn->setFixedSize(136, 36);
     m_folderBtn->setEnabled(false);
@@ -170,7 +170,7 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
     btnRow->addWidget(m_folderBtn);
     btnRow->addStretch();
 
-    m_closeBtn = new QPushButton(QStringLiteral("Close"), this);
+    m_closeBtn = new QPushButton(tr("Close"), this);
     m_closeBtn->setObjectName(QStringLiteral("CloseActionBtn"));
     m_closeBtn->setFixedSize(102, 36);
     m_closeBtn->setCursor(Qt::PointingHandCursor);
@@ -178,7 +178,7 @@ RecoveryDialog::RecoveryDialog(const QString &initialFolder, QWidget *centerOver
         if (m_busy) {
             m_cancel.store(true, std::memory_order_release);
             m_closeBtn->setEnabled(false);
-            m_statusBox->setText(QStringLiteral("Cancelling..."));
+            m_statusBox->setText(tr("Cancelling..."));
         } else {
             reject();
         }
@@ -218,7 +218,7 @@ void RecoveryDialog::setBusy(bool busy)
     m_openBtn->setEnabled(!busy);
     m_progress->setVisible(busy);
     m_closeBtn->setEnabled(true);
-    m_closeBtn->setText(busy ? QStringLiteral("Cancel") : QStringLiteral("Close"));
+    m_closeBtn->setText(busy ? tr("Cancel") : tr("Close"));
     if (busy) {
         m_playBtn->setEnabled(false);
         m_folderBtn->setEnabled(false);
@@ -233,9 +233,10 @@ void RecoveryDialog::onOpenClicked()
     const QString startDir = m_lastFolder.isEmpty() ? QDir::homePath() : m_lastFolder;
     const QString file = QFileDialog::getOpenFileName(
         this,
-        QStringLiteral("Select Media File to Recover"),
+        tr("Select Media File to Recover"),
         startDir,
-        QStringLiteral("Media Files (*.mp4 *.avi *.mkv *.mov *.m4v);;All Files (*.*)"));
+        QStringLiteral("%1 (*.mp4 *.avi *.mkv *.mov *.m4v);;%2 (*.*)")
+            .arg(tr("Media Files"), tr("All Files")));
     if (!file.isEmpty()) {
         m_lastFolder = QFileInfo(file).absolutePath();
         startRecoveryForFile(file);
@@ -251,7 +252,7 @@ void RecoveryDialog::startRecoveryForFile(const QString &filePath)
     m_inputHint->setText(fi.fileName());
     m_inputHint->setToolTip(QDir::toNativeSeparators(filePath));
     m_statusBox->setStyleSheet(QString());
-    m_statusBox->setText(QStringLiteral("Inspecting..."));
+    m_statusBox->setText(tr("Inspecting..."));
     m_detailLabel->clear();
     m_cancel.store(false, std::memory_order_release);
     setBusy(true);
@@ -308,8 +309,8 @@ void RecoveryDialog::onWorkerFinished(const media::RecoveryResult &result)
         break;
     case media::RecoveryStatus::Cancelled:
         m_statusBox->setStyleSheet(QString());
-        m_statusBox->setText(QStringLiteral("Ready"));
-        m_detailLabel->setText(QStringLiteral("Recovery cancelled."));
+        m_statusBox->setText(tr("Ready"));
+        m_detailLabel->setText(tr("Recovery cancelled."));
         break;
     }
 }

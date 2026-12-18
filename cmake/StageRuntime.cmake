@@ -22,6 +22,7 @@ function(obscam_configure_runtime_staging target)
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
             "-DSTAGE_DIR=${ARG_STAGE_DIR}"
+            "-DQT6_ROOT=${ARG_QT6_ROOT}"
             "-DEXE_PATH=$<TARGET_FILE:${target}>"
             "-DCONFIG=$<CONFIG>"
             "-DWINDEPLOYQT=${OBSCAM_WINDEPLOYQT}"

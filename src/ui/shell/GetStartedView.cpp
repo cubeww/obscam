@@ -94,12 +94,12 @@ GetStartedView::GetStartedView(AppState *state, QWidget *parent)
     root->setContentsMargins(23, 18, 23, 16);
     root->setSpacing(0);
 
-    auto *title = new QLabel(QStringLiteral("Get Started"), this);
+    auto *title = new QLabel(tr("Get Started"), this);
     title->setObjectName(QStringLiteral("PageTitle"));
     root->addWidget(title);
 
     root->addSpacing(4);
-    auto *subtitle = new QLabel(QStringLiteral("Select the recording mode you want to use."), this);
+    auto *subtitle = new QLabel(tr("Select the recording mode you want to use."), this);
     subtitle->setObjectName(QStringLiteral("PageSubtitle"));
     root->addWidget(subtitle);
 
@@ -110,26 +110,26 @@ GetStartedView::GetStartedView(AppState *state, QWidget *parent)
     row1->setSpacing(9);
     row1->addWidget(new PrimaryModeCard(
         QStringLiteral(":/artwork/card-rectangle.svg"),
-        QStringLiteral("Rectangle area"),
-        QStringLiteral("Record a partial rectangular region on your screen."),
+        tr("Rectangle area"),
+        tr("Record a partial rectangular region on your screen."),
         [this]() { m_state->setModeIfIdle(CaptureMode::Rectangle); },
         this));
     row1->addWidget(new PrimaryModeCard(
         QStringLiteral(":/artwork/card-fullscreen.svg"),
-        QStringLiteral("Fullscreen"),
-        QStringLiteral("Record the whole screen of a selected display."),
+        tr("Fullscreen"),
+        tr("Record the whole screen of a selected display."),
         [this]() { m_state->setModeIfIdle(CaptureMode::Fullscreen); },
         this));
     row1->addWidget(new PrimaryModeCard(
         QStringLiteral(":/artwork/card-window.svg"),
-        QStringLiteral("Specific window"),
-        QStringLiteral("Record a selected application window."),
+        tr("Specific window"),
+        tr("Record a selected application window."),
         [this]() { m_state->setModeIfIdle(CaptureMode::SpecificWindow); },
         this));
     row1->addWidget(new PrimaryModeCard(
         QStringLiteral(":/artwork/card-game.svg"),
-        QStringLiteral("Game recording"),
-        QStringLiteral("Record DirectX, OpenGL, or Vulkan games."),
+        tr("Game recording"),
+        tr("Record DirectX, OpenGL, or Vulkan games."),
         [this]() { m_state->setModeIfIdle(CaptureMode::Game); },
         this));
     row1->addStretch();
@@ -142,7 +142,7 @@ GetStartedView::GetStartedView(AppState *state, QWidget *parent)
     row2->setSpacing(9);
 
     auto makeSecondary = [&](const QString &icon, const QString &text, const QString &tip, auto onClick) {
-        auto *btn = new QPushButton(text, this);
+        auto *btn = new QPushButton(QStringLiteral(" ") + text, this);
         btn->setObjectName(QStringLiteral("SecondaryCard"));
         btn->setFixedSize(144, 50);
         btn->setIcon(makeTintedIcon(icon, {16, 16}, QColor(0x8a, 0xb8, 0xf5)));
@@ -153,17 +153,17 @@ GetStartedView::GetStartedView(AppState *state, QWidget *parent)
         row2->addWidget(btn);
     };
 
-    makeSecondary(QStringLiteral("cam-small"), QStringLiteral(" Device recording"),
-                  QStringLiteral("Record external video devices such as a webcam or capture card."),
+    makeSecondary(QStringLiteral("cam-small"), tr("Device recording"),
+                  tr("Record external video devices such as a webcam or capture card."),
                   [this]() { m_state->setModeIfIdle(CaptureMode::Device); });
-    makeSecondary(QStringLiteral("mode-mouse"), QStringLiteral(" Around mouse"),
-                  QStringLiteral("Record a region centered around the moving mouse cursor."),
+    makeSecondary(QStringLiteral("mode-mouse"), tr("Around mouse"),
+                  tr("Record a region centered around the moving mouse cursor."),
                   [this]() { m_state->setModeIfIdle(CaptureMode::AroundMouse); });
-    makeSecondary(QStringLiteral("mode-audio"), QStringLiteral(" Audio only"),
-                  QStringLiteral("Record speaker and microphone audio without video."),
+    makeSecondary(QStringLiteral("mode-audio"), tr("Audio only"),
+                  tr("Record speaker and microphone audio without video."),
                   [this]() { m_state->setModeIfIdle(CaptureMode::AudioOnly); });
-    makeSecondary(QStringLiteral("scissors"), QStringLiteral(" Play && Edit"),
-                  QStringLiteral("Open the independent media player and trim editor."),
+    makeSecondary(QStringLiteral("scissors"), tr("Play && Edit"),
+                  tr("Open the independent media player and trim editor."),
                   [this]() { emit openPlayerRequested(); });
     row2->addStretch();
     root->addLayout(row2);
@@ -188,10 +188,10 @@ GetStartedView::GetStartedView(AppState *state, QWidget *parent)
         }
     };
 
-    addLink(QStringLiteral("Advanced"), &GetStartedView::openAdvancedRequested, true);
-    addLink(QStringLiteral("Record Settings"), &GetStartedView::openRecordSettingsRequested, true);
-    addLink(QStringLiteral("Format"), &GetStartedView::openFormatSettingsRequested, true);
-    addLink(QStringLiteral("Scheduled Recording"), &GetStartedView::openScheduleRequested, false);
+    addLink(tr("Advanced"), &GetStartedView::openAdvancedRequested, true);
+    addLink(tr("Record Settings"), &GetStartedView::openRecordSettingsRequested, true);
+    addLink(tr("Format"), &GetStartedView::openFormatSettingsRequested, true);
+    addLink(tr("Scheduled Recording"), &GetStartedView::openScheduleRequested, false);
     links->addStretch();
     root->addLayout(links);
     root->addStretch();

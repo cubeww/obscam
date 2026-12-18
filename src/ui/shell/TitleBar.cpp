@@ -23,7 +23,7 @@ TitleBar::TitleBar(bool isAdmin, QWidget *parent)
 
     if (isAdmin) {
         layout->addSpacing(8);
-        m_adminBadge = new QLabel(QStringLiteral("ADMIN"), this);
+        m_adminBadge = new QLabel(tr("ADMIN"), this);
         m_adminBadge->setObjectName(QStringLiteral("AdminBadge"));
         layout->addWidget(m_adminBadge, 0, Qt::AlignVCenter);
     }
@@ -47,12 +47,12 @@ TitleBar::TitleBar(bool isAdmin, QWidget *parent)
         return btn;
     };
 
-    auto *folderBtn = makeBtn(QStringLiteral("folder"), QStringLiteral("Open output folder"), QStringLiteral("TitleIconBtn"), 32, 15);
-    auto *schedBtn = makeBtn(QStringLiteral("clock"), QStringLiteral("Scheduled Recording"), QStringLiteral("TitleIconBtn"), 32, 15);
+    auto *folderBtn = makeBtn(QStringLiteral("folder"), tr("Open output folder"), QStringLiteral("TitleIconBtn"), 32, 15);
+    auto *schedBtn = makeBtn(QStringLiteral("clock"), tr("Scheduled Recording"), QStringLiteral("TitleIconBtn"), 32, 15);
     rl->addSpacing(10);
-    auto *trayBtn = makeBtn(QStringLiteral("tray-dot"), QStringLiteral("Minimize to tray"), QStringLiteral("TitleIconBtn"), 28, 14);
-    auto *minBtn = makeBtn(QStringLiteral("win-min"), QStringLiteral("Minimize"), QStringLiteral("TitleIconBtn"), 32, 14);
-    auto *closeBtn = makeBtn(QStringLiteral("win-close"), QStringLiteral("Close"), QStringLiteral("TitleCloseBtn"), 36, 14);
+    auto *trayBtn = makeBtn(QStringLiteral("tray-dot"), tr("Minimize to tray"), QStringLiteral("TitleIconBtn"), 28, 14);
+    auto *minBtn = makeBtn(QStringLiteral("win-min"), tr("Minimize"), QStringLiteral("TitleIconBtn"), 32, 14);
+    auto *closeBtn = makeBtn(QStringLiteral("win-close"), tr("Close"), QStringLiteral("TitleCloseBtn"), 36, 14);
 
     connect(folderBtn, &QToolButton::clicked, this, &TitleBar::openOutputFolderRequested);
     connect(schedBtn, &QToolButton::clicked, this, &TitleBar::scheduleRequested);

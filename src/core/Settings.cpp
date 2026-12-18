@@ -1,5 +1,6 @@
 #include "core/Settings.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
 
@@ -9,22 +10,22 @@ QString AutoCompleteSettings::summaryText() const
 {
     switch (mode) {
     case AutoCompleteMode::Disabled:
-        return QStringLiteral("Disable");
+        return QCoreApplication::translate("Obscam", "Disable");
     case AutoCompleteMode::ByTime: {
         const int h = maxSeconds / 3600;
         const int m = (maxSeconds % 3600) / 60;
         const int s = maxSeconds % 60;
-        return QStringLiteral("By recording time: %1:%2:%3")
+        return QCoreApplication::translate("Obscam", "By recording time: %1:%2:%3")
             .arg(h, 2, 10, QLatin1Char('0'))
             .arg(m, 2, 10, QLatin1Char('0'))
             .arg(s, 2, 10, QLatin1Char('0'));
     }
     case AutoCompleteMode::ByFileSize:
-        return QStringLiteral("By recorded file size: %1 %2").arg(maxSizeValue).arg(maxSizeUnit);
+        return QCoreApplication::translate("Obscam", "By recorded file size: %1 %2").arg(maxSizeValue).arg(maxSizeUnit);
     case AutoCompleteMode::BySilence:
-        return QStringLiteral("By silent duration: %1 sec").arg(maxSilenceSeconds);
+        return QCoreApplication::translate("Obscam", "By silent duration: %1 sec").arg(maxSilenceSeconds);
     }
-    return QStringLiteral("Disable");
+    return QCoreApplication::translate("Obscam", "Disable");
 }
 
 QString VideoFormatSettings::videoSummaryLine1() const
@@ -37,7 +38,10 @@ QString VideoFormatSettings::videoSummaryLine1() const
     const QString rc = (p.rateControl == RateControl::Vbr) ? QStringLiteral("VBR") : QStringLiteral("CBR");
     const bool hasProfile = p.videoCodec.contains(QStringLiteral("nvenc")) && !p.profile.isEmpty();
     if (hasProfile) {
-        return QStringLiteral("%1 (%2) (%3)").arg(p.videoCodecLabel, rc, p.profile);
+        const QString profLabel = (p.profile == QLatin1String("Auto"))
+                                      ? QCoreApplication::translate("Obscam", "Auto")
+                                      : p.profile;
+        return QStringLiteral("%1 (%2) (%3)").arg(p.videoCodecLabel, rc, profLabel);
     }
     return QStringLiteral("%1 (%2)").arg(p.videoCodecLabel, rc);
 }
@@ -52,7 +56,11 @@ QString VideoFormatSettings::videoSummaryLine2() const
         return (a == c) ? QString::number(c) : QStringLiteral("%1->%2").arg(c).arg(a);
     };
     QString sizeText = sizeMode;
-    if (sizeMode == QStringLiteral("Custom")) {
+    if (sizeMode == QLatin1String("Full Size")) {
+        sizeText = QCoreApplication::translate("Obscam", "Full Size");
+    } else if (sizeMode == QLatin1String("Half Size")) {
+        sizeText = QCoreApplication::translate("Obscam", "Half Size");
+    } else if (sizeMode == QStringLiteral("Custom")) {
         const int cw = qMax(16, customWidth);
         const int ch = qMax(16, customHeight);
         const int aw = (cw + 3) & ~3;
@@ -61,9 +69,9 @@ QString VideoFormatSettings::videoSummaryLine2() const
                        ? QStringLiteral("%1x%2").arg(cw).arg(ch)
                        : QStringLiteral("%1x%2 (%3x%4)").arg(cw).arg(ch).arg(aw).arg(ah);
     } else if (sizeMode == QStringLiteral("Fit Width")) {
-        sizeText = QStringLiteral("Fit Width (%1)").arg(formatAlignedDim(customWidth, 4));
+        sizeText = QCoreApplication::translate("Obscam", "Fit Width (%1)").arg(formatAlignedDim(customWidth, 4));
     } else if (sizeMode == QStringLiteral("Fit Height")) {
-        sizeText = QStringLiteral("Fit Height (%1)").arg(formatAlignedDim(customHeight, 2));
+        sizeText = QCoreApplication::translate("Obscam", "Fit Height (%1)").arg(formatAlignedDim(customHeight, 2));
     }
     const double fps = (fpsDen > 0) ? (static_cast<double>(fpsNum) / static_cast<double>(fpsDen)) : 30.0;
     const QString fpsText = QString::number(fps, 'f', 2) + QStringLiteral("fps");
@@ -80,16 +88,16 @@ QString VideoFormatSettings::audioSummaryLine1() const
 {
     const VideoCodecProfile &p = activeProfile();
     if (p.audioCodec == QStringLiteral("AAC")) {
-        return QStringLiteral("AAC - Advanced Audio Coding");
+        return QCoreApplication::translate("Obscam", "AAC - Advanced Audio Coding");
     }
     if (p.audioCodec == QStringLiteral("MP3")) {
-        return QStringLiteral("MP3 - MPEG-1 Layer 3");
+        return QCoreApplication::translate("Obscam", "MP3 - MPEG-1 Layer 3");
     }
     if (p.audioCodec == QStringLiteral("MP2")) {
-        return QStringLiteral("MP2 - MPEG-1 Layer 2");
+        return QCoreApplication::translate("Obscam", "MP2 - MPEG-1 Layer 2");
     }
     if (p.audioCodec == QStringLiteral("PCM")) {
-        return QStringLiteral("PCM - Uncompressed");
+        return QCoreApplication::translate("Obscam", "PCM - Uncompressed");
     }
     return p.audioCodec;
 }
@@ -98,10 +106,11 @@ QString VideoFormatSettings::audioSummaryLine2() const
 {
     const VideoCodecProfile &p = activeProfile();
     if (p.audioCodec == QStringLiteral("PCM") && p.pcmPreserveOriginal) {
-        return QStringLiteral("Original format");
+        return QCoreApplication::translate("Obscam", "Original format");
     }
     const QString khz = QString::number(static_cast<double>(p.audioSampleRate) / 1000.0, 'f', 1) + QStringLiteral("KHz");
-    const QString ch = (p.audioChannels == 1) ? QStringLiteral("mono") : QStringLiteral("stereo");
+    const QString ch = (p.audioChannels == 1) ? QCoreApplication::translate("Obscam", "mono")
+                                              : QCoreApplication::translate("Obscam", "stereo");
     if (p.audioCodec == QStringLiteral("PCM")) {
         return QStringLiteral("%1, %2").arg(khz, ch);
     }
@@ -111,15 +120,16 @@ QString VideoFormatSettings::audioSummaryLine2() const
 QString AudioFormatSettings::summaryLine1() const
 {
     if (container == AudioContainer::Wav) {
-        return QStringLiteral("WAV - PCM Uncompressed");
+        return QCoreApplication::translate("Obscam", "WAV - PCM Uncompressed");
     }
-    return QStringLiteral("MP3 - MPEG-1 Layer 3");
+    return QCoreApplication::translate("Obscam", "MP3 - MPEG-1 Layer 3");
 }
 
 QString AudioFormatSettings::summaryLine2() const
 {
     const QString khz = QString::number(static_cast<double>(sampleRate) / 1000.0, 'f', 1) + QStringLiteral("KHz");
-    const QString ch = (channels == 1) ? QStringLiteral("mono") : QStringLiteral("stereo");
+    const QString ch = (channels == 1) ? QCoreApplication::translate("Obscam", "mono")
+                                       : QCoreApplication::translate("Obscam", "stereo");
     if (container == AudioContainer::Wav) {
         return QStringLiteral("%1, %2").arg(khz, ch);
     }

@@ -3,6 +3,7 @@
 #include "core/Log.h"
 
 #include <QColor>
+#include <QCoreApplication>
 #include <QHash>
 #include <QImage>
 #include <QPainter>
@@ -558,13 +559,25 @@ void WebcamMaskFilter::applySettings(obs_source_t *filter, const WebcamOverlaySe
 
 QString WebcamMaskFilter::shapeName(int shapeIndex)
 {
-    static const char *kNames[kShapeCount] = {
-        "Original", "Square", "Rounded Square", "4:3",
-        "Rounded 4:3", "Portrait 3:4", "Rounded Portrait", "Circle",
-        "Horizontal Oval", "Vertical Oval", "Star", "Scallop",
-        "Heart", "Pentagon", "Hexagon", "Arch",
+    const QString names[kShapeCount] = {
+        QCoreApplication::translate("Obscam", "Original"),
+        QCoreApplication::translate("Obscam", "Square"),
+        QCoreApplication::translate("Obscam", "Rounded Square"),
+        QStringLiteral("4:3"),
+        QCoreApplication::translate("Obscam", "Rounded 4:3"),
+        QCoreApplication::translate("Obscam", "Portrait 3:4"),
+        QCoreApplication::translate("Obscam", "Rounded Portrait"),
+        QCoreApplication::translate("Obscam", "Circle"),
+        QCoreApplication::translate("Obscam", "Horizontal Oval"),
+        QCoreApplication::translate("Obscam", "Vertical Oval"),
+        QCoreApplication::translate("Obscam", "Star"),
+        QCoreApplication::translate("Obscam", "Scallop"),
+        QCoreApplication::translate("Obscam", "Heart"),
+        QCoreApplication::translate("Obscam", "Pentagon"),
+        QCoreApplication::translate("Obscam", "Hexagon"),
+        QCoreApplication::translate("Obscam", "Arch"),
     };
-    return QString::fromLatin1(kNames[qBound(0, shapeIndex, kShapeCount - 1)]);
+    return names[qBound(0, shapeIndex, kShapeCount - 1)];
 }
 
 double WebcamMaskFilter::shapeAspect(int shapeIndex, double nativeAspect)

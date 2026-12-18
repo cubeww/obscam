@@ -263,13 +263,13 @@ void FullscreenControlBar::buildUi()
         return b;
     };
 
-    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), QStringLiteral("Menu"), {16, 16}, 28);
+    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), tr("Menu"), {16, 16}, 28);
     connect(m_menuBtn, &QToolButton::clicked, this, &FullscreenControlBar::showHamburgerMenu);
-    installHoverHint(m_menuBtn, []() { return QStringLiteral("Menu"); });
+    installHoverHint(m_menuBtn, []() { return tr("Menu"); });
     l->addWidget(m_menuBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(2);
-    m_pinBtn = makeBtn(QString(), QStringLiteral("Pin control bar"), {16, 16}, 28);
+    m_pinBtn = makeBtn(QString(), tr("Pin control bar"), {16, 16}, 28);
     connect(m_pinBtn, &QToolButton::clicked, this, [this]() {
         const bool next = !m_pinned;
         m_state->updateSettings([next](Settings &s) {
@@ -278,7 +278,7 @@ void FullscreenControlBar::buildUi()
         });
     });
     installHoverHint(m_pinBtn, [this]() {
-        return m_pinned ? QStringLiteral("Unpin control bar") : QStringLiteral("Pin control bar");
+        return m_pinned ? tr("Unpin control bar") : tr("Pin control bar");
     });
     l->addWidget(m_pinBtn, 0, Qt::AlignVCenter);
 
@@ -287,35 +287,35 @@ void FullscreenControlBar::buildUi()
     m_resBtn->setObjectName(QStringLiteral("FsResBtn"));
     m_resBtn->setFixedHeight(27);
     m_resBtn->setText(QStringLiteral("1920x1080"));
-    m_resBtn->setAccessibleName(QStringLiteral("Select display"));
+    m_resBtn->setAccessibleName(tr("Select display"));
     m_resBtn->setCursor(Qt::PointingHandCursor);
     connect(m_resBtn, &QToolButton::clicked, this, &FullscreenControlBar::showDisplayMenu);
-    installHoverHint(m_resBtn, []() { return QStringLiteral("Select a display"); });
+    installHoverHint(m_resBtn, []() { return tr("Select a display"); });
     l->addWidget(m_resBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(5);
     l->addWidget(makeSep(this), 0, Qt::AlignVCenter);
     l->addSpacing(6);
 
-    m_blurBtn = makeBtn(QStringLiteral("droplet"), QStringLiteral("Add blur effect"), {16, 16}, 28);
+    m_blurBtn = makeBtn(QStringLiteral("droplet"), tr("Add blur effect"), {16, 16}, 28);
     m_blurBtn->setObjectName(QStringLiteral("FsBlurBtn"));
     connect(m_blurBtn, &QToolButton::clicked, this, [this]() {
         setBlurActive(!m_blurActive);
         emit blurToggled(m_blurActive);
     });
     installHoverHint(m_blurBtn, [this]() {
-        return m_blurActive ? QStringLiteral("Remove blur effect") : QStringLiteral("Add blur effect");
+        return m_blurActive ? tr("Remove blur effect") : tr("Add blur effect");
     });
     l->addWidget(m_blurBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(2);
-    m_webcamBtn = makeBtn(QStringLiteral("webcam-circle"), QStringLiteral("Webcam preview on screen"), {18, 18}, 28);
+    m_webcamBtn = makeBtn(QStringLiteral("webcam-circle"), tr("Webcam preview on screen"), {18, 18}, 28);
     connect(m_webcamBtn, &QToolButton::clicked, this, &FullscreenControlBar::webcamPreviewPendingRequested);
-    installHoverHint(m_webcamBtn, []() { return QStringLiteral("Webcam preview"); });
+    installHoverHint(m_webcamBtn, []() { return tr("Webcam preview"); });
     l->addWidget(m_webcamBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(4);
-    m_centerLabel = new QLabel(QStringLiteral("Display 1"), this);
+    m_centerLabel = new QLabel(tr("Display 1"), this);
     m_centerLabel->setObjectName(QStringLiteral("FsCenterLabel"));
     m_centerLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_centerLabel->setMinimumWidth(0);
@@ -323,12 +323,12 @@ void FullscreenControlBar::buildUi()
     l->addWidget(m_centerLabel, 1, Qt::AlignVCenter);
     l->addSpacing(4);
 
-    m_pauseBtn = makeBtn(QStringLiteral("pause"), QStringLiteral("Pause / Resume"), {14, 14}, 26);
+    m_pauseBtn = makeBtn(QStringLiteral("pause"), tr("Pause / Resume"), {14, 14}, 26);
     m_pauseBtn->setVisible(false);
     connect(m_pauseBtn, &QToolButton::clicked, this, &FullscreenControlBar::pauseRequested);
     installHoverHint(m_pauseBtn, [this]() {
-        return m_state->phase() == RecorderPhase::Paused ? QStringLiteral("Resume recording")
-                                                         : QStringLiteral("Pause recording");
+        return m_state->phase() == RecorderPhase::Paused ? tr("Resume recording")
+                                                         : tr("Pause recording");
     });
     l->addWidget(m_pauseBtn, 0, Qt::AlignVCenter);
 
@@ -338,41 +338,41 @@ void FullscreenControlBar::buildUi()
     m_recBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_recBtn->setIconSize({14, 14});
     m_recBtn->setCursor(Qt::PointingHandCursor);
-    m_recBtn->setAccessibleName(QStringLiteral("Start or stop recording"));
+    m_recBtn->setAccessibleName(tr("Start or stop recording"));
     connect(m_recBtn, &QToolButton::clicked, this, &FullscreenControlBar::startStopRequested);
     installHoverHint(m_recBtn, [this]() {
         const RecorderPhase ph = m_state->phase();
         if (ph == RecorderPhase::Recording || ph == RecorderPhase::Paused || ph == RecorderPhase::Stopping) {
-            return QStringLiteral("Video record - stop");
+            return tr("Video record - stop");
         }
         if (ph == RecorderPhase::Countdown) {
-            return QStringLiteral("Cancel countdown");
+            return tr("Cancel countdown");
         }
-        return QStringLiteral("Video record - start");
+        return tr("Video record - start");
     });
     l->addWidget(m_recBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(2);
-    m_captureBtn = makeBtn(QStringLiteral("camera"), QStringLiteral("Capture image"), {18, 18}, 28);
+    m_captureBtn = makeBtn(QStringLiteral("camera"), tr("Capture image"), {18, 18}, 28);
     connect(m_captureBtn, &QToolButton::clicked, this, &FullscreenControlBar::captureImageRequested);
-    installHoverHint(m_captureBtn, []() { return QStringLiteral("Image capture"); });
+    installHoverHint(m_captureBtn, []() { return tr("Image capture"); });
     l->addWidget(m_captureBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(2);
-    m_drawBtn = makeBtn(QStringLiteral("pencil"), QStringLiteral("Drawing mode (Ctrl+Alt+D)"), {16, 16}, 28);
+    m_drawBtn = makeBtn(QStringLiteral("pencil"), tr("Drawing mode") + QStringLiteral(" (Ctrl+Alt+D)"), {16, 16}, 28);
     connect(m_drawBtn, &QToolButton::clicked, this, &FullscreenControlBar::drawingPendingRequested);
-    installHoverHint(m_drawBtn, []() { return QStringLiteral("Drawing mode"); });
+    installHoverHint(m_drawBtn, []() { return tr("Drawing mode"); });
     l->addWidget(m_drawBtn, 0, Qt::AlignVCenter);
 
     l->addSpacing(6);
     l->addWidget(makeSep(this), 0, Qt::AlignVCenter);
     l->addSpacing(4);
 
-    m_closeBtn = makeBtn(QStringLiteral("win-close"), QStringLiteral("Close fullscreen mode"), {14, 14}, 28);
+    m_closeBtn = makeBtn(QStringLiteral("win-close"), tr("Close fullscreen mode"), {14, 14}, 28);
     m_closeBtn->setObjectName(QStringLiteral("FsCloseBtn"));
     m_closeBtn->setIcon(makeTintedIcon(QStringLiteral("win-close"), {14, 14}, QColor(0xcb, 0xd5, 0xe1)));
     connect(m_closeBtn, &QToolButton::clicked, this, &FullscreenControlBar::exitModeRequested);
-    installHoverHint(m_closeBtn, []() { return QStringLiteral("Close"); });
+    installHoverHint(m_closeBtn, []() { return tr("Close"); });
     l->addWidget(m_closeBtn, 0, Qt::AlignVCenter);
 }
 
@@ -485,7 +485,7 @@ void FullscreenControlBar::setBlurActive(bool active)
     m_blurBtn->style()->polish(m_blurBtn);
     m_blurBtn->setIcon(makeTintedIcon(m_blurActive ? QStringLiteral("droplet-filled") : QStringLiteral("droplet"),
                                       {16, 16}, m_blurActive ? Qt::white : QColor(0xe2, 0xe8, 0xf0)));
-    const QString tip = m_blurActive ? QStringLiteral("Remove blur effect") : QStringLiteral("Add blur effect");
+    const QString tip = m_blurActive ? tr("Remove blur effect") : tr("Add blur effect");
     m_blurBtn->setAccessibleName(tip);
     if (m_hoveredControl == m_blurBtn) {
         refreshLabels();
@@ -499,7 +499,7 @@ void FullscreenControlBar::updatePinVisual()
     } else {
         m_pinBtn->setIcon(makeTintedIcon(QStringLiteral("pin-unpinned"), {16, 16}, QColor(0xe2, 0xe8, 0xf0)));
     }
-    m_pinBtn->setAccessibleName(QStringLiteral("Pin control bar"));
+    m_pinBtn->setAccessibleName(tr("Pin control bar"));
 }
 
 void FullscreenControlBar::refreshFromState()
@@ -517,11 +517,11 @@ void FullscreenControlBar::refreshFromState()
                                        paused ? QColor(0x31, 0x8e, 0xff) : Qt::white));
 
     if (active) {
-        m_recBtn->setText(QStringLiteral("STOP"));
+        m_recBtn->setText(tr("STOP"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {12, 12}, QColor(0xd5, 0x2a, 0x2a)));
         m_recBtn->setEnabled(phase != RecorderPhase::Stopping);
     } else if (phase == RecorderPhase::Countdown) {
-        m_recBtn->setText(QStringLiteral("CANCEL"));
+        m_recBtn->setText(tr("CANCEL"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {12, 12}, QColor(0xd5, 0x2a, 0x2a)));
         m_recBtn->setEnabled(true);
     } else {
@@ -546,7 +546,7 @@ void FullscreenControlBar::refreshLabels()
     QString targetLabel;
     if (t.displayId == QLatin1String("all")) {
         bounds = platform::DisplayInfo::virtualPhysicalBounds();
-        targetLabel = QStringLiteral("All display");
+        targetLabel = tr("All display");
     } else {
         const auto d = resolveAnchorDisplay(t);
         bounds = d.physicalRect;
@@ -793,13 +793,13 @@ void FullscreenControlBar::populateDisplayMenu(QMenu *dispMenu)
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     const QString curDispId = m_state->target().displayId;
 
-    QAction *allAct = dispMenu->addAction(QStringLiteral("All display"));
+    QAction *allAct = dispMenu->addAction(tr("All display"));
     allAct->setCheckable(true);
     allAct->setChecked(curDispId == QLatin1String("all"));
     connect(allAct, &QAction::triggered, this, [this]() {
         CaptureTarget t = m_state->target();
         t.displayId = QStringLiteral("all");
-        t.displayName = QStringLiteral("All display");
+        t.displayName = tr("All display");
         m_state->setTarget(t);
     });
     dispMenu->addSeparator();
@@ -818,7 +818,7 @@ void FullscreenControlBar::populateDisplayMenu(QMenu *dispMenu)
         });
     }
     if (displays.isEmpty()) {
-        QAction *a = dispMenu->addAction(QStringLiteral("Display 1"));
+        QAction *a = dispMenu->addAction(tr("Display 1"));
         a->setCheckable(true);
         a->setChecked(curDispId != QLatin1String("all"));
     }
@@ -861,35 +861,35 @@ void FullscreenControlBar::showHamburgerMenu()
     const QPointer<QMenu> menuGuard(menu);
     const Settings &s = m_state->settings();
 
-    connect(menu->addAction(QStringLiteral("Drawing mode\tCtrl+Alt+D")), &QAction::triggered,
+    connect(menu->addAction(tr("Drawing mode") + QStringLiteral("\tCtrl+Alt+D")), &QAction::triggered,
             this, &FullscreenControlBar::drawingPendingRequested);
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Copy to Clipboard\tCtrl+C, Ctrl+Alt+C")), &QAction::triggered,
+    connect(menu->addAction(tr("Copy to Clipboard") + QStringLiteral("\tCtrl+C, Ctrl+Alt+C")), &QAction::triggered,
             this, &FullscreenControlBar::copyClipboardRequested);
     menu->addSeparator();
 
-    QAction *hideMainAct = menu->addAction(QStringLiteral("Hide main window during recording"));
+    QAction *hideMainAct = menu->addAction(tr("Hide main window during recording"));
     hideMainAct->setCheckable(true);
     hideMainAct->setChecked(s.recording.hideMainWindowWhileRecording);
     connect(hideMainAct, &QAction::toggled, this, [this](bool on) {
         m_state->updateSettings([on](Settings &st) { st.recording.hideMainWindowWhileRecording = on; });
     });
 
-    QMenu *cdMenu = menu->addMenu(QStringLiteral("Countdown timer"));
+    QMenu *cdMenu = menu->addMenu(tr("Countdown timer"));
     cdMenu->setStyleSheet(QStringLiteral(
         "QMenu { background-color: #263244; border: 1px solid #3a485c; color: #f1f5f9; padding: 4px 0; font-family: \"Segoe UI\"; font-size: 13px; }"
         "QMenu::item { padding: 4px 20px 4px 24px; }"
         "QMenu::item:selected { background-color: #33455e; color: #ffffff; }"
         "QMenu::indicator { width: 14px; height: 14px; left: 8px; }"
         "QMenu::indicator:checked { image: url(:/icons/check.svg); }"));
-    QAction *cdOff = cdMenu->addAction(QStringLiteral("Off"));
+    QAction *cdOff = cdMenu->addAction(tr("Off"));
     cdOff->setCheckable(true);
     cdOff->setChecked(!s.recording.showCountdown);
     connect(cdOff, &QAction::triggered, this, [this]() {
         m_state->updateSettings([](Settings &st) { st.recording.showCountdown = false; });
     });
     for (int sec = 1; sec <= 10; ++sec) {
-        QAction *a = cdMenu->addAction(QStringLiteral("%1 sec").arg(sec));
+        QAction *a = cdMenu->addAction(tr("%1 sec").arg(sec));
         a->setCheckable(true);
         a->setChecked(s.recording.showCountdown && s.recording.countdownSeconds == sec);
         connect(a, &QAction::triggered, this, [this, sec]() {
@@ -900,7 +900,7 @@ void FullscreenControlBar::showHamburgerMenu()
         });
     }
 
-    QMenu *opMenu = menu->addMenu(QStringLiteral("Opacity"));
+    QMenu *opMenu = menu->addMenu(tr("Opacity"));
     opMenu->setStyleSheet(cdMenu->styleSheet());
     for (int pct = 20; pct <= 100; pct += 10) {
         QAction *a = opMenu->addAction(QStringLiteral("%1%").arg(pct));
@@ -911,19 +911,19 @@ void FullscreenControlBar::showHamburgerMenu()
         });
     }
 
-    QMenu *dispMenu = menu->addMenu(QStringLiteral("Display"));
+    QMenu *dispMenu = menu->addMenu(tr("Display"));
     dispMenu->setStyleSheet(
         cdMenu->styleSheet() + QStringLiteral("QMenu::separator { height: 1px; background: #435166; margin: 3px 8px; }"));
     dispMenu->setEnabled(!m_state->isSessionActive());
     populateDisplayMenu(dispMenu);
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Open output folder")), &QAction::triggered,
+    connect(menu->addAction(tr("Open output folder")), &QAction::triggered,
             this, &FullscreenControlBar::openOutputFolderRequested);
-    connect(menu->addAction(QStringLiteral("Output file list")), &QAction::triggered,
+    connect(menu->addAction(tr("Output file list")), &QAction::triggered,
             this, &FullscreenControlBar::openFileListRequested);
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Exit Obscam")), &QAction::triggered,
+    connect(menu->addAction(tr("Exit Obscam")), &QAction::triggered,
             this, &FullscreenControlBar::exitAppRequested);
 
     const QPointer<FullscreenControlBar> guard(this);

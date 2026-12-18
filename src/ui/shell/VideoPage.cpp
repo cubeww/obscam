@@ -23,7 +23,7 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     root->setContentsMargins(0, 14, 0, 16);
     root->setSpacing(0);
 
-    auto *recHeading = new QLabel(QStringLiteral("Record"), this);
+    auto *recHeading = new QLabel(tr("Record"), this);
     recHeading->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(recHeading);
     root->addSpacing(8);
@@ -37,7 +37,7 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     recGrid->setVerticalSpacing(7);
     recGrid->setColumnStretch(0, 1);
 
-    m_recCheck = new QCheckBox(QStringLiteral("Record/Stop Hotkey"), this);
+    m_recCheck = new QCheckBox(tr("Record/Stop Hotkey"), this);
     m_recField = new HotkeyField(this);
     m_recField->setFixedWidth(171);
     connect(m_recCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -52,7 +52,7 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     recGrid->addWidget(m_recCheck, 0, 0);
     recGrid->addWidget(m_recField, 0, 1);
 
-    m_pauseCheck = new QCheckBox(QStringLiteral("Pause Hotkey"), this);
+    m_pauseCheck = new QCheckBox(tr("Pause Hotkey"), this);
     m_pauseField = new HotkeyField(this);
     m_pauseField->setFixedWidth(171);
     connect(m_pauseCheck, &QCheckBox::toggled, this, [this](bool on) {
@@ -67,26 +67,26 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     recGrid->addWidget(m_pauseCheck, 1, 0);
     recGrid->addWidget(m_pauseField, 1, 1);
 
-    m_cursorCheck = new QCheckBox(QStringLiteral("Show mouse cursor"), this);
+    m_cursorCheck = new QCheckBox(tr("Show mouse cursor"), this);
     connect(m_cursorCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.recording.showCursor = on; });
     });
     recGrid->addWidget(m_cursorCheck, 2, 0);
 
-    m_clickCheck = new QCheckBox(QStringLiteral("Add mouse click effects"), this);
+    m_clickCheck = new QCheckBox(tr("Add mouse click effects"), this);
     connect(m_clickCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.recording.addClickEffects = on; });
     });
     recGrid->addWidget(m_clickCheck, 3, 0);
 
-    m_webcamCheck = new QCheckBox(QStringLiteral("Add webcam overlay"), this);
+    m_webcamCheck = new QCheckBox(tr("Add webcam overlay"), this);
     connect(m_webcamCheck, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing)
             m_state->updateSettings([on](Settings &s) { s.recording.addWebcamOverlay = on; });
     });
-    auto *recSettingsBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *recSettingsBtn = new QPushButton(tr("Settings"), this);
     recSettingsBtn->setObjectName(QStringLiteral("ActionBtn"));
     recSettingsBtn->setFixedSize(171, 28);
     recSettingsBtn->setCursor(Qt::PointingHandCursor);
@@ -97,7 +97,7 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     root->addLayout(recGrid);
     root->addSpacing(34);
 
-    m_formatHeading = new QLabel(QStringLiteral("Format - MP4"), this);
+    m_formatHeading = new QLabel(tr("Format - %1").arg(QStringLiteral("MP4")), this);
     m_formatHeading->setObjectName(QStringLiteral("SectionHeading"));
     root->addWidget(m_formatHeading);
     root->addSpacing(8);
@@ -112,13 +112,13 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
     fmtGrid->setColumnMinimumWidth(0, 108);
     fmtGrid->setColumnStretch(1, 1);
 
-    fmtGrid->addWidget(new QLabel(QStringLiteral("Video"), this), 0, 0, Qt::AlignTop);
+    fmtGrid->addWidget(new QLabel(tr("Video"), this), 0, 0, Qt::AlignTop);
     m_videoSummary = new QLabel(this);
     m_videoSummary->setObjectName(QStringLiteral("SummaryBox"));
     m_videoSummary->setFixedHeight(52);
     fmtGrid->addWidget(m_videoSummary, 0, 1);
 
-    fmtGrid->addWidget(new QLabel(QStringLiteral("Audio"), this), 1, 0, Qt::AlignTop);
+    fmtGrid->addWidget(new QLabel(tr("Audio"), this), 1, 0, Qt::AlignTop);
     m_audioSummary = new QLabel(this);
     m_audioSummary->setObjectName(QStringLiteral("SummaryBox"));
     m_audioSummary->setFixedHeight(52);
@@ -126,13 +126,13 @@ VideoPage::VideoPage(AppState *state, QWidget *parent)
 
     auto *btnRow = new QHBoxLayout();
     btnRow->setSpacing(4);
-    m_presetsBtn = new QPushButton(QStringLiteral("Presets  ▾"), this);
+    m_presetsBtn = new QPushButton(tr("Presets") + QStringLiteral("  ▾"), this);
     m_presetsBtn->setObjectName(QStringLiteral("ActionBtn"));
     m_presetsBtn->setFixedSize(164, 28);
     m_presetsBtn->setCursor(Qt::PointingHandCursor);
     connect(m_presetsBtn, &QPushButton::clicked, this, &VideoPage::openPresetsRequested);
 
-    auto *fmtSettingsBtn = new QPushButton(QStringLiteral("Settings"), this);
+    auto *fmtSettingsBtn = new QPushButton(tr("Settings"), this);
     fmtSettingsBtn->setObjectName(QStringLiteral("ActionBtn"));
     fmtSettingsBtn->setFixedSize(171, 28);
     fmtSettingsBtn->setCursor(Qt::PointingHandCursor);
@@ -175,7 +175,7 @@ void VideoPage::refreshFromState()
     m_clickCheck->setChecked(s.recording.addClickEffects);
     m_webcamCheck->setChecked(s.recording.addWebcamOverlay);
 
-    m_formatHeading->setText(QStringLiteral("Format - %1").arg(s.videoFormat.containerLabel()));
+    m_formatHeading->setText(tr("Format - %1").arg(s.videoFormat.containerLabel()));
     m_videoSummary->setText(s.videoFormat.videoSummaryLine1() + QLatin1Char('\n') + s.videoFormat.videoSummaryLine2());
     m_audioSummary->setText(s.videoFormat.audioSummaryLine1() + QLatin1Char('\n') + s.videoFormat.audioSummaryLine2());
     m_syncing = false;

@@ -27,7 +27,7 @@ bool WebcamRecorder::start(obs_source_t *rawWebcamSource, const QStringList &ava
     release();
 
     if (!rawWebcamSource || !obs_initialized() || outputPath.isEmpty()) {
-        if (errorMessage) *errorMessage = QStringLiteral("Webcam source is not ready.");
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Obscam", "Webcam source is not ready.");
         return false;
     }
 
@@ -42,7 +42,7 @@ bool WebcamRecorder::start(obs_source_t *rawWebcamSource, const QStringList &ava
 
     m_view = obs_view_create();
     if (!m_view) {
-        if (errorMessage) *errorMessage = QStringLiteral("Failed to create offscreen webcam view.");
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Obscam", "Failed to create offscreen webcam view.");
         return false;
     }
     obs_view_set_source(m_view, 0, rawWebcamSource);
@@ -64,7 +64,7 @@ bool WebcamRecorder::start(obs_source_t *rawWebcamSource, const QStringList &ava
     video_t *viewVideo = obs_view_add2(m_view, &ovi);
     if (!viewVideo) {
         release();
-        if (errorMessage) *errorMessage = QStringLiteral("Failed to attach video output to webcam view.");
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Obscam", "Failed to attach video output to webcam view.");
         return false;
     }
 
@@ -84,7 +84,7 @@ bool WebcamRecorder::start(obs_source_t *rawWebcamSource, const QStringList &ava
     m_output = obs_output_create(FfmpegMediaOutput::kOutputId, "obscam_webcam_mp4", s, nullptr);
     if (!m_output) {
         release();
-        if (errorMessage) *errorMessage = QStringLiteral("Failed to create separate webcam MP4 output.");
+        if (errorMessage) *errorMessage = QCoreApplication::translate("Obscam", "Failed to create separate webcam MP4 output.");
         return false;
     }
 
@@ -94,7 +94,7 @@ bool WebcamRecorder::start(obs_source_t *rawWebcamSource, const QStringList &ava
         const char *last = obs_output_get_last_error(m_output);
         if (errorMessage) {
             *errorMessage = (last && *last) ? QString::fromUtf8(last)
-                                            : QStringLiteral("Failed to start separate webcam MP4 recording.");
+                                            : QCoreApplication::translate("Obscam", "Failed to start separate webcam MP4 recording.");
         }
         release();
         return false;

@@ -1,5 +1,6 @@
 #include "ui/dialogs/AdvancedDialog.h"
 
+#include "core/I18n.h"
 #include "core/OutputNaming.h"
 #include "platform/DisplayInfo.h"
 #include "platform/HotkeyManager.h"
@@ -55,7 +56,7 @@ AdvancedDialog::AdvancedDialog(const Settings &current,
     , m_currentlyElevated(currentlyElevated)
     , m_hotkeyFailures(hotkeyFailures)
 {
-    setWindowTitle(QStringLiteral("Advanced options"));
+    setWindowTitle(tr("Advanced options"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -68,22 +69,22 @@ AdvancedDialog::AdvancedDialog(const Settings &current,
     root->setSpacing(12);
 
     m_tabs = new QTabWidget(this);
-    m_tabs->addTab(buildGeneralTab(), QStringLiteral("General"));
-    m_tabs->addTab(buildOutputTab(), QStringLiteral("Output"));
-    m_tabs->addTab(buildHookingTab(), QStringLiteral("Hooking"));
-    m_tabs->addTab(buildLanguageTab(), QStringLiteral("Language"));
-    m_tabs->addTab(buildHotkeysTab(), QStringLiteral("Hotkeys"));
-    m_tabs->addTab(buildOthersTab(), QStringLiteral("Others"));
+    m_tabs->addTab(buildGeneralTab(), tr("General"));
+    m_tabs->addTab(buildOutputTab(), tr("Output"));
+    m_tabs->addTab(buildHookingTab(), tr("Hooking"));
+    m_tabs->addTab(buildLanguageTab(), tr("Language"));
+    m_tabs->addTab(buildHotkeysTab(), tr("Hotkeys"));
+    m_tabs->addTab(buildOthersTab(), tr("Others"));
     root->addWidget(m_tabs, 1);
 
     auto *btns = new QHBoxLayout();
-    auto *resetBtn = new QPushButton(QStringLiteral("Reset"), this);
+    auto *resetBtn = new QPushButton(tr("Reset"), this);
     resetBtn->setFixedSize(92, 27);
     connect(resetBtn, &QPushButton::clicked, this, [this]() {
         const auto ans = QMessageBox::question(
-            this, QStringLiteral("Reset settings"),
-            QStringLiteral("Reset all Obscam settings to their default values?\n"
-                           "Click Cancel to discard this change."),
+            this, tr("Reset settings"),
+            tr("Reset all Obscam settings to their default values?\n"
+               "Click Cancel to discard this change."),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (ans == QMessageBox::Yes) {
             const bool hadPos = m_draft.ui.hasWindowPosition;
@@ -97,10 +98,10 @@ AdvancedDialog::AdvancedDialog(const Settings &current,
         }
     });
 
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(92, 27);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 27);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
@@ -132,55 +133,55 @@ QWidget *AdvancedDialog::buildGeneralTab()
     l->setContentsMargins(14, 16, 14, 14);
     l->setSpacing(14);
 
-    auto *genBox = new QGroupBox(QStringLiteral("General"), page);
+    auto *genBox = new QGroupBox(tr("General"), page);
     auto *gl = new QVBoxLayout(genBox);
     gl->setContentsMargins(16, 14, 16, 14);
     gl->setSpacing(9);
 
-    m_alwaysOnTop = new QCheckBox(QStringLiteral("Obscam window always on top"), genBox);
+    m_alwaysOnTop = new QCheckBox(tr("Obscam window always on top"), genBox);
     connect(m_alwaysOnTop, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.alwaysOnTop = on;
     });
     gl->addWidget(m_alwaysOnTop);
 
-    m_startMinimized = new QCheckBox(QStringLiteral("Start Obscam minimized to tray"), genBox);
+    m_startMinimized = new QCheckBox(tr("Start Obscam minimized to tray"), genBox);
     connect(m_startMinimized, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.startMinimizedToTray = on;
     });
     gl->addWidget(m_startMinimized);
 
     m_showFpsInVideo = new QCheckBox(
-        QStringLiteral("Show FPS in captured video/image\n(Only in 'Game Recording Mode')"), genBox);
+        tr("Show FPS in captured video/image\n(Only in 'Game Recording Mode')"), genBox);
     connect(m_showFpsInVideo, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.showFpsInVideo = on;
     });
     gl->addWidget(m_showFpsInVideo);
 
-    m_showTipBar = new QCheckBox(QStringLiteral("Show tip/information bar"), genBox);
+    m_showTipBar = new QCheckBox(tr("Show tip/information bar"), genBox);
     connect(m_showTipBar, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.showTipBar = on;
     });
     gl->addWidget(m_showTipBar);
 
-    m_suppressBalloons = new QCheckBox(QStringLiteral("Turn off tray balloon notifications"), genBox);
+    m_suppressBalloons = new QCheckBox(tr("Turn off tray balloon notifications"), genBox);
     connect(m_suppressBalloons, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.suppressTrayBalloons = on;
     });
     gl->addWidget(m_suppressBalloons);
     l->addWidget(genBox);
 
-    auto *autoBox = new QGroupBox(QStringLiteral("Automatic"), page);
+    auto *autoBox = new QGroupBox(tr("Automatic"), page);
     auto *al = new QVBoxLayout(autoBox);
     al->setContentsMargins(16, 14, 16, 14);
     al->setSpacing(9);
 
-    m_runOnStartup = new QCheckBox(QStringLiteral("Run Obscam on Windows startup"), autoBox);
+    m_runOnStartup = new QCheckBox(tr("Run Obscam on Windows startup"), autoBox);
     connect(m_runOnStartup, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.runOnStartup = on;
     });
     al->addWidget(m_runOnStartup);
 
-    m_recordOnStartup = new QCheckBox(QStringLiteral("Start full-screen recording on Obscam startup"), autoBox);
+    m_recordOnStartup = new QCheckBox(tr("Start full-screen recording on Obscam startup"), autoBox);
     connect(m_recordOnStartup, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.recordOnStartup = on;
         m_startupDisplayCombo->setEnabled(on);
@@ -193,10 +194,10 @@ QWidget *AdvancedDialog::buildGeneralTab()
     m_startupDisplayCombo->setFixedWidth(180);
     const auto displays = platform::DisplayInfo::enumerate();
     if (displays.isEmpty()) {
-        m_startupDisplayCombo->addItem(QStringLiteral("Display 1"), 0);
+        m_startupDisplayCombo->addItem(tr("Display 1"), 0);
     } else {
         for (int i = 0; i < displays.size(); ++i) {
-            m_startupDisplayCombo->addItem(QStringLiteral("Display %1").arg(i + 1), i);
+            m_startupDisplayCombo->addItem(tr("Display %1").arg(i + 1), i);
         }
     }
     connect(m_startupDisplayCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -207,17 +208,17 @@ QWidget *AdvancedDialog::buildGeneralTab()
     al->addLayout(dispRow);
 
     al->addSpacing(4);
-    auto *timerBtn = new QPushButton(QStringLiteral("Set timer for Auto Start Recording"), autoBox);
+    auto *timerBtn = new QPushButton(tr("Set timer for Auto Start Recording"), autoBox);
     timerBtn->setFixedHeight(28);
     connect(timerBtn, &QPushButton::clicked, this, [this]() {
         if (!m_hasActiveTargetMode) {
             QMessageBox::information(this, QStringLiteral("Obscam"),
-                                     QStringLiteral("Please select a recording mode first."));
+                                     tr("Please select a recording mode first."));
             return;
         }
         if (m_sessionActive) {
             QMessageBox::information(this, QStringLiteral("Obscam"),
-                                     QStringLiteral("Stop the active recording before setting a start timer."));
+                                     tr("Stop the active recording before setting a start timer."));
             return;
         }
         TimerSettingsDialog dlg(m_draft.autoComplete, this);
@@ -242,12 +243,12 @@ QWidget *AdvancedDialog::buildOutputTab()
     l->setContentsMargins(14, 16, 14, 14);
     l->setSpacing(14);
 
-    auto *outBox = new QGroupBox(QStringLiteral("Output"), page);
+    auto *outBox = new QGroupBox(tr("Output"), page);
     auto *ol = new QVBoxLayout(outBox);
     ol->setContentsMargins(16, 14, 16, 14);
     ol->setSpacing(8);
 
-    ol->addWidget(new QLabel(QStringLiteral("Output folder"), outBox));
+    ol->addWidget(new QLabel(tr("Output folder"), outBox));
     auto *fRow = new QHBoxLayout();
     fRow->setSpacing(6);
     m_outputFolderEdit = new QLineEdit(outBox);
@@ -256,7 +257,7 @@ QWidget *AdvancedDialog::buildOutputTab()
     browseBtn->setFixedWidth(36);
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
         const QString dir = QFileDialog::getExistingDirectory(
-            this, QStringLiteral("Select Output Folder"), m_draft.general.outputFolder);
+            this, tr("Select Output Folder"), m_draft.general.outputFolder);
         if (!dir.isEmpty()) {
             m_draft.general.outputFolder = QDir::toNativeSeparators(dir);
             m_outputFolderEdit->setText(m_draft.general.outputFolder);
@@ -267,22 +268,22 @@ QWidget *AdvancedDialog::buildOutputTab()
     ol->addLayout(fRow);
 
     ol->addSpacing(4);
-    m_writeCaching = new QCheckBox(QStringLiteral("Enable write caching on the disk"), outBox);
+    m_writeCaching = new QCheckBox(tr("Enable write caching on the disk"), outBox);
     connect(m_writeCaching, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.general.enableWriteCaching = on;
     });
     ol->addWidget(m_writeCaching);
 
-    m_createSubfolder = new QCheckBox(QStringLiteral("Autocreate output subfolder with name:"), outBox);
+    m_createSubfolder = new QCheckBox(tr("Autocreate output subfolder with name:"), outBox);
     ol->addWidget(m_createSubfolder);
 
     auto *subIndent = new QVBoxLayout();
     subIndent->setContentsMargins(20, 2, 0, 0);
     subIndent->setSpacing(6);
     auto *subGroup = new QButtonGroup(outBox);
-    m_subTargetRadio = new QRadioButton(QStringLiteral("Same as recording target name"), outBox);
-    m_subTypeRadio = new QRadioButton(QStringLiteral("'Videos' / 'Images' / 'Audios'"), outBox);
-    m_subDateRadio = new QRadioButton(QStringLiteral("Date format (YYYY-MM-DD)"), outBox);
+    m_subTargetRadio = new QRadioButton(tr("Same as recording target name"), outBox);
+    m_subTypeRadio = new QRadioButton(tr("'Videos' / 'Images' / 'Audios'"), outBox);
+    m_subDateRadio = new QRadioButton(tr("Date format (YYYY-MM-DD)"), outBox);
     subGroup->addButton(m_subTargetRadio);
     subGroup->addButton(m_subTypeRadio);
     subGroup->addButton(m_subDateRadio);
@@ -308,7 +309,7 @@ QWidget *AdvancedDialog::buildOutputTab()
     });
     l->addWidget(outBox);
 
-    auto *nameBox = new QGroupBox(QStringLiteral("File naming settings"), page);
+    auto *nameBox = new QGroupBox(tr("File naming settings"), page);
     auto *nl = new QVBoxLayout(nameBox);
     nl->setContentsMargins(16, 14, 16, 16);
     nl->setSpacing(10);
@@ -320,14 +321,14 @@ QWidget *AdvancedDialog::buildOutputTab()
     auto *comboRow = new QHBoxLayout();
     comboRow->setSpacing(6);
     m_prefixCombo = new QComboBox(nameBox);
-    m_prefixCombo->addItem(QStringLiteral("Target Name"), QStringLiteral("target"));
-    m_prefixCombo->addItem(QStringLiteral("Custom Prefix"), QStringLiteral("custom"));
-    m_prefixCombo->addItem(QStringLiteral("No Prefix"), QStringLiteral("none"));
+    m_prefixCombo->addItem(tr("Target Name"), QStringLiteral("target"));
+    m_prefixCombo->addItem(tr("Custom Prefix"), QStringLiteral("custom"));
+    m_prefixCombo->addItem(tr("No Prefix"), QStringLiteral("none"));
     m_prefixCombo->setMinimumWidth(156);
 
     m_suffixCombo = new QComboBox(nameBox);
-    m_suffixCombo->addItem(QStringLiteral("Date/Time"), QStringLiteral("datetime"));
-    m_suffixCombo->addItem(QStringLiteral("Sequential Number"), QStringLiteral("sequence"));
+    m_suffixCombo->addItem(tr("Date/Time"), QStringLiteral("datetime"));
+    m_suffixCombo->addItem(tr("Sequential Number"), QStringLiteral("sequence"));
     m_suffixCombo->setMinimumWidth(156);
 
     comboRow->addWidget(m_prefixCombo, 1);
@@ -339,7 +340,7 @@ QWidget *AdvancedDialog::buildOutputTab()
     auto *cpRow = new QHBoxLayout();
     m_customPrefixEdit = new QLineEdit(nameBox);
     m_customPrefixEdit->setMaxLength(64);
-    m_customPrefixEdit->setPlaceholderText(QStringLiteral("My Video"));
+    m_customPrefixEdit->setPlaceholderText(tr("My Video"));
     m_customPrefixEdit->setFixedWidth(182);
     cpRow->addWidget(m_customPrefixEdit);
     cpRow->addStretch();
@@ -374,7 +375,7 @@ QWidget *AdvancedDialog::buildHookingTab()
     l->setContentsMargins(14, 16, 14, 14);
     l->setSpacing(14);
 
-    auto *box = new QGroupBox(QStringLiteral("Hooking target"), page);
+    auto *box = new QGroupBox(tr("Hooking target"), page);
     auto *bl = new QVBoxLayout(box);
     bl->setContentsMargins(16, 14, 16, 16);
     bl->setSpacing(10);
@@ -400,24 +401,24 @@ QWidget *AdvancedDialog::buildHookingTab()
     bindHk(m_hkDx11, QStringLiteral("DirectX 11"), &HookingSettings::directX11, 3, 0);
     bindHk(m_hkDx12, QStringLiteral("DirectX 12"), &HookingSettings::directX12, 3, 1);
     bindHk(m_hkVulkan, QStringLiteral("Vulkan"), &HookingSettings::vulkan, 4, 0);
-    bindHk(m_hkUwp, QStringLiteral("Windows Apps (UWP)"), &HookingSettings::uwp, 5, 0);
+    bindHk(m_hkUwp, tr("Windows Apps (UWP)"), &HookingSettings::uwp, 5, 0);
     bl->addLayout(grid);
 
     bl->addSpacing(8);
-    m_hkDisableBrowsers = new QCheckBox(QStringLiteral("Disable DX10/11 hooking on legacy browsers/Firefox"), box);
+    m_hkDisableBrowsers = new QCheckBox(tr("Disable DX10/11 hooking on legacy browsers/Firefox"), box);
     connect(m_hkDisableBrowsers, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.hooking.disableDxOnBrowsers = on;
     });
     bl->addWidget(m_hkDisableBrowsers);
 
-    m_hkBlockOverlay = new QCheckBox(QStringLiteral("Block DirectX video overlay"), box);
+    m_hkBlockOverlay = new QCheckBox(tr("Block DirectX video overlay"), box);
     connect(m_hkBlockOverlay, &QCheckBox::toggled, this, [this](bool on) {
         if (!m_syncing) m_draft.hooking.blockDirectXVideoOverlay = on;
     });
     bl->addWidget(m_hkBlockOverlay);
 
     bl->addSpacing(10);
-    auto *blockedBtn = new QPushButton(QStringLiteral("Blocked process list"), box);
+    auto *blockedBtn = new QPushButton(tr("Blocked process list"), box);
     blockedBtn->setFixedHeight(28);
     connect(blockedBtn, &QPushButton::clicked, this, [this]() {
         BlockedProcessDialog dlg(m_draft.hooking.blockedProcesses, this);
@@ -428,8 +429,8 @@ QWidget *AdvancedDialog::buildHookingTab()
     bl->addWidget(blockedBtn);
 
     auto *note = new QLabel(
-        QStringLiteral("Obscam uses the official signed OBS game-capture hook. "
-                       "These preferences are stored for Game Recording mode."),
+        tr("Obscam uses the official signed OBS game-capture hook. "
+           "These preferences are stored for Game Recording mode."),
         box);
     note->setWordWrap(true);
     note->setStyleSheet(QStringLiteral("color: #64748b; font-size: 11px;"));
@@ -448,28 +449,47 @@ QWidget *AdvancedDialog::buildLanguageTab()
     l->setContentsMargins(14, 16, 14, 14);
     l->setSpacing(14);
 
-    auto *langBox = new QGroupBox(QStringLiteral("Language"), page);
+    auto *langBox = new QGroupBox(tr("Language"), page);
     auto *ll = new QVBoxLayout(langBox);
     ll->setContentsMargins(16, 14, 16, 14);
+    ll->setSpacing(8);
     m_languageCombo = new QComboBox(langBox);
-    m_languageCombo->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    const QString sysResolved = i18n::resolveLanguage(QStringLiteral("auto"));
+    m_languageCombo->addItem(tr("System default (%1)").arg(i18n::nativeNameForCode(sysResolved)),
+                             QStringLiteral("auto"));
+    const auto langs = i18n::availableLanguages();
+    for (const auto &opt : langs) {
+        m_languageCombo->addItem(opt.nativeName, opt.code);
+    }
     connect(m_languageCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         if (!m_syncing && idx >= 0) {
             m_draft.general.language = m_languageCombo->itemData(idx).toString();
+            updateLanguageNote();
         }
     });
     ll->addWidget(m_languageCombo);
+
+    m_languageRestartNote = new QLabel(langBox);
+    m_languageRestartNote->setWordWrap(true);
+    m_languageRestartNote->setStyleSheet(QStringLiteral("color: #2563eb; font-size: 11px;"));
+    m_languageRestartNote->setVisible(false);
+    ll->addWidget(m_languageRestartNote);
     l->addWidget(langBox);
 
-    auto *credBox = new QGroupBox(QStringLiteral("Translations"), page);
+    auto *credBox = new QGroupBox(tr("Translations"), page);
     auto *cl = new QVBoxLayout(credBox);
     cl->setContentsMargins(16, 14, 16, 14);
     auto *info = new QPlainTextEdit(credBox);
     info->setReadOnly(true);
-    info->setPlainText(QStringLiteral(
-        "English (en) ............ Built-in default\n\n"
-        "Obscam is currently available in English only.\n"
-        "Additional Qt translation catalogs (.qm) can be wired here in a future release."));
+    QStringList lines;
+    for (const auto &opt : langs) {
+        const QString suffix = opt.builtIn ? tr("Built-in default") : tr("Translation catalog");
+        lines << QStringLiteral("%1 (%2) — %3").arg(opt.nativeName, opt.code, suffix);
+    }
+    lines << QString();
+    lines << tr("Changes take effect after restarting Obscam.");
+    lines << tr("Additional Qt translation catalogs (obscam_<lang>.qm) can be placed in data/translations/.");
+    info->setPlainText(lines.join(QLatin1Char('\n')));
     cl->addWidget(info);
     l->addWidget(credBox, 1);
     return page;
@@ -498,7 +518,7 @@ QWidget *AdvancedDialog::buildHotkeysTab()
     m_hotkeyBannerLabel->setWordWrap(true);
     m_hotkeyBannerLabel->setStyleSheet(QStringLiteral("color: #991b1b; border: none; background: transparent;"));
     bl->addWidget(m_hotkeyBannerLabel, 1);
-    auto *retryAllBtn = new QPushButton(QStringLiteral("Retry"), m_hotkeyBanner);
+    auto *retryAllBtn = new QPushButton(tr("Retry"), m_hotkeyBanner);
     retryAllBtn->setFixedHeight(24);
     connect(retryAllBtn, &QPushButton::clicked, this, &AdvancedDialog::retryHotkeysRequested);
     bl->addWidget(retryAllBtn);
@@ -538,9 +558,9 @@ QWidget *AdvancedDialog::buildHotkeysTab()
         auto *field = new HotkeyField(gb);
         field->setFixedSize(164, 26);
         connect(field, &HotkeyField::retryRequested, this, &AdvancedDialog::retryHotkeysRequested);
-        auto *reset = new QPushButton(QStringLiteral("R"), gb);
+        auto *reset = new QPushButton(tr("R"), gb);
         reset->setFixedSize(26, 26);
-        reset->setToolTip(QStringLiteral("Reset to default (%1)").arg(defVal.sequence));
+        reset->setToolTip(tr("Reset to default (%1)").arg(defVal.sequence));
 
         g->addWidget(cb, rowIdx, 0);
         g->addWidget(field, rowIdx, 1);
@@ -571,47 +591,47 @@ QWidget *AdvancedDialog::buildHotkeysTab()
     using HA = platform::HotkeyAction;
     // General
     {
-        auto [gb, g] = makeGroup(QStringLiteral("General"));
-        addRow(gb, g, 0, QStringLiteral("Start/Stop Recording"), &m_draft.recording.recordStopHotkey, defs.recording.recordStopHotkey, static_cast<int>(HA::RecordStop));
-        addRow(gb, g, 1, QStringLiteral("Pause Recording"), &m_draft.recording.pauseHotkey, defs.recording.pauseHotkey, static_cast<int>(HA::Pause));
-        addRow(gb, g, 2, QStringLiteral("Cancel Recording"), &m_draft.recording.cancelHotkey, defs.recording.cancelHotkey, static_cast<int>(HA::Cancel));
-        addRow(gb, g, 3, QStringLiteral("Capture Image"), &m_draft.image.captureHotkey, defs.image.captureHotkey, static_cast<int>(HA::CaptureImage));
-        addRow(gb, g, 4, QStringLiteral("Mute Speakers"), &m_draft.recording.muteSpeakerHotkey, defs.recording.muteSpeakerHotkey, static_cast<int>(HA::MuteSpeaker));
-        addRow(gb, g, 5, QStringLiteral("Mute Microphone"), &m_draft.recording.muteMicHotkey, defs.recording.muteMicHotkey, static_cast<int>(HA::MuteMic));
+        auto [gb, g] = makeGroup(tr("General"));
+        addRow(gb, g, 0, tr("Start/Stop Recording"), &m_draft.recording.recordStopHotkey, defs.recording.recordStopHotkey, static_cast<int>(HA::RecordStop));
+        addRow(gb, g, 1, tr("Pause Recording"), &m_draft.recording.pauseHotkey, defs.recording.pauseHotkey, static_cast<int>(HA::Pause));
+        addRow(gb, g, 2, tr("Cancel Recording"), &m_draft.recording.cancelHotkey, defs.recording.cancelHotkey, static_cast<int>(HA::Cancel));
+        addRow(gb, g, 3, tr("Capture Image"), &m_draft.image.captureHotkey, defs.image.captureHotkey, static_cast<int>(HA::CaptureImage));
+        addRow(gb, g, 4, tr("Mute Speakers"), &m_draft.recording.muteSpeakerHotkey, defs.recording.muteSpeakerHotkey, static_cast<int>(HA::MuteSpeaker));
+        addRow(gb, g, 5, tr("Mute Microphone"), &m_draft.recording.muteMicHotkey, defs.recording.muteMicHotkey, static_cast<int>(HA::MuteMic));
     }
 
     // Screen Recording mode
     {
-        auto [gb, g] = makeGroup(QStringLiteral("Screen Recording mode"));
-        addRow(gb, g, 0, QStringLiteral("Show/Hide Rectangle"), &m_draft.recording.toggleRegionHotkey, defs.recording.toggleRegionHotkey, static_cast<int>(HA::ToggleRegionVisible));
-        addRow(gb, g, 1, QStringLiteral("Drawing mode"), &m_draft.recording.drawingModeHotkey, defs.recording.drawingModeHotkey, static_cast<int>(HA::DrawingMode));
-        addRow(gb, g, 2, QStringLiteral("Select target area"), &m_draft.recording.selectAreaHotkey, defs.recording.selectAreaHotkey, static_cast<int>(HA::SelectArea));
-        addRow(gb, g, 3, QStringLiteral("Maximize webcam preview"), &m_draft.recording.maximizeWebcamHotkey, defs.recording.maximizeWebcamHotkey, static_cast<int>(HA::MaximizeWebcam));
+        auto [gb, g] = makeGroup(tr("Screen Recording mode"));
+        addRow(gb, g, 0, tr("Show/Hide Rectangle"), &m_draft.recording.toggleRegionHotkey, defs.recording.toggleRegionHotkey, static_cast<int>(HA::ToggleRegionVisible));
+        addRow(gb, g, 1, tr("Drawing mode"), &m_draft.recording.drawingModeHotkey, defs.recording.drawingModeHotkey, static_cast<int>(HA::DrawingMode));
+        addRow(gb, g, 2, tr("Select target area"), &m_draft.recording.selectAreaHotkey, defs.recording.selectAreaHotkey, static_cast<int>(HA::SelectArea));
+        addRow(gb, g, 3, tr("Maximize webcam preview"), &m_draft.recording.maximizeWebcamHotkey, defs.recording.maximizeWebcamHotkey, static_cast<int>(HA::MaximizeWebcam));
     }
 
     // Game Recording mode
     {
-        auto [gb, g] = makeGroup(QStringLiteral("Game Recording mode"));
-        addRow(gb, g, 0, QStringLiteral("FPS - Show/Hide"), &m_draft.fps.showHideHotkey, defs.fps.showHideHotkey, static_cast<int>(HA::FpsShowHide));
-        addRow(gb, g, 1, QStringLiteral("FPS - Position"), &m_draft.fps.positionHotkey, defs.fps.positionHotkey, static_cast<int>(HA::FpsPosition));
-        addRow(gb, g, 2, QStringLiteral("FPS - Limit"), &m_draft.fps.limitHotkey, defs.fps.limitHotkey, 0);
+        auto [gb, g] = makeGroup(tr("Game Recording mode"));
+        addRow(gb, g, 0, tr("FPS - Show/Hide"), &m_draft.fps.showHideHotkey, defs.fps.showHideHotkey, static_cast<int>(HA::FpsShowHide));
+        addRow(gb, g, 1, tr("FPS - Position"), &m_draft.fps.positionHotkey, defs.fps.positionHotkey, static_cast<int>(HA::FpsPosition));
+        addRow(gb, g, 2, tr("FPS - Limit"), &m_draft.fps.limitHotkey, defs.fps.limitHotkey, 0);
     }
 
     // Drawing mode
     {
-        auto [gb, g] = makeGroup(QStringLiteral("Drawing mode"));
-        addRow(gb, g, 0, QStringLiteral("Whiteboard"), &m_draft.drawingHotkeys.whiteboard, defs.drawingHotkeys.whiteboard, static_cast<int>(HA::DrawWhiteboard));
-        addRow(gb, g, 1, QStringLiteral("Cursor (No drawing)"), &m_draft.drawingHotkeys.cursor, defs.drawingHotkeys.cursor, static_cast<int>(HA::DrawCursor));
-        addRow(gb, g, 2, QStringLiteral("Pen"), &m_draft.drawingHotkeys.pen, defs.drawingHotkeys.pen, static_cast<int>(HA::DrawPen));
-        addRow(gb, g, 3, QStringLiteral("Highlighter"), &m_draft.drawingHotkeys.highlighter, defs.drawingHotkeys.highlighter, static_cast<int>(HA::DrawHighlighter));
-        addRow(gb, g, 4, QStringLiteral("Line"), &m_draft.drawingHotkeys.line, defs.drawingHotkeys.line, static_cast<int>(HA::DrawLine));
-        addRow(gb, g, 5, QStringLiteral("Arrow"), &m_draft.drawingHotkeys.arrow, defs.drawingHotkeys.arrow, static_cast<int>(HA::DrawArrow));
-        addRow(gb, g, 6, QStringLiteral("Box"), &m_draft.drawingHotkeys.box, defs.drawingHotkeys.box, static_cast<int>(HA::DrawBox));
-        addRow(gb, g, 7, QStringLiteral("Ellipse"), &m_draft.drawingHotkeys.ellipse, defs.drawingHotkeys.ellipse, static_cast<int>(HA::DrawEllipse));
-        addRow(gb, g, 8, QStringLiteral("Numbering"), &m_draft.drawingHotkeys.numbering, defs.drawingHotkeys.numbering, static_cast<int>(HA::DrawNumbering));
-        addRow(gb, g, 9, QStringLiteral("Text"), &m_draft.drawingHotkeys.text, defs.drawingHotkeys.text, static_cast<int>(HA::DrawTextTool));
-        addRow(gb, g, 10, QStringLiteral("Eraser"), &m_draft.drawingHotkeys.eraser, defs.drawingHotkeys.eraser, static_cast<int>(HA::DrawEraser));
-        addRow(gb, g, 11, QStringLiteral("Clear all"), &m_draft.drawingHotkeys.clearAll, defs.drawingHotkeys.clearAll, static_cast<int>(HA::DrawClearAll));
+        auto [gb, g] = makeGroup(tr("Drawing mode"));
+        addRow(gb, g, 0, tr("Whiteboard"), &m_draft.drawingHotkeys.whiteboard, defs.drawingHotkeys.whiteboard, static_cast<int>(HA::DrawWhiteboard));
+        addRow(gb, g, 1, tr("Cursor (No drawing)"), &m_draft.drawingHotkeys.cursor, defs.drawingHotkeys.cursor, static_cast<int>(HA::DrawCursor));
+        addRow(gb, g, 2, tr("Pen"), &m_draft.drawingHotkeys.pen, defs.drawingHotkeys.pen, static_cast<int>(HA::DrawPen));
+        addRow(gb, g, 3, tr("Highlighter"), &m_draft.drawingHotkeys.highlighter, defs.drawingHotkeys.highlighter, static_cast<int>(HA::DrawHighlighter));
+        addRow(gb, g, 4, tr("Line"), &m_draft.drawingHotkeys.line, defs.drawingHotkeys.line, static_cast<int>(HA::DrawLine));
+        addRow(gb, g, 5, tr("Arrow"), &m_draft.drawingHotkeys.arrow, defs.drawingHotkeys.arrow, static_cast<int>(HA::DrawArrow));
+        addRow(gb, g, 6, tr("Box"), &m_draft.drawingHotkeys.box, defs.drawingHotkeys.box, static_cast<int>(HA::DrawBox));
+        addRow(gb, g, 7, tr("Ellipse"), &m_draft.drawingHotkeys.ellipse, defs.drawingHotkeys.ellipse, static_cast<int>(HA::DrawEllipse));
+        addRow(gb, g, 8, tr("Numbering"), &m_draft.drawingHotkeys.numbering, defs.drawingHotkeys.numbering, static_cast<int>(HA::DrawNumbering));
+        addRow(gb, g, 9, tr("Text"), &m_draft.drawingHotkeys.text, defs.drawingHotkeys.text, static_cast<int>(HA::DrawTextTool));
+        addRow(gb, g, 10, tr("Eraser"), &m_draft.drawingHotkeys.eraser, defs.drawingHotkeys.eraser, static_cast<int>(HA::DrawEraser));
+        addRow(gb, g, 11, tr("Clear all"), &m_draft.drawingHotkeys.clearAll, defs.drawingHotkeys.clearAll, static_cast<int>(HA::DrawClearAll));
     }
 
     cl->addStretch();
@@ -627,12 +647,12 @@ QWidget *AdvancedDialog::buildOthersTab()
     l->setContentsMargins(14, 16, 14, 14);
     l->setSpacing(14);
 
-    auto *otherBox = new QGroupBox(QStringLiteral("Other Settings"), page);
+    auto *otherBox = new QGroupBox(tr("Other Settings"), page);
     auto *ol = new QVBoxLayout(otherBox);
     ol->setContentsMargins(16, 14, 16, 14);
     ol->setSpacing(8);
 
-    auto *recBtn = new QPushButton(QStringLiteral("Video Recording Settings"), otherBox);
+    auto *recBtn = new QPushButton(tr("Video Recording Settings"), otherBox);
     recBtn->setFixedHeight(29);
     connect(recBtn, &QPushButton::clicked, this, [this]() {
         RecordingSettingsDialog dlg(m_draft, false, -1, this);
@@ -645,7 +665,7 @@ QWidget *AdvancedDialog::buildOthersTab()
     });
     ol->addWidget(recBtn);
 
-    auto *fmtBtn = new QPushButton(QStringLiteral("Video Format Settings"), otherBox);
+    auto *fmtBtn = new QPushButton(tr("Video Format Settings"), otherBox);
     fmtBtn->setFixedHeight(29);
     fmtBtn->setEnabled(!m_sessionActive);
     connect(fmtBtn, &QPushButton::clicked, this, [this]() {
@@ -657,7 +677,7 @@ QWidget *AdvancedDialog::buildOthersTab()
     });
     ol->addWidget(fmtBtn);
 
-    auto *acBtn = new QPushButton(QStringLiteral("Auto Complete Recording"), otherBox);
+    auto *acBtn = new QPushButton(tr("Auto Complete Recording"), otherBox);
     acBtn->setFixedHeight(29);
     connect(acBtn, &QPushButton::clicked, this, [this]() {
         AutoCompleteDialog dlg(m_draft.autoComplete, this);
@@ -667,7 +687,7 @@ QWidget *AdvancedDialog::buildOthersTab()
     });
     ol->addWidget(acBtn);
 
-    auto *fixBtn = new QPushButton(QStringLiteral("Repair Video File (OBSFIX)..."), otherBox);
+    auto *fixBtn = new QPushButton(tr("Repair Video File (OBSFIX)..."), otherBox);
     fixBtn->setFixedHeight(29);
     connect(fixBtn, &QPushButton::clicked, this, [this]() {
         RecoveryDialog dlg(m_draft.general.outputFolder, this);
@@ -676,15 +696,15 @@ QWidget *AdvancedDialog::buildOthersTab()
     ol->addWidget(fixBtn);
     l->addWidget(otherBox);
 
-    auto *uacBox = new QGroupBox(QStringLiteral("Run as administrator (UAC)"), page);
+    auto *uacBox = new QGroupBox(tr("Run as administrator (UAC)"), page);
     auto *ul = new QVBoxLayout(uacBox);
     ul->setContentsMargins(16, 14, 16, 14);
     ul->setSpacing(8);
 
     auto *ug = new QButtonGroup(uacBox);
-    m_uacStandard = new QRadioButton(QStringLiteral("Run Obscam as standard user (non-admin)"), uacBox);
-    m_uacAlways = new QRadioButton(QStringLiteral("Run Obscam as administrator"), uacBox);
-    m_uacGameOnly = new QRadioButton(QStringLiteral("Run as administrator only on 'Game Recording' mode"), uacBox);
+    m_uacStandard = new QRadioButton(tr("Run Obscam as standard user (non-admin)"), uacBox);
+    m_uacAlways = new QRadioButton(tr("Run Obscam as administrator"), uacBox);
+    m_uacGameOnly = new QRadioButton(tr("Run as administrator only on 'Game Recording' mode"), uacBox);
     ug->addButton(m_uacStandard);
     ug->addButton(m_uacAlways);
     ug->addButton(m_uacGameOnly);
@@ -704,7 +724,7 @@ QWidget *AdvancedDialog::buildOthersTab()
 
     ul->addSpacing(6);
     auto *rRow = new QHBoxLayout();
-    m_restartBtn = new QPushButton(QStringLiteral("Restart now"), uacBox);
+    m_restartBtn = new QPushButton(tr("Restart now"), uacBox);
     m_restartBtn->setFixedSize(160, 27);
     connect(m_restartBtn, &QPushButton::clicked, this, [this]() {
         m_restartRequested = true;
@@ -770,8 +790,10 @@ void AdvancedDialog::loadFromDraft()
     m_hkDisableBrowsers->setChecked(h.disableDxOnBrowsers);
     m_hkBlockOverlay->setChecked(h.blockDirectXVideoOverlay);
 
-    const int lIdx = m_languageCombo->findData(g.language);
+    const QString langPref = g.language.trimmed().isEmpty() ? QStringLiteral("auto") : g.language.trimmed();
+    const int lIdx = m_languageCombo->findData(langPref);
     m_languageCombo->setCurrentIndex(lIdx >= 0 ? lIdx : 0);
+    updateLanguageNote();
 
     for (const HotkeyRow &hr : m_hotkeyRows) {
         hr.check->setChecked(hr.target->enabled);
@@ -809,7 +831,7 @@ void AdvancedDialog::refreshHotkeyErrors()
     if (m_hotkeyBanner && m_hotkeyBannerLabel) {
         if (count > 0) {
             m_hotkeyBannerLabel->setText(
-                QStringLiteral("%1 global hotkey(s) could not be registered (highlighted below). Choose another shortcut or click Retry.")
+                tr("%1 global hotkey(s) could not be registered (highlighted below). Choose another shortcut or click Retry.")
                     .arg(count));
             m_hotkeyBanner->setVisible(true);
         } else {
@@ -824,7 +846,23 @@ void AdvancedDialog::updateNamingPreview()
                             ? QStringLiteral("avi")
                             : QStringLiteral("mp4");
     const QString sample = OutputNaming::previewFileName(m_draft.general, ext, QStringLiteral("Minecraft"));
-    m_previewLabel->setText(QStringLiteral("Ex) %1").arg(sample));
+    m_previewLabel->setText(tr("Ex) %1").arg(sample));
+}
+
+void AdvancedDialog::updateLanguageNote()
+{
+    if (!m_languageRestartNote) {
+        return;
+    }
+    const QString resolved = i18n::resolveLanguage(m_draft.general.language);
+    const bool changed = (resolved != i18n::activeLanguage());
+    if (changed) {
+        m_languageRestartNote->setText(
+            m_sessionActive
+                ? tr("Stop recording and restart Obscam to switch to %1.").arg(i18n::nativeNameForCode(resolved))
+                : tr("Obscam will offer to restart to switch to %1 after you click OK.").arg(i18n::nativeNameForCode(resolved)));
+    }
+    m_languageRestartNote->setVisible(changed);
 }
 
 void AdvancedDialog::updateRestartButton()

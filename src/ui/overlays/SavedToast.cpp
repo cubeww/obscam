@@ -35,7 +35,7 @@ SavedToast::SavedToast(QWidget *parent)
     l->setSpacing(2);
     l->setAlignment(Qt::AlignCenter);
 
-    m_titleLabel = new QLabel(QStringLiteral("Recording file saved."), this);
+    m_titleLabel = new QLabel(tr("Recording file saved."), this);
     m_titleLabel->setStyleSheet(QStringLiteral("color:#f8fafc; font-size:13px; font-weight:700;"));
     m_titleLabel->setAlignment(Qt::AlignCenter);
     l->addWidget(m_titleLabel);
@@ -56,7 +56,7 @@ void SavedToast::showSaved(const QString &filePath)
     m_filePath = filePath;
     const QString elided = m_pathLabel->fontMetrics().elidedText(filePath, Qt::ElideMiddle, width() - 32);
     m_pathLabel->setText(elided);
-    setToolTip(QStringLiteral("Click to open containing folder: %1").arg(filePath));
+    setToolTip(tr("Click to open containing folder: %1").arg(filePath));
 
     if (QScreen *scr = QGuiApplication::primaryScreen()) {
         const QRect avail = scr->availableGeometry();

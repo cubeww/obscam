@@ -214,7 +214,7 @@ DevicePreviewWindow::DevicePreviewWindow(AppState *state, ObsEngine *obsEngine, 
     , m_obs(obsEngine)
 {
     setObjectName(QStringLiteral("DevicePreviewWindow"));
-    setWindowTitle(QStringLiteral("Obscam - Device"));
+    setWindowTitle(tr("Obscam - Device"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowMinMaxButtonsHint | Qt::WindowSystemMenuHint);
     setMinimumSize(kMinWindowW, kMinWindowH);
@@ -286,19 +286,19 @@ void DevicePreviewWindow::buildToolbar()
         return b;
     };
 
-    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), QStringLiteral("Menu"));
+    m_menuBtn = makeBtn(QStringLiteral("menu-hamburger"), tr("Menu"));
     m_menuBtn->setObjectName(QStringLiteral("DeviceMenuBtn"));
     connect(m_menuBtn, &QToolButton::clicked, this, &DevicePreviewWindow::showHamburgerMenu);
     l->addWidget(m_menuBtn);
 
-    m_zoomBtn = makeBtn(QStringLiteral("rect-outline"), QStringLiteral("Preview size"));
+    m_zoomBtn = makeBtn(QStringLiteral("rect-outline"), tr("Preview size"));
     m_zoomBtn->setObjectName(QStringLiteral("DeviceZoomBtn"));
     connect(m_zoomBtn, &QToolButton::clicked, this, [this]() {
         showZoomMenuAt(m_zoomBtn->mapToGlobal(QPoint(0, m_zoomBtn->height())));
     });
     l->addWidget(m_zoomBtn);
 
-    m_settingsBtn = makeBtn(QStringLiteral("gear"), QStringLiteral("Device settings"));
+    m_settingsBtn = makeBtn(QStringLiteral("gear"), tr("Device settings"));
     m_settingsBtn->setObjectName(QStringLiteral("DeviceSettingsBtn"));
     connect(m_settingsBtn, &QToolButton::clicked, this, &DevicePreviewWindow::selectDeviceRequested);
     l->addWidget(m_settingsBtn);
@@ -307,7 +307,7 @@ void DevicePreviewWindow::buildToolbar()
     l->addWidget(makeToolbarSep(m_toolbar));
     l->addSpacing(2);
 
-    m_speakerBtn = makeBtn(QStringLiteral("speaker"), QStringLiteral("Enable / Disable sound"), 26);
+    m_speakerBtn = makeBtn(QStringLiteral("speaker"), tr("Enable / Disable sound"), 26);
     connect(m_speakerBtn, &QToolButton::clicked, this, [this]() {
         m_state->updateSettings([](Settings &s) {
             if (s.audio.recordSound && s.audio.speakerEnabled) {
@@ -335,7 +335,7 @@ void DevicePreviewWindow::buildToolbar()
 
     l->addStretch(1);
 
-    m_pauseBtn = makeBtn(QStringLiteral("pause"), QStringLiteral("Pause / Resume"), 26);
+    m_pauseBtn = makeBtn(QStringLiteral("pause"), tr("Pause / Resume"), 26);
     m_pauseBtn->setVisible(false);
     connect(m_pauseBtn, &QToolButton::clicked, this, &DevicePreviewWindow::pauseRequested);
     l->addWidget(m_pauseBtn);
@@ -349,7 +349,7 @@ void DevicePreviewWindow::buildToolbar()
     connect(m_recBtn, &QToolButton::clicked, this, &DevicePreviewWindow::startStopRequested);
     l->addWidget(m_recBtn);
 
-    m_captureBtn = makeBtn(QStringLiteral("camera"), QStringLiteral("Capture image"), 26);
+    m_captureBtn = makeBtn(QStringLiteral("camera"), tr("Capture image"), 26);
     connect(m_captureBtn, &QToolButton::clicked, this, &DevicePreviewWindow::captureImageRequested);
     l->addWidget(m_captureBtn);
 
@@ -357,7 +357,7 @@ void DevicePreviewWindow::buildToolbar()
     l->addWidget(makeToolbarSep(m_toolbar));
     l->addSpacing(1);
 
-    m_closeBtn = makeBtn(QStringLiteral("win-close"), QStringLiteral("Close device preview"), 26);
+    m_closeBtn = makeBtn(QStringLiteral("win-close"), tr("Close device preview"), 26);
     m_closeBtn->setObjectName(QStringLiteral("CloseBtn"));
     connect(m_closeBtn, &QToolButton::clicked, this, &QWidget::close);
     l->addWidget(m_closeBtn);
@@ -386,7 +386,7 @@ QWidget *DevicePreviewWindow::buildEmptyPage()
     iconsRow->addStretch(1);
     v->addLayout(iconsRow);
 
-    auto *promptBtn = new QPushButton(QStringLiteral("Please select device!"), page);
+    auto *promptBtn = new QPushButton(tr("Please select device!"), page);
     promptBtn->setObjectName(QStringLiteral("SelectDevicePromptBtn"));
     promptBtn->setFlat(true);
     promptBtn->setCursor(Qt::PointingHandCursor);
@@ -517,7 +517,7 @@ void DevicePreviewWindow::refreshFromState()
     } else {
         m_displayWidget->destroyDisplay();
         m_viewportStack->setCurrentWidget(m_emptyPage);
-        setWindowTitle(QStringLiteral("Obscam - Device"));
+        setWindowTitle(tr("Obscam - Device"));
     }
 
     const bool spkOn = a.recordSound && a.speakerEnabled;
@@ -536,15 +536,15 @@ void DevicePreviewWindow::refreshFromState()
                                        paused ? QColor(0x2d, 0x92, 0xfe) : Qt::white));
 
     if (active) {
-        m_recBtn->setText(QStringLiteral("STOP"));
+        m_recBtn->setText(tr("STOP"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {11, 11}, QColor(0xff, 0x3b, 0x30)));
         m_recBtn->setEnabled(phase != RecorderPhase::Stopping);
         m_statusLabel->setText(platform::formatDurationHms(m_state->telemetry().elapsedMs));
     } else if (phase == RecorderPhase::Countdown) {
-        m_recBtn->setText(QStringLiteral("CANCEL"));
+        m_recBtn->setText(tr("CANCEL"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("stop-square"), {11, 11}, QColor(0xff, 0x3b, 0x30)));
         m_recBtn->setEnabled(true);
-        m_statusLabel->setText(QStringLiteral("Starting..."));
+        m_statusLabel->setText(tr("Starting..."));
     } else {
         m_recBtn->setText(QStringLiteral("REC"));
         m_recBtn->setIcon(makeTintedIcon(QStringLiteral("rec-dot"), {14, 14},
@@ -579,25 +579,26 @@ void DevicePreviewWindow::populateZoomMenu(QMenu *menu)
     connect(menu->addAction(QStringLiteral("150%\tAlt+3")), &QAction::triggered, this, [this]() { applyZoomPercent(150); });
     connect(menu->addAction(QStringLiteral("200%\tAlt+4")), &QAction::triggered, this, [this]() { applyZoomPercent(200); });
     menu->addSeparator();
-    connect(menu->addAction(isFullScreen() ? QStringLiteral("Exit fullscreen\tEsc") : QStringLiteral("Fullscreen\tEnter")),
+    connect(menu->addAction(isFullScreen() ? (tr("Exit fullscreen") + QStringLiteral("\tEsc"))
+                                           : (tr("Fullscreen") + QStringLiteral("\tEnter"))),
             &QAction::triggered, this, &DevicePreviewWindow::toggleFullscreen);
 }
 
 void DevicePreviewWindow::showHamburgerMenu()
 {
     QMenu *menu = createDarkMenu();
-    QAction *selAct = menu->addAction(QStringLiteral("Device settings..."));
+    QAction *selAct = menu->addAction(tr("Device settings..."));
     selAct->setEnabled(!m_state->isSessionActive());
     connect(selAct, &QAction::triggered, this, &DevicePreviewWindow::selectDeviceRequested);
 
     menu->addSeparator();
-    QMenu *sizeSub = menu->addMenu(QStringLiteral("Size"));
+    QMenu *sizeSub = menu->addMenu(tr("Size"));
     populateZoomMenu(sizeSub);
 
     menu->addSeparator();
-    connect(menu->addAction(QStringLiteral("Open output folder")), &QAction::triggered,
+    connect(menu->addAction(tr("Open output folder")), &QAction::triggered,
             this, &DevicePreviewWindow::openOutputFolderRequested);
-    connect(menu->addAction(QStringLiteral("Close")), &QAction::triggered, this, &QWidget::close);
+    connect(menu->addAction(tr("Close")), &QAction::triggered, this, &QWidget::close);
 
     menu->exec(m_menuBtn->mapToGlobal(QPoint(0, m_menuBtn->height())));
     menu->deleteLater();

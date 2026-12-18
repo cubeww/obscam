@@ -372,7 +372,8 @@ Settings SettingsStore::load() const
         s.general.showTipBar = g.value(QStringLiteral("showTipBar")).toBool(def.general.showTipBar);
         s.general.suppressTrayBalloons = g.value(QStringLiteral("suppressTrayBalloons")).toBool(def.general.suppressTrayBalloons);
         s.general.recordOnStartupDisplay = qMax(0, g.value(QStringLiteral("recordOnStartupDisplay")).toInt(def.general.recordOnStartupDisplay));
-        s.general.language = g.value(QStringLiteral("language")).toString(def.general.language);
+        const QString lang = g.value(QStringLiteral("language")).toString(def.general.language).trimmed();
+        s.general.language = lang.isEmpty() ? QStringLiteral("auto") : lang;
         s.general.createSubfolder = g.value(QStringLiteral("createSubfolder")).toBool(def.general.createSubfolder);
         s.general.subfolderMode = g.value(QStringLiteral("subfolderMode")).toString(def.general.subfolderMode);
         s.general.enableWriteCaching = g.value(QStringLiteral("enableWriteCaching")).toBool(def.general.enableWriteCaching);

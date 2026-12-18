@@ -30,8 +30,8 @@ NavStrip::NavStrip(AppState *state, QWidget *parent)
     m_homeBtn->setFixedSize(48, 30);
     m_homeBtn->setIconSize({18, 18});
     m_homeBtn->setCursor(Qt::PointingHandCursor);
-    m_homeBtn->setToolTip(QStringLiteral("Home"));
-    m_homeBtn->setAccessibleName(QStringLiteral("Home"));
+    m_homeBtn->setToolTip(tr("Home"));
+    m_homeBtn->setAccessibleName(tr("Home"));
     connect(m_homeBtn, &QToolButton::clicked, this, [this]() {
         m_state->setSection(MainSection::Home);
         if (m_state->isCollapsed()) {
@@ -47,8 +47,8 @@ NavStrip::NavStrip(AppState *state, QWidget *parent)
     m_settingsBtn->setFixedSize(48, 30);
     m_settingsBtn->setIconSize({18, 18});
     m_settingsBtn->setCursor(Qt::PointingHandCursor);
-    m_settingsBtn->setToolTip(QStringLiteral("Settings"));
-    m_settingsBtn->setAccessibleName(QStringLiteral("Settings"));
+    m_settingsBtn->setToolTip(tr("Settings"));
+    m_settingsBtn->setAccessibleName(tr("Settings"));
     connect(m_settingsBtn, &QToolButton::clicked, this, [this]() {
         m_state->setSection(MainSection::Settings);
         if (m_state->isCollapsed()) {
@@ -63,8 +63,8 @@ NavStrip::NavStrip(AppState *state, QWidget *parent)
     m_playerBtn->setIconSize({19, 19});
     m_playerBtn->setIcon(makeTintedIcon(QStringLiteral("player"), {19, 19}, QColor(0x94, 0xa3, 0xb8)));
     m_playerBtn->setCursor(Qt::PointingHandCursor);
-    m_playerBtn->setToolTip(QStringLiteral("Play & Edit"));
-    m_playerBtn->setAccessibleName(QStringLiteral("Play & Edit"));
+    m_playerBtn->setToolTip(tr("Play & Edit"));
+    m_playerBtn->setAccessibleName(tr("Play & Edit"));
     connect(m_playerBtn, &QToolButton::clicked, this, &NavStrip::openPlayerRequested);
     layout->addWidget(m_playerBtn);
 
@@ -99,8 +99,8 @@ NavStrip::NavStrip(AppState *state, QWidget *parent)
     m_collapseBtn->setFixedSize(36, 35);
     m_collapseBtn->setIconSize({16, 16});
     m_collapseBtn->setCursor(Qt::PointingHandCursor);
-    m_collapseBtn->setToolTip(QStringLiteral("Simple / Extended UI"));
-    m_collapseBtn->setAccessibleName(QStringLiteral("Simple / Extended UI"));
+    m_collapseBtn->setToolTip(tr("Simple / Extended UI"));
+    m_collapseBtn->setAccessibleName(tr("Simple / Extended UI"));
     connect(m_collapseBtn, &QToolButton::clicked, this, [this]() {
         m_state->setCollapsed(!m_state->isCollapsed());
     });

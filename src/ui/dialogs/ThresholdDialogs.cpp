@@ -18,7 +18,7 @@ MaxTimeDialog::MaxTimeDialog(int totalSeconds, QWidget *parent)
     : QDialog(parent)
     , m_totalSeconds(qBound(1, totalSeconds, 359999))
 {
-    setWindowTitle(QStringLiteral("Max recording time"));
+    setWindowTitle(tr("Max recording time"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     setFixedSize(301, 165);
@@ -27,7 +27,7 @@ MaxTimeDialog::MaxTimeDialog(int totalSeconds, QWidget *parent)
     root->setContentsMargins(12, 10, 12, 12);
     root->setSpacing(12);
 
-    auto *box = new QGroupBox(QStringLiteral("Setting"), this);
+    auto *box = new QGroupBox(tr("Setting"), this);
     auto *g = new QGridLayout(box);
     g->setContentsMargins(16, 16, 16, 12);
     g->setHorizontalSpacing(6);
@@ -46,7 +46,7 @@ MaxTimeDialog::MaxTimeDialog(int totalSeconds, QWidget *parent)
     const int s = m_totalSeconds % 60;
 
     g->setColumnStretch(0, 1);
-    g->addWidget(new QLabel(QStringLiteral("Max"), box), 0, 1);
+    g->addWidget(new QLabel(tr("Max"), box), 0, 1);
     m_hourEdit = makeNumEdit(h, 99);
     g->addWidget(m_hourEdit, 0, 2);
     g->addWidget(new QLabel(QStringLiteral(":"), box), 0, 3, Qt::AlignCenter);
@@ -57,14 +57,14 @@ MaxTimeDialog::MaxTimeDialog(int totalSeconds, QWidget *parent)
     g->addWidget(m_secEdit, 0, 6);
     g->setColumnStretch(7, 1);
 
-    g->addWidget(new QLabel(QStringLiteral("Hour"), box), 1, 2, Qt::AlignCenter);
-    g->addWidget(new QLabel(QStringLiteral("Min"), box), 1, 4, Qt::AlignCenter);
-    g->addWidget(new QLabel(QStringLiteral("Sec"), box), 1, 6, Qt::AlignCenter);
+    g->addWidget(new QLabel(tr("Hour"), box), 1, 2, Qt::AlignCenter);
+    g->addWidget(new QLabel(tr("Min"), box), 1, 4, Qt::AlignCenter);
+    g->addWidget(new QLabel(tr("Sec"), box), 1, 6, Qt::AlignCenter);
     root->addWidget(box, 1);
 
     auto *row = new QHBoxLayout();
     row->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(82, 27);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
@@ -74,7 +74,7 @@ MaxTimeDialog::MaxTimeDialog(int totalSeconds, QWidget *parent)
         m_totalSeconds = qMax(1, hh * 3600 + mm * 60 + ss);
         accept();
     });
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(82, 27);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     row->addWidget(okBtn);
@@ -91,7 +91,7 @@ MaxFileSizeDialog::MaxFileSizeDialog(int value, const QString &unit, QWidget *pa
     , m_value(qBound(1, value, 1048576))
     , m_unit(unit.compare(QStringLiteral("GB"), Qt::CaseInsensitive) == 0 ? QStringLiteral("GB") : QStringLiteral("MB"))
 {
-    setWindowTitle(QStringLiteral("Max recorded file size"));
+    setWindowTitle(tr("Max recorded file size"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     setFixedSize(263, 152);
@@ -100,12 +100,12 @@ MaxFileSizeDialog::MaxFileSizeDialog(int value, const QString &unit, QWidget *pa
     root->setContentsMargins(12, 10, 12, 12);
     root->setSpacing(12);
 
-    auto *box = new QGroupBox(QStringLiteral("Setting"), this);
+    auto *box = new QGroupBox(tr("Setting"), this);
     auto *hl = new QHBoxLayout(box);
     hl->setContentsMargins(16, 18, 16, 14);
     hl->setSpacing(8);
     hl->addStretch();
-    hl->addWidget(new QLabel(QStringLiteral("Max"), box));
+    hl->addWidget(new QLabel(tr("Max"), box));
 
     m_valueEdit = new QLineEdit(QString::number(m_value), box);
     m_valueEdit->setValidator(new QIntValidator(1, 1048576, m_valueEdit));
@@ -123,7 +123,7 @@ MaxFileSizeDialog::MaxFileSizeDialog(int value, const QString &unit, QWidget *pa
 
     auto *row = new QHBoxLayout();
     row->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(82, 27);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, [this]() {
@@ -131,7 +131,7 @@ MaxFileSizeDialog::MaxFileSizeDialog(int value, const QString &unit, QWidget *pa
         m_unit = m_unitCombo->currentText();
         accept();
     });
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(82, 27);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     row->addWidget(okBtn);
@@ -148,7 +148,7 @@ ShutdownCountdownDialog::ShutdownCountdownDialog(bool hibernate, int seconds, QW
     , m_hibernate(hibernate)
     , m_remaining(qMax(1, seconds))
 {
-    setWindowTitle(hibernate ? QStringLiteral("Hibernate") : QStringLiteral("Shutdown"));
+    setWindowTitle(hibernate ? tr("Hibernate") : tr("Shutdown"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowFlags(Qt::Dialog | Qt::WindowStaysOnTopHint | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
     setFixedSize(350, 146);
@@ -164,10 +164,10 @@ ShutdownCountdownDialog::ShutdownCountdownDialog(bool hibernate, int seconds, QW
 
     auto *row = new QHBoxLayout();
     row->addStretch();
-    auto *nowBtn = new QPushButton(hibernate ? QStringLiteral("Hibernate now") : QStringLiteral("Shutdown now"), this);
+    auto *nowBtn = new QPushButton(hibernate ? tr("Hibernate now") : tr("Shutdown now"), this);
     nowBtn->setFixedHeight(28);
     connect(nowBtn, &QPushButton::clicked, this, &QDialog::accept);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(84, 28);
     cancelBtn->setDefault(true);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
@@ -192,10 +192,10 @@ ShutdownCountdownDialog::ShutdownCountdownDialog(bool hibernate, int seconds, QW
 
 void ShutdownCountdownDialog::updateLabel()
 {
-    const QString verb = m_hibernate ? QStringLiteral("hibernate") : QStringLiteral("shut down");
     m_label->setText(
-        QStringLiteral("Recording has finished.\nYour computer will %1 in %2 second(s).\nClick Cancel to keep it running.")
-            .arg(verb)
+        (m_hibernate
+             ? tr("Recording has finished.\nYour computer will hibernate in %1 second(s).\nClick Cancel to keep it running.")
+             : tr("Recording has finished.\nYour computer will shut down in %1 second(s).\nClick Cancel to keep it running."))
             .arg(m_remaining));
 }
 

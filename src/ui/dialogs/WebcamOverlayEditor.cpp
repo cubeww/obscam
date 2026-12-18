@@ -340,7 +340,7 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     , m_obs(obsEngine)
 {
     setObjectName(QStringLiteral("WebcamOverlayEditor"));
-    setWindowTitle(QStringLiteral("Webcam overlay settings"));
+    setWindowTitle(tr("Webcam overlay settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
@@ -432,15 +432,16 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     auto *presetRow = new QHBoxLayout();
     presetRow->setContentsMargins(16, 0, 16, 0);
     presetRow->setSpacing(10);
-    static const char *kPresetTips[6] = {
-        "Top-left", "Top-right", "Bottom-left", "Bottom-right", "Full screen center", "Right center",
+    const QString presetTips[6] = {
+        tr("Top-left"), tr("Top-right"), tr("Bottom-left"),
+        tr("Bottom-right"), tr("Full screen center"), tr("Right center"),
     };
     for (int i = 0; i < 6; ++i) {
         auto *btn = new QToolButton(left);
         btn->setObjectName(QStringLiteral("PresetBtn"));
         btn->setFixedSize(75, 52);
         btn->setIconSize({68, 42});
-        btn->setToolTip(QString::fromLatin1(kPresetTips[i]));
+        btn->setToolTip(presetTips[i]);
         btn->setCursor(Qt::PointingHandCursor);
         connect(btn, &QToolButton::clicked, this, [this, i]() { applyPreset(i); });
         presetRow->addWidget(btn);
@@ -480,11 +481,11 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
         *outVal = vl;
     };
 
-    addSliderRow(0, QStringLiteral("Overlay size"), 100, 1000, m_draft.sizePct, &m_sizeSlider, &m_sizeVal,
+    addSliderRow(0, tr("Overlay size"), 100, 1000, m_draft.sizePct, &m_sizeSlider, &m_sizeVal,
                  [this](double d) { m_draft.sizePct = d; });
-    addSliderRow(1, QStringLiteral("X Position"), 0, 1000, m_draft.posXPct, &m_xSlider, &m_xVal,
+    addSliderRow(1, tr("X Position"), 0, 1000, m_draft.posXPct, &m_xSlider, &m_xVal,
                  [this](double d) { m_draft.posXPct = d; });
-    addSliderRow(2, QStringLiteral("Y Position"), 0, 1000, m_draft.posYPct, &m_ySlider, &m_yVal,
+    addSliderRow(2, tr("Y Position"), 0, 1000, m_draft.posYPct, &m_ySlider, &m_yVal,
                  [this](double d) { m_draft.posYPct = d; });
     ll->addLayout(sg);
     ll->addStretch();
@@ -503,7 +504,7 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     fg->setColumnMinimumWidth(0, 62);
     fg->setColumnStretch(1, 1);
 
-    fg->addWidget(new QLabel(QStringLiteral("Device"), right), 0, 0);
+    fg->addWidget(new QLabel(tr("Device"), right), 0, 0);
     auto *devRow = new QHBoxLayout();
     devRow->setSpacing(6);
     m_deviceCombo = new QComboBox(right);
@@ -525,7 +526,7 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     m_deviceGearBtn->setFixedSize(26, 26);
     m_deviceGearBtn->setIcon(makeTintedIcon(QStringLiteral("gear"), {16, 16}, QColor(0xcb, 0xd5, 0xe1)));
     m_deviceGearBtn->setStyleSheet(QStringLiteral("QToolButton { background: transparent; border: none; } QToolButton:hover { background: rgba(255,255,255,0.1); }"));
-    m_deviceGearBtn->setToolTip(QStringLiteral("Configure video device"));
+    m_deviceGearBtn->setToolTip(tr("Configure video device"));
     connect(m_deviceGearBtn, &QToolButton::clicked, this, [this]() {
         obs_source_t *raw = m_tempRawSource;
         if (!raw && m_obs && m_obs->isInitialized()) {
@@ -536,14 +537,14 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
             }
         }
         if (!raw || !SceneGraph::openDeviceConfigDialog(raw, "video_config")) {
-            QMessageBox::information(this, QStringLiteral("Webcam settings"),
-                                     QStringLiteral("No driver configuration dialog is available for this device."));
+            QMessageBox::information(this, tr("Webcam settings"),
+                                     tr("No driver configuration dialog is available for this device."));
         }
     });
     devRow->addWidget(m_deviceGearBtn);
     fg->addLayout(devRow, 0, 1);
 
-    fg->addWidget(new QLabel(QStringLiteral("Format"), right), 1, 0);
+    fg->addWidget(new QLabel(tr("Format"), right), 1, 0);
     m_formatCombo = new QComboBox(right);
     connect(m_formatCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         if (m_syncing || idx < 0 || idx >= m_formats.size()) return;
@@ -557,13 +558,13 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     });
     fg->addWidget(m_formatCombo, 1, 1);
 
-    fg->addWidget(new QLabel(QStringLiteral("Flip"), right), 2, 0);
+    fg->addWidget(new QLabel(tr("Flip"), right), 2, 0);
     m_flipCombo = new QComboBox(right);
     m_flipCombo->setFixedWidth(186);
-    m_flipCombo->addItem(QStringLiteral("None"), 0);
-    m_flipCombo->addItem(QStringLiteral("Horizontal"), 1);
-    m_flipCombo->addItem(QStringLiteral("Vertical"), 2);
-    m_flipCombo->addItem(QStringLiteral("Horizontal+Vertical"), 3);
+    m_flipCombo->addItem(tr("None"), 0);
+    m_flipCombo->addItem(tr("Horizontal"), 1);
+    m_flipCombo->addItem(tr("Vertical"), 2);
+    m_flipCombo->addItem(tr("Horizontal+Vertical"), 3);
     const int flipIdx = (m_draft.flipH ? 1 : 0) | (m_draft.flipV ? 2 : 0);
     m_flipCombo->setCurrentIndex(flipIdx);
     connect(m_flipCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -573,10 +574,10 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     });
     fg->addWidget(m_flipCombo, 2, 1, Qt::AlignLeft);
 
-    fg->addWidget(new QLabel(QStringLiteral("Rotate"), right), 3, 0);
+    fg->addWidget(new QLabel(tr("Rotate"), right), 3, 0);
     m_rotateCombo = new QComboBox(right);
     m_rotateCombo->setFixedWidth(186);
-    m_rotateCombo->addItem(QStringLiteral("(None)"), 0);
+    m_rotateCombo->addItem(tr("(None)"), 0);
     m_rotateCombo->addItem(QStringLiteral("90\u00B0"), 90);
     m_rotateCombo->addItem(QStringLiteral("180\u00B0"), 180);
     m_rotateCombo->addItem(QStringLiteral("270\u00B0"), 270);
@@ -588,17 +589,17 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     });
     fg->addWidget(m_rotateCombo, 3, 1, Qt::AlignLeft);
 
-    fg->addWidget(new QLabel(QStringLiteral("Border"), right), 4, 0);
+    fg->addWidget(new QLabel(tr("Border"), right), 4, 0);
     auto *borderRow = new QHBoxLayout();
     borderRow->setSpacing(8);
     m_borderCombo = new QComboBox(right);
     m_borderCombo->setFixedWidth(186);
-    m_borderCombo->addItem(QStringLiteral("None"), 0);
+    m_borderCombo->addItem(tr("None"), 0);
     for (int px = 1; px <= 10; ++px) {
-        m_borderCombo->addItem(QStringLiteral("Solid - %1px").arg(px), 100 + px);
+        m_borderCombo->addItem(tr("Solid - %1px").arg(px), 100 + px);
     }
     for (int px = 1; px <= 10; ++px) {
-        m_borderCombo->addItem(QStringLiteral("Faded - %1px").arg(px), 200 + px);
+        m_borderCombo->addItem(tr("Faded - %1px").arg(px), 200 + px);
     }
     const int curBorderCode = (m_draft.borderStyle == 0) ? 0 : (m_draft.borderStyle * 100 + m_draft.borderWidthPx);
     const int bIdx = m_borderCombo->findData(curBorderCode);
@@ -620,7 +621,7 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     m_borderColorBtn->setFixedSize(26, 26);
     m_borderColorBtn->setCursor(Qt::PointingHandCursor);
     connect(m_borderColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.borderColor, this, QStringLiteral("Border color"));
+        const QColor c = QColorDialog::getColor(m_draft.borderColor, this, tr("Border color"));
         if (c.isValid()) {
             m_draft.borderColor = c;
             updateBorderSwatch();
@@ -636,12 +637,12 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     rl->addSpacing(8);
     auto *tabRow = new QHBoxLayout();
     tabRow->setSpacing(6);
-    m_bgTabBtn = new QPushButton(QStringLiteral("Background"), right);
+    m_bgTabBtn = new QPushButton(tr("Background"), right);
     m_bgTabBtn->setObjectName(QStringLiteral("SubTabBtn"));
     m_bgTabBtn->setCursor(Qt::PointingHandCursor);
     auto *pipe = new QLabel(QStringLiteral("|"), right);
     pipe->setStyleSheet(QStringLiteral("color: #38495e;"));
-    m_shapeTabBtn = new QPushButton(QStringLiteral("Shape"), right);
+    m_shapeTabBtn = new QPushButton(tr("Shape"), right);
     m_shapeTabBtn->setObjectName(QStringLiteral("SubTabBtn"));
     m_shapeTabBtn->setCursor(Qt::PointingHandCursor);
     tabRow->addWidget(m_bgTabBtn);
@@ -676,12 +677,12 @@ WebcamOverlayEditor::WebcamOverlayEditor(const WebcamOverlaySettings &current, O
     // OK / Cancel row
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), right);
+    auto *okBtn = new QPushButton(tr("OK"), right);
     okBtn->setObjectName(QStringLiteral("DarkPrimaryBtn"));
     okBtn->setFixedSize(82, 28);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), right);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), right);
     cancelBtn->setObjectName(QStringLiteral("DarkActionBtn"));
     cancelBtn->setFixedSize(82, 28);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
@@ -724,11 +725,11 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     l->setSpacing(8);
 
     m_bgModeGroup = new QButtonGroup(page);
-    m_bgNoneRadio = new QRadioButton(QStringLiteral("None (original background)"), page);
-    m_bgBlurRadio = new QRadioButton(QStringLiteral("Soft-edge background blur"), page);
-    m_bgChromaTransRadio = new QRadioButton(QStringLiteral("Chroma key - Transparent"), page);
-    m_bgChromaColorRadio = new QRadioButton(QStringLiteral("Chroma key - Solid color"), page);
-    m_bgChromaImageRadio = new QRadioButton(QStringLiteral("Chroma key - Custom image"), page);
+    m_bgNoneRadio = new QRadioButton(tr("None (original background)"), page);
+    m_bgBlurRadio = new QRadioButton(tr("Soft-edge background blur"), page);
+    m_bgChromaTransRadio = new QRadioButton(tr("Chroma key - Transparent"), page);
+    m_bgChromaColorRadio = new QRadioButton(tr("Chroma key - Solid color"), page);
+    m_bgChromaImageRadio = new QRadioButton(tr("Chroma key - Custom image"), page);
     m_bgModeGroup->addButton(m_bgNoneRadio, 0);
     m_bgModeGroup->addButton(m_bgBlurRadio, 1);
     m_bgModeGroup->addButton(m_bgChromaTransRadio, 2);
@@ -755,7 +756,7 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     m_blurGroup->setObjectName(QStringLiteral("BlurGroup"));
     auto *bl = new QHBoxLayout(m_blurGroup);
     bl->setContentsMargins(20, 0, 4, 2);
-    bl->addWidget(new QLabel(QStringLiteral("Strength"), m_blurGroup));
+    bl->addWidget(new QLabel(tr("Strength"), m_blurGroup));
     m_blurSlider = new QSlider(Qt::Horizontal, m_blurGroup);
     m_blurSlider->setRange(0, 100);
     m_blurSlider->setValue(m_draft.blurStrength);
@@ -783,12 +784,12 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     cg->setVerticalSpacing(6);
     cg->setColumnStretch(1, 1);
 
-    cg->addWidget(new QLabel(QStringLiteral("Key color"), m_chromaGroup), 0, 0);
+    cg->addWidget(new QLabel(tr("Key color"), m_chromaGroup), 0, 0);
     m_keyColorBtn = new QPushButton(m_chromaGroup);
     m_keyColorBtn->setFixedSize(46, 22);
     styleSwatch(m_keyColorBtn, m_draft.chromaKeyColor);
     connect(m_keyColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.chromaKeyColor, this, QStringLiteral("Chroma key color"));
+        const QColor c = QColorDialog::getColor(m_draft.chromaKeyColor, this, tr("Chroma key color"));
         if (c.isValid()) {
             m_draft.chromaKeyColor = c;
             styleSwatch(m_keyColorBtn, c);
@@ -797,7 +798,7 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     });
     cg->addWidget(m_keyColorBtn, 0, 1, Qt::AlignLeft);
 
-    cg->addWidget(new QLabel(QStringLiteral("Similarity"), m_chromaGroup), 1, 0);
+    cg->addWidget(new QLabel(tr("Similarity"), m_chromaGroup), 1, 0);
     m_simSlider = new QSlider(Qt::Horizontal, m_chromaGroup);
     m_simSlider->setRange(1, 1000);
     m_simSlider->setValue(m_draft.chromaSimilarity);
@@ -812,7 +813,7 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     cg->addWidget(m_simSlider, 1, 1);
     cg->addWidget(m_simVal, 1, 2);
 
-    cg->addWidget(new QLabel(QStringLiteral("Blend"), m_chromaGroup), 2, 0);
+    cg->addWidget(new QLabel(tr("Blend"), m_chromaGroup), 2, 0);
     m_blendSlider = new QSlider(Qt::Horizontal, m_chromaGroup);
     m_blendSlider->setRange(1, 1000);
     m_blendSlider->setValue(m_draft.chromaBlend);
@@ -830,12 +831,12 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     m_bgColorRow = new QWidget(m_chromaGroup);
     auto *bcr = new QHBoxLayout(m_bgColorRow);
     bcr->setContentsMargins(0, 2, 0, 0);
-    bcr->addWidget(new QLabel(QStringLiteral("Fill color"), m_bgColorRow));
+    bcr->addWidget(new QLabel(tr("Fill color"), m_bgColorRow));
     m_bgColorBtn = new QPushButton(m_bgColorRow);
     m_bgColorBtn->setFixedSize(46, 22);
     styleSwatch(m_bgColorBtn, m_draft.backgroundColor);
     connect(m_bgColorBtn, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_draft.backgroundColor, this, QStringLiteral("Background color"));
+        const QColor c = QColorDialog::getColor(m_draft.backgroundColor, this, tr("Background color"));
         if (c.isValid()) {
             m_draft.backgroundColor = c;
             styleSwatch(m_bgColorBtn, c);
@@ -851,7 +852,7 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
     bir->setContentsMargins(0, 2, 0, 0);
     m_bgImageEdit = new QLineEdit(m_draft.backgroundImagePath, m_bgImageRow);
     m_bgImageEdit->setReadOnly(true);
-    m_bgImageEdit->setPlaceholderText(QStringLiteral("Select background image..."));
+    m_bgImageEdit->setPlaceholderText(tr("Select background image..."));
     auto *browse = new QPushButton(QStringLiteral("..."), m_bgImageRow);
     browse->setObjectName(QStringLiteral("DarkActionBtn"));
     browse->setFixedSize(32, 24);
@@ -859,8 +860,8 @@ QWidget *WebcamOverlayEditor::buildBackgroundTab()
         const QString start = m_bgImageEdit->text().isEmpty()
                                   ? QDir::homePath()
                                   : QFileInfo(m_bgImageEdit->text()).absolutePath();
-        const QString f = QFileDialog::getOpenFileName(this, QStringLiteral("Select Background Image"), start,
-                                                       QStringLiteral("Images (*.png *.jpg *.jpeg *.bmp)"));
+        const QString f = QFileDialog::getOpenFileName(this, tr("Select Background Image"), start,
+                                                       tr("Images (*.png *.jpg *.jpeg *.bmp)"));
         if (!f.isEmpty()) {
             m_draft.backgroundImagePath = QDir::toNativeSeparators(f);
             m_bgImageEdit->setText(m_draft.backgroundImagePath);
@@ -918,7 +919,7 @@ void WebcamOverlayEditor::populateDevices()
     m_devices = SceneGraph::enumerateVideoDevices();
     m_deviceCombo->clear();
     if (m_devices.isEmpty()) {
-        m_deviceCombo->addItem(QStringLiteral("(No webcam device found)"));
+        m_deviceCombo->addItem(tr("(No webcam device found)"));
         m_deviceCombo->setEnabled(false);
         m_formatCombo->setEnabled(false);
         m_deviceGearBtn->setEnabled(false);
@@ -945,7 +946,7 @@ void WebcamOverlayEditor::reloadFormats(bool matchInitial)
     m_formats.clear();
     const int idx = m_deviceCombo->currentIndex();
     if (idx < 0 || idx >= m_devices.size()) {
-        m_formatCombo->addItem(QStringLiteral("(Auto-detect Format)"));
+        m_formatCombo->addItem(tr("(Auto-detect Format)"));
         return;
     }
     m_formats = SceneGraph::enumerateDeviceFormats(m_devices[idx].id);
@@ -954,7 +955,7 @@ void WebcamOverlayEditor::reloadFormats(bool matchInitial)
     }
     int sel = 0;
     for (int i = 0; i < m_formats.size(); ++i) {
-        m_formatCombo->addItem(m_formats[i].label);
+        m_formatCombo->addItem(m_formats[i].isDefault ? tr("(Auto-detect Format)") : m_formats[i].label);
         if (matchInitial && m_draft.useCustomFormat && !m_formats[i].isDefault
             && m_formats[i].resolution == m_draft.resolution
             && m_formats[i].frameInterval == m_draft.frameInterval

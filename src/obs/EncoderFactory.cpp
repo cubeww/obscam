@@ -4,6 +4,7 @@
 #include "obs/AudioOnlyOutput.h"
 #include "obs/FfmpegMediaOutput.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QtMath>
 #include <obs.hpp>
@@ -197,7 +198,7 @@ bool EncoderFactory::createVideoSession(const Settings &settings,
                 encId = QStringLiteral("obs_x264");
             } else {
                 if (errorMessage)
-                    *errorMessage = QStringLiteral("No compatible video encoder available.");
+                    *errorMessage = QCoreApplication::translate("Obscam", "No compatible video encoder available.");
                 return false;
             }
         }
@@ -245,7 +246,7 @@ bool EncoderFactory::createVideoSession(const Settings &settings,
         out->videoEncoder = obs_video_encoder_create(encId.toUtf8().constData(), "obscam_venc", vSettings, nullptr);
         if (!out->videoEncoder) {
             if (errorMessage)
-                *errorMessage = QStringLiteral("Failed to create video encoder '%1'.").arg(encId);
+                *errorMessage = QCoreApplication::translate("Obscam", "Failed to create video encoder '%1'.").arg(encId);
             out->releaseAll();
             return false;
         }
@@ -256,7 +257,7 @@ bool EncoderFactory::createVideoSession(const Settings &settings,
         out->output = obs_output_create("mp4_output", "obscam_mp4_out", oSettings, nullptr);
         if (!out->output) {
             if (errorMessage)
-                *errorMessage = QStringLiteral("Failed to create mp4_output.");
+                *errorMessage = QCoreApplication::translate("Obscam", "Failed to create mp4_output.");
             out->releaseAll();
             return false;
         }
@@ -274,7 +275,7 @@ bool EncoderFactory::createVideoSession(const Settings &settings,
             obs_encoder_t *aenc = obs_audio_encoder_create("ffmpeg_aac", aName.constData(), aSettings, track, nullptr);
             if (!aenc) {
                 if (errorMessage)
-                    *errorMessage = QStringLiteral("Failed to create AAC audio encoder for track %1.").arg(track + 1);
+                    *errorMessage = QCoreApplication::translate("Obscam", "Failed to create AAC audio encoder for track %1.").arg(track + 1);
                 out->releaseAll();
                 return false;
             }
@@ -406,7 +407,7 @@ bool EncoderFactory::createVideoSession(const Settings &settings,
     out->output = obs_output_create(FfmpegMediaOutput::kOutputId, "obscam_ff_out", oSettings, nullptr);
     if (!out->output) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("Failed to create FFmpeg media output.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Failed to create FFmpeg media output.");
         return false;
     }
     obs_output_set_media(out->output, obs_get_video(), obs_get_audio());
@@ -431,7 +432,7 @@ bool EncoderFactory::createAudioOnlySession(const Settings &settings,
     out->releaseAll();
     if (activeMixerMask == 0) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("No active audio source selected.");
+            *errorMessage = QCoreApplication::translate("Obscam", "No active audio source selected.");
         return false;
     }
 
@@ -448,7 +449,7 @@ bool EncoderFactory::createAudioOnlySession(const Settings &settings,
     out->output = obs_output_create(AudioOnlyOutput::kOutputId, "obscam_audio_out", oSettings, nullptr);
     if (!out->output) {
         if (errorMessage)
-            *errorMessage = QStringLiteral("Failed to create audio-only output.");
+            *errorMessage = QCoreApplication::translate("Obscam", "Failed to create audio-only output.");
         return false;
     }
     obs_output_set_media(out->output, nullptr, obs_get_audio());

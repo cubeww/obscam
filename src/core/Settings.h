@@ -24,7 +24,7 @@ struct GeneralSettings {
     bool showTipBar = true;
     bool suppressTrayBalloons = false;
     int recordOnStartupDisplay = 0; // 0-based index into DisplayInfo::enumerate()
-    QString language = QStringLiteral("en");
+    QString language = QStringLiteral("auto"); // "auto" (follow system), "en", "zh_CN", ...
     UacPolicy uacPolicy = UacPolicy::AdminForGameOnly;
 
     bool createSubfolder = false;

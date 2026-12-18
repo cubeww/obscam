@@ -73,7 +73,7 @@ void AppState::setMode(CaptureMode mode)
 void AppState::setModeIfIdle(CaptureMode mode)
 {
     if (isSessionActive()) {
-        showTransientStatus(QStringLiteral("Stop recording before switching capture mode."));
+        showTransientStatus(tr("Stop recording before switching capture mode."));
         return;
     }
     setMode(mode);
@@ -166,11 +166,11 @@ void AppState::refreshPrimaryDisplayTarget()
     const QList<QScreen *> screens = QGuiApplication::screens();
     if (screens.isEmpty()) {
         m_target.displayId = QStringLiteral("0");
-        m_target.displayName = QStringLiteral("Display 1");
+        m_target.displayName = tr("Display 1");
         return;
     }
     if (m_target.displayId == QStringLiteral("all")) {
-        m_target.displayName = QStringLiteral("All displays");
+        m_target.displayName = tr("All displays");
         return;
     }
     QScreen *primary = QGuiApplication::primaryScreen();
@@ -178,14 +178,14 @@ void AppState::refreshPrimaryDisplayTarget()
         primary = screens.first();
     }
     m_target.displayId = primary->name();
-    m_target.displayName = QStringLiteral("Display 1");
+    m_target.displayName = tr("Display 1");
 }
 
 QString AppState::statusStripText() const
 {
     switch (m_mode) {
     case CaptureMode::None:
-        return QStringLiteral("Please select a recording mode");
+        return tr("Please select a recording mode");
     case CaptureMode::Fullscreen: {
         const QList<QScreen *> screens = QGuiApplication::screens();
         if (m_target.displayId == QStringLiteral("all") && !screens.isEmpty()) {
@@ -195,7 +195,7 @@ QString AppState::statusStripText() const
                 const qreal dpr = scr->devicePixelRatio();
                 bounds = bounds.united(QRect(g.x(), g.y(), qRound(g.width() * dpr), qRound(g.height() * dpr)));
             }
-            return QStringLiteral("%1x%2 - (%3, %4), (%5, %6) - All displays")
+            return tr("%1x%2 - (%3, %4), (%5, %6) - All displays")
                 .arg(bounds.width())
                 .arg(bounds.height())
                 .arg(bounds.left())
@@ -220,7 +220,7 @@ QString AppState::statusStripText() const
             const qreal dpr = chosen->devicePixelRatio();
             const int w = qRound(g.width() * dpr);
             const int h = qRound(g.height() * dpr);
-            return QStringLiteral("%1x%2 - (%3, %4), (%5, %6) - Display %7")
+            return tr("%1x%2 - (%3, %4), (%5, %6) - Display %7")
                 .arg(w)
                 .arg(h)
                 .arg(g.left())
@@ -229,7 +229,7 @@ QString AppState::statusStripText() const
                 .arg(g.top() + h)
                 .arg(idx);
         }
-        return QStringLiteral("No display detected");
+        return tr("No display detected");
     }
     case CaptureMode::Rectangle:
     case CaptureMode::AroundMouse: {
@@ -244,10 +244,10 @@ QString AppState::statusStripText() const
     }
     case CaptureMode::SpecificWindow:
         if (m_target.windowState == TargetWindowState::None || m_target.windowState == TargetWindowState::Lost) {
-            return QStringLiteral("Please click on the recording target window");
+            return tr("Please click on the recording target window");
         }
         if (m_target.windowState == TargetWindowState::Minimized) {
-            return QStringLiteral("%1 - (Minimized)").arg(m_target.windowTitle);
+            return tr("%1 - (Minimized)").arg(m_target.windowTitle);
         }
         return QStringLiteral("%1 - %2x%3")
             .arg(m_target.windowTitle)
@@ -255,14 +255,14 @@ QString AppState::statusStripText() const
             .arg(m_target.windowRect.height());
     case CaptureMode::Device:
         if (m_target.deviceId.isEmpty()) {
-            return QStringLiteral("Please select a video capture device");
+            return tr("Please select a video capture device");
         }
         return m_target.deviceFormat.isEmpty()
                    ? m_target.deviceName
                    : QStringLiteral("%1 - %2").arg(m_target.deviceName, m_target.deviceFormat);
     case CaptureMode::Game: {
         if (m_target.gameProcess.isEmpty()) {
-            return QStringLiteral("Please click on the recording target window");
+            return tr("Please click on the recording target window");
         }
         const QString base = m_target.gameApi.isEmpty()
                                  ? m_target.gameProcess
@@ -277,9 +277,9 @@ QString AppState::statusStripText() const
     }
     case CaptureMode::AudioOnly:
         if (!m_settings.audio.audioOnlySpeaker && !m_settings.audio.audioOnlyMic) {
-            return QStringLiteral("Audio-only mode - no audio source selected");
+            return tr("Audio-only mode - no audio source selected");
         }
-        return QStringLiteral("Audio-only mode - you can record only the audio.");
+        return tr("Audio-only mode - you can record only the audio.");
     }
     return {};
 }
@@ -368,44 +368,44 @@ void AppState::recomputeReadiness()
     switch (m_mode) {
     case CaptureMode::None:
         ready = false;
-        reason = QStringLiteral("Select a recording mode first.");
+        reason = tr("Select a recording mode first.");
         break;
     case CaptureMode::Fullscreen:
         ready = !QGuiApplication::screens().isEmpty();
         if (!ready) {
-            reason = QStringLiteral("No display available.");
+            reason = tr("No display available.");
         }
         break;
     case CaptureMode::Rectangle:
     case CaptureMode::AroundMouse:
         ready = m_target.regionRect.width() > 0 && m_target.regionRect.height() > 0;
         if (!ready) {
-            reason = QStringLiteral("Select a valid capture area.");
+            reason = tr("Select a valid capture area.");
         }
         break;
     case CaptureMode::SpecificWindow:
         ready = (m_target.windowState == TargetWindowState::Selected
                  || m_target.windowState == TargetWindowState::Minimized);
         if (!ready) {
-            reason = QStringLiteral("Select a target window first.");
+            reason = tr("Select a target window first.");
         }
         break;
     case CaptureMode::Device:
         ready = !m_target.deviceId.isEmpty();
         if (!ready) {
-            reason = QStringLiteral("Select a video capture device first.");
+            reason = tr("Select a video capture device first.");
         }
         break;
     case CaptureMode::Game:
         ready = !m_target.gameProcess.isEmpty();
         if (!ready) {
-            reason = QStringLiteral("Waiting for a compatible game window.");
+            reason = tr("Waiting for a compatible game window.");
         }
         break;
     case CaptureMode::AudioOnly:
         ready = m_settings.audio.audioOnlySpeaker || m_settings.audio.audioOnlyMic;
         if (!ready) {
-            reason = QStringLiteral("Enable at least one audio source (computer sound or microphone).");
+            reason = tr("Enable at least one audio source (computer sound or microphone).");
         }
         break;
     }

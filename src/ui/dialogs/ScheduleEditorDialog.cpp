@@ -15,7 +15,6 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
-#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
@@ -31,7 +30,7 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     : QDialog(nullptr)
     , m_draft(initial)
 {
-    setWindowTitle(QStringLiteral("Scheduled Recording"));
+    setWindowTitle(tr("Scheduled Recording"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -55,12 +54,12 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     auto *topGrid = new QGridLayout();
     topGrid->setHorizontalSpacing(10);
     topGrid->setVerticalSpacing(8);
-    auto *nameLbl = new QLabel(QStringLiteral("Name:"), this);
+    auto *nameLbl = new QLabel(tr("Name:"), this);
     nameLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     nameLbl->setFixedWidth(104);
     m_nameEdit = new QLineEdit(m_draft.name, this);
     m_nameEdit->setFixedHeight(26);
-    m_activeCheck = new QCheckBox(QStringLiteral("Active"), this);
+    m_activeCheck = new QCheckBox(tr("Active"), this);
     m_activeCheck->setChecked(m_draft.active);
     topGrid->addWidget(nameLbl, 0, 0);
     topGrid->addWidget(m_nameEdit, 0, 1);
@@ -68,7 +67,7 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     root->addLayout(topGrid);
 
     // Scheduling group
-    auto *schedBox = new QGroupBox(QStringLiteral("Scheduling"), this);
+    auto *schedBox = new QGroupBox(tr("Scheduling"), this);
     auto *sg = new QGridLayout(schedBox);
     sg->setContentsMargins(14, 14, 14, 12);
     sg->setHorizontalSpacing(8);
@@ -79,9 +78,9 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
 
     auto *recRow = new QHBoxLayout();
     auto *recGrp = new QButtonGroup(schedBox);
-    m_onceRadio = new QRadioButton(QStringLiteral("One time"), schedBox);
-    m_dailyRadio = new QRadioButton(QStringLiteral("Daily"), schedBox);
-    m_weeklyRadio = new QRadioButton(QStringLiteral("Weekly"), schedBox);
+    m_onceRadio = new QRadioButton(tr("One time"), schedBox);
+    m_dailyRadio = new QRadioButton(tr("Daily"), schedBox);
+    m_weeklyRadio = new QRadioButton(tr("Weekly"), schedBox);
     recGrp->addButton(m_onceRadio, 0);
     recGrp->addButton(m_dailyRadio, 1);
     recGrp->addButton(m_weeklyRadio, 2);
@@ -93,12 +92,10 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     recRow->addStretch();
     sg->addLayout(recRow, 0, 1, 1, 2);
 
-    const QLocale enLocale(QLocale::English, QLocale::UnitedStates);
-    auto *stLbl = new QLabel(QStringLiteral("Start time:"), schedBox);
+    auto *stLbl = new QLabel(tr("Start time:"), schedBox);
     stLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_startDate = new QDateEdit(m_draft.startDateTime.date(), schedBox);
     m_startDate->setCalendarPopup(true);
-    m_startDate->setLocale(enLocale);
     m_startDate->setFixedHeight(26);
     m_startTime = new QTimeEdit(m_draft.startDateTime.time(), schedBox);
     m_startTime->setDisplayFormat(QStringLiteral("HH:mm:ss"));
@@ -107,11 +104,10 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     sg->addWidget(m_startDate, 1, 1);
     sg->addWidget(m_startTime, 1, 2);
 
-    auto *etLbl = new QLabel(QStringLiteral("End time:"), schedBox);
+    auto *etLbl = new QLabel(tr("End time:"), schedBox);
     etLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_endDate = new QDateEdit(m_draft.endDateTime.date(), schedBox);
     m_endDate->setCalendarPopup(true);
-    m_endDate->setLocale(enLocale);
     m_endDate->setFixedHeight(26);
     m_endTime = new QTimeEdit(m_draft.endDateTime.time(), schedBox);
     m_endTime->setDisplayFormat(QStringLiteral("HH:mm:ss"));
@@ -120,7 +116,7 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     sg->addWidget(m_endDate, 2, 1);
     sg->addWidget(m_endTime, 2, 2);
 
-    m_durationCheck = new QCheckBox(QStringLiteral("Duration"), schedBox);
+    m_durationCheck = new QCheckBox(tr("Duration"), schedBox);
     m_durationCheck->setChecked(m_draft.useDuration);
     const int ds = qBound(1, m_draft.durationSeconds, 86399);
     m_durationTime = new QTimeEdit(QTime(ds / 3600, (ds % 3600) / 60, ds % 60), schedBox);
@@ -134,14 +130,15 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     sep->setFrameShadow(QFrame::Sunken);
     sg->addWidget(sep, 4, 1, 1, 2);
 
-    static const char *kDays[7] = {
-        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+    const QString kDays[7] = {
+        tr("Sunday"), tr("Monday"), tr("Tuesday"), tr("Wednesday"),
+        tr("Thursday"), tr("Friday"), tr("Saturday"),
     };
     auto *dayGrid = new QGridLayout();
     dayGrid->setHorizontalSpacing(14);
     dayGrid->setVerticalSpacing(6);
     for (int i = 0; i < 7; ++i) {
-        auto *cb = new QCheckBox(QString::fromLatin1(kDays[i]), schedBox);
+        auto *cb = new QCheckBox(kDays[i], schedBox);
         cb->setMinimumHeight(20);
         cb->setChecked((m_draft.weekdayMask & (1 << i)) != 0);
         dayGrid->addWidget(cb, i / 3, i % 3);
@@ -151,7 +148,7 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     root->addWidget(schedBox);
 
     // Recording group
-    auto *recBox = new QGroupBox(QStringLiteral("Recording"), this);
+    auto *recBox = new QGroupBox(tr("Recording"), this);
     auto *rg = new QGridLayout(recBox);
     rg->setContentsMargins(14, 14, 14, 12);
     rg->setHorizontalSpacing(8);
@@ -160,13 +157,13 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     rg->setColumnStretch(1, 3);
     rg->setColumnStretch(2, 2);
 
-    auto *tgtLbl = new QLabel(QStringLiteral("Recording Target:"), recBox);
+    auto *tgtLbl = new QLabel(tr("Recording Target:"), recBox);
     tgtLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_targetCombo = new QComboBox(recBox);
     m_targetCombo->setFixedHeight(26);
-    m_targetCombo->addItem(QStringLiteral("Current mode"), static_cast<int>(ScheduleTargetType::KeepCurrent));
-    m_targetCombo->addItem(QStringLiteral("Fullscreen"), static_cast<int>(ScheduleTargetType::Fullscreen));
-    m_targetCombo->addItem(QStringLiteral("Rectangle on a screen"), static_cast<int>(ScheduleTargetType::Rectangle));
+    m_targetCombo->addItem(tr("Current mode"), static_cast<int>(ScheduleTargetType::KeepCurrent));
+    m_targetCombo->addItem(tr("Fullscreen"), static_cast<int>(ScheduleTargetType::Fullscreen));
+    m_targetCombo->addItem(tr("Rectangle on a screen"), static_cast<int>(ScheduleTargetType::Rectangle));
     const int tidx = m_targetCombo->findData(static_cast<int>(m_draft.targetType));
     m_targetCombo->setCurrentIndex(tidx >= 0 ? tidx : 1);
 
@@ -174,15 +171,15 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     m_displayCombo->setFixedHeight(26);
     const auto displays = platform::DisplayInfo::enumerate();
     if (displays.isEmpty()) {
-        m_displayCombo->addItem(QStringLiteral("Display 1"), 0);
+        m_displayCombo->addItem(tr("Display 1"), 0);
     } else {
         for (int i = 0; i < displays.size(); ++i) {
-            m_displayCombo->addItem(QStringLiteral("Display %1").arg(i + 1), i);
+            m_displayCombo->addItem(tr("Display %1").arg(i + 1), i);
         }
     }
     m_displayCombo->setCurrentIndex(qBound(0, m_draft.displayIndex, m_displayCombo->count() - 1));
 
-    m_rectEditBtn = new QPushButton(QStringLiteral("Select area..."), recBox);
+    m_rectEditBtn = new QPushButton(tr("Select area..."), recBox);
     m_rectEditBtn->setFixedHeight(26);
     connect(m_rectEditBtn, &QPushButton::clicked, this, &ScheduleEditorDialog::onEditRectangle);
 
@@ -190,14 +187,14 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     m_targetReadout->setReadOnly(true);
     m_targetReadout->setFixedHeight(26);
 
-    auto *aftLbl = new QLabel(QStringLiteral("After recording:"), recBox);
+    auto *aftLbl = new QLabel(tr("After recording:"), recBox);
     aftLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_afterCombo = new QComboBox(recBox);
     m_afterCombo->setFixedHeight(26);
-    m_afterCombo->addItem(QStringLiteral("(Do nothing)"), static_cast<int>(PostRecordAction::DoNothing));
-    m_afterCombo->addItem(QStringLiteral("Exit Obscam"), static_cast<int>(PostRecordAction::ExitApp));
-    m_afterCombo->addItem(QStringLiteral("Shutdown"), static_cast<int>(PostRecordAction::ShutDown));
-    m_afterCombo->addItem(QStringLiteral("Hibernate"), static_cast<int>(PostRecordAction::Hibernate));
+    m_afterCombo->addItem(tr("(Do nothing)"), static_cast<int>(PostRecordAction::DoNothing));
+    m_afterCombo->addItem(tr("Exit Obscam"), static_cast<int>(PostRecordAction::ExitApp));
+    m_afterCombo->addItem(tr("Shutdown"), static_cast<int>(PostRecordAction::ShutDown));
+    m_afterCombo->addItem(tr("Hibernate"), static_cast<int>(PostRecordAction::Hibernate));
     if (!platform::SystemPower::canHibernate()) {
         if (auto *model = qobject_cast<QStandardItemModel *>(m_afterCombo->model())) {
             if (QStandardItem *item = model->item(3)) {
@@ -226,11 +223,11 @@ ScheduleEditorDialog::ScheduleEditorDialog(const ScheduleEntry &initial, bool se
     // OK / Cancel (no [Help] link per scope rules)
     auto *btnRow = new QHBoxLayout();
     btnRow->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setFixedSize(92, 28);
     okBtn->setDefault(true);
     connect(okBtn, &QPushButton::clicked, this, &ScheduleEditorDialog::onAccept);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 28);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);
     btnRow->addWidget(okBtn);
@@ -298,7 +295,7 @@ void ScheduleEditorDialog::refreshTargetSummary()
 {
     const auto tgt = static_cast<ScheduleTargetType>(m_targetCombo->currentData().toInt());
     if (tgt == ScheduleTargetType::KeepCurrent) {
-        m_targetReadout->setText(QStringLiteral("Uses whichever recording mode is active when started."));
+        m_targetReadout->setText(tr("Uses whichever recording mode is active when started."));
         return;
     }
     if (tgt == ScheduleTargetType::Rectangle) {
@@ -324,7 +321,7 @@ void ScheduleEditorDialog::refreshTargetSummary()
 void ScheduleEditorDialog::onEditRectangle()
 {
     QDialog dlg(this);
-    dlg.setWindowTitle(QStringLiteral("Rectangle area"));
+    dlg.setWindowTitle(tr("Rectangle area"));
     dlg.setWindowFlags(dlg.windowFlags() & ~Qt::WindowContextHelpButtonHint);
     dlg.setFixedSize(290, 170);
 
@@ -342,24 +339,24 @@ void ScheduleEditorDialog::onEditRectangle()
     auto *ySpin = makeSpin(-16384, 16384, cur.y());
     auto *wSpin = makeSpin(16, 16384, cur.width());
     auto *hSpin = makeSpin(16, 16384, cur.height());
-    g->addWidget(new QLabel(QStringLiteral("X:"), &dlg), 0, 0);
+    g->addWidget(new QLabel(tr("X:"), &dlg), 0, 0);
     g->addWidget(xSpin, 0, 1);
-    g->addWidget(new QLabel(QStringLiteral("Y:"), &dlg), 0, 2);
+    g->addWidget(new QLabel(tr("Y:"), &dlg), 0, 2);
     g->addWidget(ySpin, 0, 3);
-    g->addWidget(new QLabel(QStringLiteral("Width:"), &dlg), 1, 0);
+    g->addWidget(new QLabel(tr("Width:"), &dlg), 1, 0);
     g->addWidget(wSpin, 1, 1);
-    g->addWidget(new QLabel(QStringLiteral("Height:"), &dlg), 1, 2);
+    g->addWidget(new QLabel(tr("Height:"), &dlg), 1, 2);
     g->addWidget(hSpin, 1, 3);
     l->addLayout(g);
     l->addStretch();
 
     auto *row = new QHBoxLayout();
     row->addStretch();
-    auto *ok = new QPushButton(QStringLiteral("OK"), &dlg);
+    auto *ok = new QPushButton(tr("OK"), &dlg);
     ok->setFixedSize(80, 26);
     ok->setDefault(true);
     connect(ok, &QPushButton::clicked, &dlg, &QDialog::accept);
-    auto *cancel = new QPushButton(QStringLiteral("Cancel"), &dlg);
+    auto *cancel = new QPushButton(tr("Cancel"), &dlg);
     cancel->setFixedSize(80, 26);
     connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
     row->addWidget(ok);
@@ -376,8 +373,8 @@ void ScheduleEditorDialog::onAccept()
 {
     const QString name = m_nameEdit->text().trimmed();
     if (name.isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("Scheduled Recording"),
-                             QStringLiteral("Please enter a schedule name."));
+        QMessageBox::warning(this, tr("Scheduled Recording"),
+                             tr("Please enter a schedule name."));
         m_nameEdit->setFocus();
         return;
     }
@@ -393,8 +390,8 @@ void ScheduleEditorDialog::onAccept()
         }
     }
     if (rec == ScheduleRecurrence::Weekly && mask == 0) {
-        QMessageBox::warning(this, QStringLiteral("Scheduled Recording"),
-                             QStringLiteral("Please select at least one day of the week."));
+        QMessageBox::warning(this, tr("Scheduled Recording"),
+                             tr("Please select at least one day of the week."));
         return;
     }
 
@@ -405,13 +402,13 @@ void ScheduleEditorDialog::onAccept()
     const int durSec = dt.hour() * 3600 + dt.minute() * 60 + dt.second();
 
     if (useDur && durSec < 1) {
-        QMessageBox::warning(this, QStringLiteral("Scheduled Recording"),
-                             QStringLiteral("Duration must be at least 1 second."));
+        QMessageBox::warning(this, tr("Scheduled Recording"),
+                             tr("Duration must be at least 1 second."));
         return;
     }
     if (!useDur && rec == ScheduleRecurrence::OneTime && endDt <= startDt) {
-        QMessageBox::warning(this, QStringLiteral("Scheduled Recording"),
-                             QStringLiteral("End time must be after start time."));
+        QMessageBox::warning(this, tr("Scheduled Recording"),
+                             tr("End time must be after start time."));
         return;
     }
 

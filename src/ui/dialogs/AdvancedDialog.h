@@ -69,6 +69,7 @@ private:
     void loadFromDraft();
     void refreshHotkeyErrors();
     void updateNamingPreview();
+    void updateLanguageNote();
     void updateRestartButton();
 
     Settings m_draft;
@@ -125,6 +126,7 @@ private:
 
     // Language
     QComboBox *m_languageCombo = nullptr;
+    QLabel *m_languageRestartNote = nullptr;
 
     // Hotkeys
     QWidget *m_hotkeyBanner = nullptr;

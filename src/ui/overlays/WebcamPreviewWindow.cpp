@@ -169,7 +169,7 @@ WebcamPreviewWindow::WebcamPreviewWindow(AppState *state, ObsEngine *obsEngine, 
     , m_obs(obsEngine)
 {
     setObjectName(QStringLiteral("WebcamPreviewWindow"));
-    setWindowTitle(QStringLiteral("Obscam Webcam Preview"));
+    setWindowTitle(tr("Obscam Webcam Preview"));
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     setMinimumSize(160, 120);
     resize(kDefaultW, kDefaultH);
@@ -309,7 +309,8 @@ void WebcamPreviewWindow::contextMenuEvent(QContextMenuEvent *event)
         "QMenu::item:selected { background-color: #2d5f9e; color: #ffffff; }"
         "QMenu::separator { height: 1px; background: #334356; margin: 4px 0; }"));
 
-    connect(menu.addAction(m_maximized ? QStringLiteral("Restore\tShift+Tab") : QStringLiteral("Maximize\tShift+Tab")),
+    connect(menu.addAction(m_maximized ? (tr("Restore") + QStringLiteral("\tShift+Tab"))
+                                       : (tr("Maximize") + QStringLiteral("\tShift+Tab"))),
             &QAction::triggered, this, &WebcamPreviewWindow::toggleMaximize);
     menu.addSeparator();
     auto addSize = [&](const QString &lbl, int w, int h) {
@@ -318,11 +319,11 @@ void WebcamPreviewWindow::contextMenuEvent(QContextMenuEvent *event)
             resize(w, h);
         });
     };
-    addSize(QStringLiteral("Small (240x135)"), 240, 135);
-    addSize(QStringLiteral("Medium (360x202)"), 360, 202);
-    addSize(QStringLiteral("Large (480x270)"), 480, 270);
+    addSize(tr("Small (240x135)"), 240, 135);
+    addSize(tr("Medium (360x202)"), 360, 202);
+    addSize(tr("Large (480x270)"), 480, 270);
     menu.addSeparator();
-    connect(menu.addAction(QStringLiteral("Close preview")), &QAction::triggered, this, &WebcamPreviewWindow::hidePreview);
+    connect(menu.addAction(tr("Close preview")), &QAction::triggered, this, &WebcamPreviewWindow::hidePreview);
     menu.exec(event->globalPos());
 }
 

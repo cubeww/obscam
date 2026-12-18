@@ -50,9 +50,8 @@ bool AutoStart::setEnabled(bool enabled, QString *errorOut)
     LONG rc = RegCreateKeyExW(HKEY_CURRENT_USER, kRunKeyPath, 0, nullptr, 0,
                               KEY_SET_VALUE | KEY_QUERY_VALUE, nullptr, &key, nullptr);
     if (rc != ERROR_SUCCESS) {
-        const QString msg = QStringLiteral("Unable to open Windows Run registry key (err=%1).").arg(rc);
-        Log::warning(kLogCategory, msg);
-        if (errorOut) *errorOut = msg;
+        Log::warning(kLogCategory, QStringLiteral("Unable to open Windows Run registry key (err=%1).").arg(rc));
+        if (errorOut) *errorOut = QCoreApplication::translate("Obscam", "Unable to open Windows Run registry key (err=%1).").arg(rc);
         return false;
     }
 
@@ -66,9 +65,8 @@ bool AutoStart::setEnabled(bool enabled, QString *errorOut)
         if (ok) {
             Log::info(kLogCategory, QStringLiteral("Enabled Windows startup entry: %1").arg(commandLine()));
         } else {
-            const QString msg = QStringLiteral("Failed to write Windows Run registry entry (err=%1).").arg(rc);
-            Log::warning(kLogCategory, msg);
-            if (errorOut) *errorOut = msg;
+            Log::warning(kLogCategory, QStringLiteral("Failed to write Windows Run registry entry (err=%1).").arg(rc));
+            if (errorOut) *errorOut = QCoreApplication::translate("Obscam", "Failed to write Windows Run registry entry (err=%1).").arg(rc);
         }
     } else {
         rc = RegDeleteValueW(key, kValueName);
@@ -78,9 +76,8 @@ bool AutoStart::setEnabled(bool enabled, QString *errorOut)
                 Log::info(kLogCategory, QStringLiteral("Removed Windows startup entry."));
             }
         } else {
-            const QString msg = QStringLiteral("Failed to remove Windows Run registry entry (err=%1).").arg(rc);
-            Log::warning(kLogCategory, msg);
-            if (errorOut) *errorOut = msg;
+            Log::warning(kLogCategory, QStringLiteral("Failed to remove Windows Run registry entry (err=%1).").arg(rc));
+            if (errorOut) *errorOut = QCoreApplication::translate("Obscam", "Failed to remove Windows Run registry entry (err=%1).").arg(rc);
         }
     }
 

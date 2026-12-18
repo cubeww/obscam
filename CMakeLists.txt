@@ -47,7 +47,7 @@ set(CMAKE_MAP_IMPORTED_CONFIG_RELEASE RelWithDebInfo Release "")
 set(CMAKE_MAP_IMPORTED_CONFIG_MINSIZEREL RelWithDebInfo Release "")
 set(CMAKE_MAP_IMPORTED_CONFIG_RELWITHDEBINFO RelWithDebInfo Release "")
 
-find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Widgets Svg SvgWidgets Multimedia)
+find_package(Qt6 6.11 REQUIRED COMPONENTS Core Gui Widgets Svg SvgWidgets Multimedia LinguistTools)
 find_package(libobs CONFIG REQUIRED)
 find_package(ObsFFmpeg REQUIRED)
 
@@ -62,6 +62,8 @@ add_library(obscam_core STATIC
     src/core/AppState.cpp
     src/core/FormatPresets.h
     src/core/FormatPresets.cpp
+    src/core/I18n.h
+    src/core/I18n.cpp
     src/core/Log.h
     src/core/Log.cpp
     src/core/OutputNaming.h
@@ -316,6 +318,27 @@ if(MSVC)
         )
     endforeach()
 endif()
+
+set(OBSCAM_TRANSLATIONS_DIR "${OBSCAM_STAGE_DIR}/data/translations")
+set(OBSCAM_TS_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/translations/obscam_zh_CN.ts"
+)
+set(OBSCAM_QM_FILES)
+foreach(_ts IN LISTS OBSCAM_TS_FILES)
+    get_filename_component(_ts_name "${_ts}" NAME_WE)
+    set(_qm "${OBSCAM_TRANSLATIONS_DIR}/${_ts_name}.qm")
+    add_custom_command(
+        OUTPUT "${_qm}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${OBSCAM_TRANSLATIONS_DIR}"
+        COMMAND Qt6::lrelease -silent "${_ts}" -qm "${_qm}"
+        DEPENDS "${_ts}"
+        COMMENT "Compiling translation ${_ts_name}.qm"
+        VERBATIM
+    )
+    list(APPEND OBSCAM_QM_FILES "${_qm}")
+endforeach()
+add_custom_target(obscam_translations DEPENDS ${OBSCAM_QM_FILES})
+add_dependencies(obscam obscam_translations)
 
 include(StageRuntime)
 obscam_configure_runtime_staging(obscam

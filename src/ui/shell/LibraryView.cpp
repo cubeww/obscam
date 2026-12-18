@@ -7,6 +7,7 @@
 
 #include <QAbstractListModel>
 #include <QCollator>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -217,7 +218,7 @@ public:
         : QLineEdit(parent)
     {
         setObjectName(QStringLiteral("InlineRenameEdit"));
-        setAccessibleName(QStringLiteral("Rename file"));
+        setAccessibleName(QCoreApplication::translate("Obscam", "Rename file"));
         setFrame(false);
         setStyleSheet(QStringLiteral(
             "QLineEdit#InlineRenameEdit {"
@@ -756,8 +757,8 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     m_subMenuBtn->setText(QStringLiteral(">"));
     m_subMenuBtn->setFixedSize(16, 20);
     m_subMenuBtn->setCursor(Qt::PointingHandCursor);
-    m_subMenuBtn->setToolTip(QStringLiteral("Browse subfolders"));
-    m_subMenuBtn->setAccessibleName(QStringLiteral("Browse subfolders"));
+    m_subMenuBtn->setToolTip(tr("Browse subfolders"));
+    m_subMenuBtn->setAccessibleName(tr("Browse subfolders"));
     connect(m_subMenuBtn, &QToolButton::clicked, this, &LibraryView::showSubfolderMenu);
     bar->addWidget(m_subMenuBtn);
 
@@ -772,8 +773,8 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     m_folderBtn->setFixedSize(22, 22);
     m_folderBtn->setIcon(makeTintedIcon(QStringLiteral("folder"), {14, 14}, QColor(0x94, 0xa3, 0xb8)));
     m_folderBtn->setIconSize({14, 14});
-    m_folderBtn->setToolTip(QStringLiteral("Change output folder"));
-    m_folderBtn->setAccessibleName(QStringLiteral("Change output folder"));
+    m_folderBtn->setToolTip(tr("Change output folder"));
+    m_folderBtn->setAccessibleName(tr("Change output folder"));
     m_folderBtn->setCursor(Qt::PointingHandCursor);
     connect(m_folderBtn, &QToolButton::clicked, this, &LibraryView::chooseFolder);
     bar->addWidget(m_folderBtn);
@@ -784,8 +785,8 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     m_listBtn->setObjectName(QStringLiteral("ToolbarIconBtn"));
     m_listBtn->setFixedSize(24, 22);
     m_listBtn->setIconSize({14, 14});
-    m_listBtn->setToolTip(QStringLiteral("List view"));
-    m_listBtn->setAccessibleName(QStringLiteral("List view"));
+    m_listBtn->setToolTip(tr("List view"));
+    m_listBtn->setAccessibleName(tr("List view"));
     m_listBtn->setCursor(Qt::PointingHandCursor);
     connect(m_listBtn, &QToolButton::clicked, this, [this]() {
         m_state->updateSettings([](Settings &s) { s.ui.libraryGridView = false; });
@@ -796,8 +797,8 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     m_gridBtn->setObjectName(QStringLiteral("ToolbarIconBtn"));
     m_gridBtn->setFixedSize(24, 22);
     m_gridBtn->setIconSize({14, 14});
-    m_gridBtn->setToolTip(QStringLiteral("Thumbnail view"));
-    m_gridBtn->setAccessibleName(QStringLiteral("Thumbnail view"));
+    m_gridBtn->setToolTip(tr("Thumbnail view"));
+    m_gridBtn->setAccessibleName(tr("Thumbnail view"));
     m_gridBtn->setCursor(Qt::PointingHandCursor);
     connect(m_gridBtn, &QToolButton::clicked, this, [this]() {
         m_state->updateSettings([](Settings &s) { s.ui.libraryGridView = true; });
@@ -836,11 +837,11 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
 
     m_listView = new detail::LibraryListView(std::move(cb), listFrame);
     if (m_kind == MediaKind::Video) {
-        m_listView->setAccessibleName(QStringLiteral("Videos list"));
+        m_listView->setAccessibleName(tr("Videos list"));
     } else if (m_kind == MediaKind::Audio) {
-        m_listView->setAccessibleName(QStringLiteral("Audios list"));
+        m_listView->setAccessibleName(tr("Audios list"));
     } else {
-        m_listView->setAccessibleName(QStringLiteral("Images list"));
+        m_listView->setAccessibleName(tr("Images list"));
     }
     m_listView->setModel(m_model);
     m_listView->setItemDelegate(m_delegate);
@@ -854,10 +855,10 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
 
     auto *vpLayout = new QVBoxLayout(m_listView->viewport());
     vpLayout->setContentsMargins(16, 16, 16, 16);
-    QString kindWord = QStringLiteral("videos");
-    if (m_kind == MediaKind::Audio) kindWord = QStringLiteral("audios");
-    else if (m_kind == MediaKind::Image) kindWord = QStringLiteral("images");
-    m_emptyLabel = new QLabel(QStringLiteral("No %1 found in this folder.").arg(kindWord), m_listView->viewport());
+    QString kindWord = tr("videos");
+    if (m_kind == MediaKind::Audio) kindWord = tr("audios");
+    else if (m_kind == MediaKind::Image) kindWord = tr("images");
+    m_emptyLabel = new QLabel(tr("No %1 found in this folder.").arg(kindWord), m_listView->viewport());
     m_emptyLabel->setObjectName(QStringLiteral("MutedNote"));
     m_emptyLabel->setAlignment(Qt::AlignCenter);
     m_emptyLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
@@ -888,7 +889,7 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     footer->addWidget(m_statusLabel);
     footer->addStretch();
 
-    m_sortBtn = new QPushButton(QStringLiteral(" Sort by Date"), this);
+    m_sortBtn = new QPushButton(QStringLiteral(" ") + tr("Sort by Date"), this);
     m_sortBtn->setObjectName(QStringLiteral("QuickLinkBtn"));
     m_sortBtn->setIcon(makeTintedIcon(QStringLiteral("view-list"), {12, 12}, QColor(0x94, 0xa3, 0xb8)));
     m_sortBtn->setIconSize({12, 12});
@@ -907,7 +908,7 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     right->addWidget(m_preview);
     right->addSpacing(12);
 
-    auto *infoHeading = new QLabel(QStringLiteral("Media info"), this);
+    auto *infoHeading = new QLabel(tr("Media info"), this);
     infoHeading->setStyleSheet(QStringLiteral("color:#e2e8f0; font-size:12px; font-weight:600;"));
     right->addWidget(infoHeading);
     right->addSpacing(6);
@@ -936,15 +937,15 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
                                          QColor(0xcb, 0xd5, 0xe1), QColor(0x52, 0x62, 0x77)));
     m_trashBtn->setIconSize({16, 16});
     m_trashBtn->setEnabled(false);
-    m_trashBtn->setToolTip(QStringLiteral("Delete (Del)"));
-    m_trashBtn->setAccessibleName(QStringLiteral("Delete"));
+    m_trashBtn->setToolTip(tr("Delete (Del)"));
+    m_trashBtn->setAccessibleName(tr("Delete"));
     m_trashBtn->setCursor(Qt::PointingHandCursor);
     connect(m_trashBtn, &QToolButton::clicked, this, &LibraryView::deleteSelected);
     iconRow->addWidget(m_trashBtn);
     right->addLayout(iconRow);
     right->addSpacing(6);
 
-    m_primaryBtn = new QPushButton(m_kind == MediaKind::Image ? QStringLiteral("Open") : QStringLiteral("Play"), this);
+    m_primaryBtn = new QPushButton(m_kind == MediaKind::Image ? tr("Open") : tr("Play"), this);
     m_primaryBtn->setObjectName(QStringLiteral("ActionBtn"));
     m_primaryBtn->setFixedSize(150, 29);
     m_primaryBtn->setEnabled(false);
@@ -953,7 +954,7 @@ LibraryView::LibraryView(MediaKind kind, AppState *state, LibraryIndex *index, Q
     right->addWidget(m_primaryBtn);
     right->addSpacing(6);
 
-    m_editBtn = new QPushButton(QStringLiteral("Edit"), this);
+    m_editBtn = new QPushButton(tr("Edit"), this);
     m_editBtn->setObjectName(QStringLiteral("ActionBtn"));
     m_editBtn->setFixedSize(150, 29);
     m_editBtn->setEnabled(false);
@@ -1028,13 +1029,13 @@ void LibraryView::refreshFromState()
 
     switch (s.ui.librarySort) {
     case LibrarySort::Date:
-        m_sortBtn->setText(QStringLiteral(" Sort by Date"));
+        m_sortBtn->setText(QStringLiteral(" ") + tr("Sort by Date"));
         break;
     case LibrarySort::Name:
-        m_sortBtn->setText(QStringLiteral(" Sort by Name"));
+        m_sortBtn->setText(QStringLiteral(" ") + tr("Sort by Name"));
         break;
     case LibrarySort::Size:
-        m_sortBtn->setText(QStringLiteral(" Sort by Size"));
+        m_sortBtn->setText(QStringLiteral(" ") + tr("Sort by Size"));
         break;
     }
 
@@ -1058,7 +1059,7 @@ void LibraryView::refreshPathBar()
 
     const int maxRootPx = hasSub ? 210 : 308;
     m_rootPathBtn->setText(m_rootPathBtn->fontMetrics().elidedText(root, Qt::ElideMiddle, maxRootPx));
-    m_rootPathBtn->setToolTip(hasSub ? QStringLiteral("Return to %1").arg(root) : root);
+    m_rootPathBtn->setToolTip(hasSub ? tr("Return to %1").arg(root) : root);
 
     m_subPathLabel->setVisible(hasSub);
     if (hasSub) {
@@ -1189,7 +1190,7 @@ void LibraryView::updateInspector()
     }
     if (count > 1) {
         m_preview->showPlaceholder();
-        m_infoLabel->setText(QStringLiteral("%1 selected").arg(count));
+        m_infoLabel->setText(tr("%1 selected").arg(count));
         m_infoLabel->setStyleSheet(QStringLiteral("color:#cbd5e1; font-size:12px;"));
         return;
     }
@@ -1237,14 +1238,14 @@ void LibraryView::updateFooter()
         }
     }
     m_statusLabel->setToolTip({});
-    m_statusLabel->setText(count == 1 ? QStringLiteral("1 item selected")
-                                      : QStringLiteral("%1 items selected").arg(count));
+    m_statusLabel->setText(count == 1 ? tr("1 item selected")
+                                      : tr("%1 items selected").arg(count));
 }
 
 void LibraryView::chooseFolder()
 {
     const QString current = m_state->settings().general.outputFolder;
-    const QString chosen = QFileDialog::getExistingDirectory(this, QStringLiteral("Select Output Folder"), current);
+    const QString chosen = QFileDialog::getExistingDirectory(this, tr("Select Output Folder"), current);
     if (!chosen.isEmpty()) {
         m_state->updateSettings([chosen](Settings &s) {
             s.general.outputFolder = QDir::toNativeSeparators(chosen);
@@ -1262,14 +1263,14 @@ void LibraryView::showSubfolderMenu()
 
     const QString curSub = m_index->currentSubfolderName();
     if (!curSub.isEmpty()) {
-        QAction *rootAct = menu.addAction(QStringLiteral("Output folder"));
+        QAction *rootAct = menu.addAction(tr("Output folder"));
         connect(rootAct, &QAction::triggered, this, [this]() { m_index->setSubfolder({}); });
         menu.addSeparator();
     }
 
     const QStringList subs = m_index->immediateSubfolders();
     if (subs.isEmpty()) {
-        QAction *noneAct = menu.addAction(QStringLiteral("No subfolders"));
+        QAction *noneAct = menu.addAction(tr("No subfolders"));
         noneAct->setEnabled(false);
     } else {
         for (const QString &sub : subs) {
@@ -1281,7 +1282,7 @@ void LibraryView::showSubfolderMenu()
     }
 
     menu.addSeparator();
-    QAction *openAct = menu.addAction(QStringLiteral("Open output folder"));
+    QAction *openAct = menu.addAction(tr("Open output folder"));
     connect(openAct, &QAction::triggered, this, [this]() {
         platform::openFolderInExplorer(m_index->currentFolder());
     });
@@ -1301,9 +1302,9 @@ void LibraryView::showSortMenu()
             m_state->updateSettings([sort](Settings &s) { s.ui.librarySort = sort; });
         });
     };
-    addSort(QStringLiteral("Sort by Date"), LibrarySort::Date);
-    addSort(QStringLiteral("Sort by Name"), LibrarySort::Name);
-    addSort(QStringLiteral("Sort by Size"), LibrarySort::Size);
+    addSort(tr("Sort by Date"), LibrarySort::Date);
+    addSort(tr("Sort by Name"), LibrarySort::Name);
+    addSort(tr("Sort by Size"), LibrarySort::Size);
     menu.exec(m_sortBtn->mapToGlobal(QPoint(0, -menu.sizeHint().height())));
 }
 
@@ -1327,33 +1328,33 @@ void LibraryView::showContextMenu(const QPoint &viewportPos)
     menu.setObjectName(QStringLiteral("LibraryMenu"));
 
     if (hit.isValid() && selCount > 0) {
-        QAction *primary = menu.addAction(m_kind == MediaKind::Image ? QStringLiteral("Open") : QStringLiteral("Play"));
+        QAction *primary = menu.addAction(m_kind == MediaKind::Image ? tr("Open") : tr("Play"));
         primary->setEnabled(selCount == 1);
         connect(primary, &QAction::triggered, this, &LibraryView::activateSelected);
 
         // Bandicam exposes Edit inside the Video context menu only; Audio and
         // Image retain Edit on the right-hand inspector pane (B129/B349/B351).
         if (m_kind == MediaKind::Video) {
-            QAction *editAct = menu.addAction(QStringLiteral("Edit"));
+            QAction *editAct = menu.addAction(tr("Edit"));
             editAct->setEnabled(selCount == 1);
             connect(editAct, &QAction::triggered, this, &LibraryView::editSelected);
         }
 
         menu.addSeparator();
 
-        QAction *renameAct = menu.addAction(QStringLiteral("Rename"));
+        QAction *renameAct = menu.addAction(tr("Rename"));
         renameAct->setShortcut(QKeySequence(Qt::Key_F2));
         renameAct->setShortcutVisibleInContextMenu(true);
         renameAct->setEnabled(selCount == 1);
         connect(renameAct, &QAction::triggered, this, &LibraryView::startRenameSelected);
 
-        QAction *delAct = menu.addAction(QStringLiteral("Delete"));
+        QAction *delAct = menu.addAction(tr("Delete"));
         delAct->setShortcut(QKeySequence::Delete);
         delAct->setShortcutVisibleInContextMenu(true);
         delAct->setEnabled(selCount >= 1);
         connect(delAct, &QAction::triggered, this, &LibraryView::deleteSelected);
 
-        QAction *allAct = menu.addAction(QStringLiteral("Select all"));
+        QAction *allAct = menu.addAction(tr("Select all"));
         allAct->setShortcut(QKeySequence::SelectAll);
         allAct->setShortcutVisibleInContextMenu(true);
         allAct->setEnabled(total > 0);
@@ -1361,7 +1362,7 @@ void LibraryView::showContextMenu(const QPoint &viewportPos)
 
         menu.addSeparator();
 
-        QAction *folderAct = menu.addAction(QStringLiteral("Open output folder"));
+        QAction *folderAct = menu.addAction(tr("Open output folder"));
         connect(folderAct, &QAction::triggered, this, [this, paths]() {
             if (paths.size() == 1) {
                 platform::revealFileInExplorer(paths.first());
@@ -1370,13 +1371,13 @@ void LibraryView::showContextMenu(const QPoint &viewportPos)
             }
         });
     } else {
-        QAction *allAct = menu.addAction(QStringLiteral("Select all"));
+        QAction *allAct = menu.addAction(tr("Select all"));
         allAct->setShortcut(QKeySequence::SelectAll);
         allAct->setShortcutVisibleInContextMenu(true);
         allAct->setEnabled(total > 0);
         connect(allAct, &QAction::triggered, this, &LibraryView::selectAllItems);
 
-        QAction *refreshAct = menu.addAction(QStringLiteral("Refresh"));
+        QAction *refreshAct = menu.addAction(tr("Refresh"));
         refreshAct->setShortcut(QKeySequence(Qt::Key_F5));
         refreshAct->setShortcutVisibleInContextMenu(true);
         connect(refreshAct, &QAction::triggered, this, [this]() {
@@ -1385,7 +1386,7 @@ void LibraryView::showContextMenu(const QPoint &viewportPos)
 
         menu.addSeparator();
 
-        QAction *folderAct = menu.addAction(QStringLiteral("Open output folder"));
+        QAction *folderAct = menu.addAction(tr("Open output folder"));
         connect(folderAct, &QAction::triggered, this, [this]() {
             if (m_index) platform::openFolderInExplorer(m_index->currentFolder());
         });
@@ -1432,7 +1433,7 @@ void LibraryView::performRename(const QString &oldPath, const QString &rawInput)
     QString input = rawInput.trimmed();
     if (input.isEmpty()) {
         showNativeMessage(this, QMessageBox::Warning, QStringLiteral("Obscam"),
-                          QStringLiteral("File name cannot be empty."));
+                          tr("File name cannot be empty."));
         m_listView->setFocus();
         return;
     }
@@ -1447,7 +1448,7 @@ void LibraryView::performRename(const QString &oldPath, const QString &rawInput)
     if (stem.isEmpty() || input == QLatin1String(".") || input == QLatin1String("..")
         || input.endsWith(QLatin1Char('.'))) {
         showNativeMessage(this, QMessageBox::Warning, QStringLiteral("Obscam"),
-                          QStringLiteral("The file name is invalid."));
+                          tr("The file name is invalid."));
         m_listView->setFocus();
         return;
     }
@@ -1455,14 +1456,14 @@ void LibraryView::performRename(const QString &oldPath, const QString &rawInput)
     static const QRegularExpression kIllegal(QStringLiteral(R"([<>:"/\\|?*\x00-\x1F])"));
     if (kIllegal.match(input).hasMatch()) {
         showNativeMessage(this, QMessageBox::Warning, QStringLiteral("Obscam"),
-                          QStringLiteral("A file name cannot contain any of the following characters:\n\\ / : * ? \" < > |"));
+                          tr("A file name cannot contain any of the following characters:\n\\ / : * ? \" < > |"));
         m_listView->setFocus();
         return;
     }
 
     if (isReservedWindowsName(stem)) {
         showNativeMessage(this, QMessageBox::Warning, QStringLiteral("Obscam"),
-                          QStringLiteral("The specified file name is reserved by Windows."));
+                          tr("The specified file name is reserved by Windows."));
         m_listView->setFocus();
         return;
     }
@@ -1471,7 +1472,7 @@ void LibraryView::performRename(const QString &oldPath, const QString &rawInput)
     QString err;
     if (!platform::renameFileExclusive(oldPath, newPath, &err)) {
         showNativeMessage(this, QMessageBox::Critical, QStringLiteral("Obscam"),
-                          err.isEmpty() ? QStringLiteral("Unable to rename file.") : err);
+                          err.isEmpty() ? tr("Unable to rename file.") : err);
         const QString oldKey = LibraryIndex::canonicalKey(oldPath);
         restoreSelection({oldKey}, oldKey);
         updateInspector();
@@ -1499,10 +1500,10 @@ void LibraryView::deleteSelected()
     m_modalBusy = true;
     const auto unlock = qScopeGuard([this]() { m_modalBusy = false; });
 
-    const QString title = paths.size() == 1 ? QStringLiteral("Delete File") : QStringLiteral("Delete Files");
+    const QString title = paths.size() == 1 ? tr("Delete File") : tr("Delete Files");
     const QString prompt = paths.size() == 1
-                               ? QStringLiteral("Move \"%1\" to the Recycle Bin?").arg(QFileInfo(paths.first()).fileName())
-                               : QStringLiteral("Move %1 selected items to the Recycle Bin?").arg(paths.size());
+                               ? tr("Move \"%1\" to the Recycle Bin?").arg(QFileInfo(paths.first()).fileName())
+                               : tr("Move %1 selected items to the Recycle Bin?").arg(paths.size());
     const auto ans = showNativeMessage(this, QMessageBox::Question, title, prompt,
                                        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
     if (ans != QMessageBox::Yes) {
@@ -1526,7 +1527,7 @@ void LibraryView::deleteSelected()
     }
     if (!failures.isEmpty()) {
         showNativeMessage(this, QMessageBox::Warning, QStringLiteral("Obscam"),
-                          QStringLiteral("Some items could not be moved to the Recycle Bin:\n%1").arg(failures.join(QLatin1Char('\n'))));
+                          tr("Some items could not be moved to the Recycle Bin:\n%1").arg(failures.join(QLatin1Char('\n'))));
     }
     m_listView->setFocus();
 }

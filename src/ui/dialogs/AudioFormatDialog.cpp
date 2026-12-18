@@ -19,7 +19,7 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
     : QDialog(nullptr)
     , m_draft(current)
 {
-    setWindowTitle(QStringLiteral("Format settings"));
+    setWindowTitle(tr("Format settings"));
     setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     setWindowModality(Qt::ApplicationModal);
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
@@ -41,7 +41,7 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
     root->setContentsMargins(12, 12, 12, 12);
     root->setSpacing(12);
 
-    auto *ftBox = new QGroupBox(QStringLiteral("File Type"), this);
+    auto *ftBox = new QGroupBox(tr("File Type"), this);
     auto *ftl = new QHBoxLayout(ftBox);
     ftl->setContentsMargins(16, 12, 16, 12);
     m_mp3Radio = new QRadioButton(QStringLiteral("MP3"), ftBox);
@@ -67,7 +67,7 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
     ftl->addStretch();
     root->addWidget(ftBox);
 
-    auto *aBox = new QGroupBox(QStringLiteral("Audio"), this);
+    auto *aBox = new QGroupBox(tr("Audio"), this);
     auto *ag = new QGridLayout(aBox);
     ag->setContentsMargins(14, 14, 14, 14);
     ag->setHorizontalSpacing(8);
@@ -81,17 +81,17 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
         return l;
     };
 
-    ag->addWidget(lbl(QStringLiteral("Channels")), 0, 0);
+    ag->addWidget(lbl(tr("Channels")), 0, 0);
     m_channelsCombo = new QComboBox(aBox);
-    m_channelsCombo->addItem(QStringLiteral("Stereo"), 2);
-    m_channelsCombo->addItem(QStringLiteral("Mono"), 1);
+    m_channelsCombo->addItem(tr("Stereo"), 2);
+    m_channelsCombo->addItem(tr("Mono"), 1);
     m_channelsCombo->setCurrentIndex(m_draft.channels == 1 ? 1 : 0);
     connect(m_channelsCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         m_draft.channels = m_channelsCombo->itemData(idx).toInt();
     });
     ag->addWidget(m_channelsCombo, 0, 1);
 
-    ag->addWidget(lbl(QStringLiteral("Frequency")), 1, 0);
+    ag->addWidget(lbl(tr("Frequency")), 1, 0);
     m_freqCombo = new QComboBox(aBox);
     for (int hz : {22050, 24000, 32000, 44100, 48000}) {
         m_freqCombo->addItem(QString::number(hz), hz);
@@ -104,7 +104,7 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
     ag->addWidget(m_freqCombo, 1, 1);
     ag->addWidget(new QLabel(QStringLiteral("Hz"), aBox), 1, 2);
 
-    m_bitrateLabel = lbl(QStringLiteral("Bitrate"));
+    m_bitrateLabel = lbl(tr("Bitrate"));
     ag->addWidget(m_bitrateLabel, 2, 0);
     m_bitrateCombo = new QComboBox(aBox);
     for (int br : {64, 96, 128, 160, 192, 256, 320}) {
@@ -124,10 +124,10 @@ AudioFormatDialog::AudioFormatDialog(const AudioFormatSettings &current, QWidget
 
     auto *btns = new QHBoxLayout();
     btns->addStretch();
-    auto *okBtn = new QPushButton(QStringLiteral("OK"), this);
+    auto *okBtn = new QPushButton(tr("OK"), this);
     okBtn->setDefault(true);
     okBtn->setFixedSize(92, 26);
-    auto *cancelBtn = new QPushButton(QStringLiteral("Cancel"), this);
+    auto *cancelBtn = new QPushButton(tr("Cancel"), this);
     cancelBtn->setFixedSize(92, 26);
     connect(okBtn, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancelBtn, &QPushButton::clicked, this, &QDialog::reject);

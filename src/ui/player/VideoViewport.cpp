@@ -16,7 +16,7 @@ VideoViewport::VideoViewport(QWidget *parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMinimumSize(320, 180);
 
-    m_openBtn = new QPushButton(QStringLiteral("Open media"), this);
+    m_openBtn = new QPushButton(tr("Open media"), this);
     m_openBtn->setObjectName(QStringLiteral("PlayerCenterOpenBtn"));
     m_openBtn->setFixedSize(192, 42);
     m_openBtn->setCursor(Qt::PointingHandCursor);

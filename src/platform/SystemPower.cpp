@@ -2,6 +2,8 @@
 
 #include "core/Log.h"
 
+#include <QCoreApplication>
+
 #ifdef _WIN32
 #include <windows.h>
 #include <powrprof.h>
@@ -78,9 +80,8 @@ bool SystemPower::hibernate(QString *errorOut)
 {
 #ifdef _WIN32
     if (!canHibernate()) {
-        const QString msg = QStringLiteral("Hibernation is disabled on this system.");
-        Log::warning(kLogCategory, msg);
-        if (errorOut) *errorOut = msg;
+        Log::warning(kLogCategory, QStringLiteral("Hibernation is disabled on this system."));
+        if (errorOut) *errorOut = QCoreApplication::translate("Obscam", "Hibernation is disabled on this system.");
         return false;
     }
     if (!acquireShutdownPrivilege(errorOut)) {
