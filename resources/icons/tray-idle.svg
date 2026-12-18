@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Obscam idle</title>
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="-126" x2="0" y2="126">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#EDF0F5"/>
+      <stop offset="1" stop-color="#C8CED8"/>
+    </linearGradient>
+    <linearGradient id="disc" gradientUnits="userSpaceOnUse" x1="0" y1="-115" x2="0" y2="115">
+      <stop offset="0" stop-color="#292B36"/>
+      <stop offset="0.5" stop-color="#13141B"/>
+      <stop offset="1" stop-color="#0C0D13"/>
+    </linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="100">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#F7F9FF"/>
+      <stop offset="1" stop-color="#CBD2DF"/>
+    </linearGradient>
+    <linearGradient id="center" gradientUnits="userSpaceOnUse" x1="-15" y1="-46" x2="11" y2="46">
+      <stop offset="0" stop-color="#89FF04"/>
+      <stop offset="0.52" stop-color="#75E601"/>
+      <stop offset="1" stop-color="#4AAE01"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(128 128)">
+    <circle cx="0" cy="0" r="125" fill="url(#rim)"/>
+    <circle cx="0" cy="0" r="116" fill="url(#disc)"/>
+    <path fill="url(#silver)" transform="rotate(-6)" d="M -59.76 -34.5 C -40 -104 78 -95 103 17 92 -9 72 -26 59.76 -34.5 C 110.07 17.36 43.27 115.05 -66.22 80.7 -38.21 84.17 -13.48 75.35 0 69 C -70.07 86.64 -121.27 -20.05 -36.78 -97.7 -53.79 -75.17 -58.52 -49.35 -59.76 -34.5Z"/>
+    <circle cx="0" cy="0" r="56" fill="url(#disc)"/>
+    <circle cx="0" cy="0" r="44" fill="url(#center)"/>
+  </g>
+</svg>

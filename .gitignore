@@ -1,0 +1,49 @@
+# Build outputs
+/build/
+/out/
+/dist/
+cmake-build-*/
+CMakeUserPresets.json
+
+# IDE & editor
+/.vs/
+/.vscode/
+/.idea/
+*.user
+*.user.*
+*.suo
+*.sln
+*.vcxproj*
+*.filters
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+.clangd/
+compile_commands.json
+
+# Local dependency caches
+/third_party/
+/deps/
+/vcpkg_installed/
+
+# Compiled artifacts & runtime logs
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.log
+*.dmp
+
+# Local reference material & QA reports
+/docs/bandicam/
+/docs/qa/
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
