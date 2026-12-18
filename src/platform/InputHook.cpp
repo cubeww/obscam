@@ -7,6 +7,7 @@
 #include <QMetaObject>
 #include <QStringList>
 #include <QtMath>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -68,6 +69,23 @@ bool isPureModifierVk(quint32 vk)
 #endif
 }
 
+int64_t monotonicNowNs()
+{
+#ifdef _WIN32
+    static const uint64_t freq = []() -> uint64_t {
+        LARGE_INTEGER f{};
+        return (QueryPerformanceFrequency(&f) && f.QuadPart > 0) ? static_cast<uint64_t>(f.QuadPart) : 1ULL;
+    }();
+    LARGE_INTEGER now{};
+    QueryPerformanceCounter(&now);
+    const uint64_t ticks = static_cast<uint64_t>(now.QuadPart);
+    return static_cast<int64_t>((ticks / freq) * 1000000000ULL + ((ticks % freq) * 1000000000ULL) / freq);
+#else
+    using namespace std::chrono;
+    return duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
+#endif
+}
+
 } // namespace
 
 std::atomic<InputHook *> InputHook::s_instance{nullptr};
@@ -80,6 +98,7 @@ InputHook::InputHook(QObject *parent)
 
 InputHook::~InputHook()
 {
+    m_rawClickFn.store(nullptr, std::memory_order_release);
     setMouseEnabled(false);
     m_keystrokeEnabled = false;
     m_pttEnabled = false;
@@ -111,6 +130,11 @@ void InputHook::setMouseEnabled(bool enabled)
 #else
     Q_UNUSED(enabled)
 #endif
+}
+
+void InputHook::setRawClickCallback(RawClickFn fn)
+{
+    m_rawClickFn.store(fn, std::memory_order_release);
 }
 
 void InputHook::setKeyboardEnabled(bool enabled)
@@ -229,6 +253,9 @@ intptr_t __stdcall InputHook::mouseProc(int nCode, uintptr_t wParam, intptr_t lP
             else if (wParam == WM_RBUTTONDOWN) btn = 1;
             else if (wParam == WM_MBUTTONDOWN) btn = 2;
             if (btn >= 0) {
+                if (RawClickFn fn = self->m_rawClickFn.load(std::memory_order_acquire)) {
+                    fn(btn, ms->pt.x, ms->pt.y, monotonicNowNs());
+                }
                 const QPoint pt(ms->pt.x, ms->pt.y);
                 QMetaObject::invokeMethod(self, [self, btn, pt]() {
                     emit self->mousePressed(btn, pt);

@@ -31,6 +31,7 @@ AroundMouseTracker::AroundMouseTracker(AppState *state, QObject *parent)
     , m_state(state)
 {
     m_timer = new QTimer(this);
+    m_timer->setTimerType(Qt::PreciseTimer);
     m_timer->setInterval(16);
     connect(m_timer, &QTimer::timeout, this, &AroundMouseTracker::onTick);
 }

@@ -52,6 +52,7 @@ constexpr int kLensPad = 2;
 constexpr int kLensPillGap = 8;
 constexpr int kLensPillHeight = 24;
 constexpr int kLensCursorOffset = 26;
+constexpr qint64 kDragCoalesceMs = 6;
 
 QImage grabPhysicalPatch(const QRect &sampleRect, const QRect &virtualBounds)
 {
@@ -243,21 +244,41 @@ public:
         }
     }
 
-    void present(const QPoint &focusPhys, const QPoint &cursorPhys, const QRect &innerRectPhys,
-                 const QColor &borderColor, bool showBorder)
+    void beginDrag(const QRect &displayPhys)
     {
-        const QRect virt = platform::DisplayInfo::virtualPhysicalBounds();
+        ensureSnapshot(displayPhys);
+    }
+
+    void endDrag()
+    {
+        if (isVisible()) {
+            hide();
+        }
+        m_snapshot = QImage();
+        m_snapshotRectPhys = QRect();
+    }
+
+    void present(const QPoint &focusPhys, const QPoint &cursorPhys, const QRect &innerRectPhys,
+                 const QColor &borderColor, bool showBorder,
+                 const QRect &dispPhys, const QRect &dispLog, qreal dpr)
+    {
+        if (!m_snapshotRectPhys.isValid() || !m_snapshotRectPhys.contains(focusPhys)) {
+            if (dispPhys.isValid() && dispPhys != m_snapshotRectPhys) {
+                ensureSnapshot(dispPhys);
+            }
+        }
         m_sampleRectPhys = QRect(focusPhys.x() - kLensSampleSpan / 2,
                                  focusPhys.y() - kLensSampleSpan / 2,
                                  kLensSampleSpan, kLensSampleSpan);
-        m_patch = grabPhysicalPatch(m_sampleRectPhys, virt);
         m_innerRectPhys = innerRectPhys;
         m_borderColor = borderColor;
         m_showBorder = showBorder;
 
-        const QPoint curLog = platform::DisplayInfo::physicalToLogical(cursorPhys);
-        const QRect dispLog = platform::DisplayInfo::physicalToLogical(
-            platform::DisplayInfo::displayContaining(cursorPhys).physicalRect);
+        const qreal scale = (dpr > 0.0) ? dpr : 1.0;
+        const QPoint curLog = dispPhys.isValid()
+                                  ? QPoint(dispLog.x() + qRound((cursorPhys.x() - dispPhys.x()) / scale),
+                                           dispLog.y() + qRound((cursorPhys.y() - dispPhys.y()) / scale))
+                                  : platform::DisplayInfo::physicalToLogical(cursorPhys);
         int x = curLog.x() + kLensCursorOffset;
         int y = curLog.y() + kLensCursorOffset;
         if (x + width() > dispLog.x() + dispLog.width() - 4) {
@@ -268,7 +289,10 @@ public:
         }
         const int maxX = qMax(dispLog.x(), dispLog.x() + dispLog.width() - width());
         const int maxY = qMax(dispLog.y(), dispLog.y() + dispLog.height() - height());
-        move(qBound(dispLog.x(), x, maxX), qBound(dispLog.y(), y, maxY));
+        const QPoint nextPos(qBound(dispLog.x(), x, maxX), qBound(dispLog.y(), y, maxY));
+        if (pos() != nextPos) {
+            move(nextPos);
+        }
 
         if (!isVisible()) {
             show();
@@ -292,8 +316,16 @@ protected:
         p.setClipPath(clip);
         p.setRenderHint(QPainter::SmoothPixmapTransform, false);
         p.fillRect(circleRect, Qt::black);
-        if (!m_patch.isNull()) {
-            p.drawImage(circleRect, m_patch);
+        if (!m_snapshot.isNull() && m_snapshotRectPhys.isValid()) {
+            const QRect clipped = m_sampleRectPhys.intersected(m_snapshotRectPhys);
+            if (clipped.isValid()) {
+                const QRect src(clipped.topLeft() - m_snapshotRectPhys.topLeft(), clipped.size());
+                const QRectF dst(circleRect.x() + (clipped.x() - m_sampleRectPhys.x()) * kLensZoom,
+                                 circleRect.y() + (clipped.y() - m_sampleRectPhys.y()) * kLensZoom,
+                                 clipped.width() * kLensZoom,
+                                 clipped.height() * kLensZoom);
+                p.drawImage(dst, m_snapshot, src);
+            }
         }
 
         // Overlay the exact zoomed 3 px outer frame border directly from m_innerRectPhys
@@ -321,11 +353,14 @@ protected:
         p.drawEllipse(circleRect);
 
         const QString text = QStringLiteral("%1x%2").arg(m_innerRectPhys.width()).arg(m_innerRectPhys.height());
-        QFont f(QStringLiteral("Segoe UI"), 10, QFont::DemiBold);
-        p.setFont(f);
-        const QFontMetrics fm(f);
-        const int pw = qBound(104, fm.horizontalAdvance(text) + 32, kLensDiameter);
-        const QRect pillRect((width() - pw) / 2, kLensPad + kLensDiameter + kLensPillGap, pw, kLensPillHeight);
+        if (text != m_lastPillText) {
+            m_lastPillText = text;
+            const QFontMetrics fm(m_pillFont);
+            m_lastPillWidth = qBound(104, fm.horizontalAdvance(text) + 32, kLensDiameter);
+        }
+        p.setFont(m_pillFont);
+        const QRect pillRect((width() - m_lastPillWidth) / 2, kLensPad + kLensDiameter + kLensPillGap,
+                             m_lastPillWidth, kLensPillHeight);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0, 0, 0, 240));
         p.drawRoundedRect(pillRect, kLensPillHeight / 2, kLensPillHeight / 2);
@@ -334,12 +369,25 @@ protected:
     }
 
 private:
+    void ensureSnapshot(const QRect &displayPhys)
+    {
+        if (!displayPhys.isValid()) {
+            return;
+        }
+        m_snapshotRectPhys = displayPhys;
+        m_snapshot = grabPhysicalPatch(displayPhys, displayPhys);
+    }
+
     bool m_excluded = true;
     QRect m_sampleRectPhys;
-    QImage m_patch;
+    QRect m_snapshotRectPhys;
+    QImage m_snapshot;
     QRect m_innerRectPhys;
     QColor m_borderColor{0x25, 0x63, 0xeb};
     bool m_showBorder = true;
+    QFont m_pillFont{QStringLiteral("Segoe UI"), 10, QFont::DemiBold};
+    QString m_lastPillText;
+    int m_lastPillWidth = 104;
 };
 
 RegionFrameWindow::RegionFrameWindow(AppState *state, QWidget *parent)
@@ -369,6 +417,18 @@ RegionFrameWindow::RegionFrameWindow(AppState *state, QWidget *parent)
             if (isVisible()) {
                 update();
             }
+        }
+    });
+
+    m_dragCoalesceTimer = new QTimer(this);
+    m_dragCoalesceTimer->setSingleShot(true);
+    m_dragCoalesceTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_dragCoalesceTimer, &QTimer::timeout, this, [this]() {
+        if (m_hasPendingDrag && (m_draggingMove || m_draggingResize)) {
+            const QPoint pt = m_pendingDragPhys;
+            const Qt::KeyboardModifiers mods = m_pendingDragMods;
+            m_hasPendingDrag = false;
+            applyDragStep(pt, mods);
         }
     });
 
@@ -625,12 +685,8 @@ void RegionFrameWindow::setDisplayMode(DisplayMode mode)
         return;
     }
     m_mode = mode;
-    m_draggingMove = false;
-    m_draggingResize = false;
-    m_resizeEdges = EdgeNone;
-    hideResizeLens();
+    cancelActiveDrag();
     clearHoverHint();
-    unsetCursor();
 
     if (m_mode == DisplayMode::Hidden) {
         if (m_captureFlashTimer) {
@@ -682,8 +738,12 @@ void RegionFrameWindow::setInnerRect(const QRect &physicalInnerRect)
     if (m_mode != DisplayMode::Hidden) {
         updateGeometryAndMask();
         update();
+        if (m_mode != DisplayMode::Interactive) {
+            refreshReadoutText();
+        }
+    } else {
+        refreshReadoutText();
     }
-    refreshReadoutText();
 }
 
 void RegionFrameWindow::setFullscreenExpanded(bool expanded)
@@ -725,7 +785,7 @@ void RegionFrameWindow::setFullscreenExpanded(bool expanded)
     refreshFromState();
     updateGeometryAndMask();
     update();
-    emit regionChanged(m_innerRect, false);
+    emit regionChanged(m_innerRect, true, false);
 }
 
 void RegionFrameWindow::setToolbarFolded(bool folded, bool persist)
@@ -808,6 +868,10 @@ void RegionFrameWindow::refreshFromState()
 
     const RecorderPhase phase = m_state->phase();
     const bool active = (phase == RecorderPhase::Recording || phase == RecorderPhase::Paused || phase == RecorderPhase::Stopping);
+    if (m_draggingResize && m_state->isSessionActive()) {
+        cancelActiveDrag();
+        setInnerRect(m_state->target().regionRect);
+    }
     const bool paused = (phase == RecorderPhase::Paused);
 
     const bool pauseVisChanged = (m_pauseBtn->isVisibleTo(m_toolbar) != active);
@@ -888,15 +952,25 @@ void RegionFrameWindow::refreshReadoutText()
         }
     }
     const int availW = (m_readoutLabel->width() > 24) ? (m_readoutLabel->width() - 12) : 120;
-    m_readoutLabel->setText(m_readoutLabel->fontMetrics().elidedText(text, Qt::ElideRight, qMax(40, availW)));
+    const QString elided = m_readoutLabel->fontMetrics().elidedText(text, Qt::ElideRight, qMax(40, availW));
+    if (elided != m_lastReadoutText) {
+        m_lastReadoutText = elided;
+        m_readoutLabel->setText(elided);
+    }
 }
 
 void RegionFrameWindow::updateGeometryAndMask()
 {
     const bool showBar = (m_mode == DisplayMode::Interactive);
+    const bool dragging = m_draggingMove || m_draggingResize;
     if (showBar && m_fullscreenExpanded) {
-        const auto disp = platform::DisplayInfo::displayContaining(m_innerRect.center());
-        const QRect dispLog = platform::DisplayInfo::physicalToLogical(disp.physicalRect);
+        if (dragging) {
+            ensureDragDisplay(m_innerRect.center());
+        }
+        const QRect dispLog = (dragging && m_dragDispValid)
+                                  ? m_dragDispLog
+                                  : platform::DisplayInfo::physicalToLogical(
+                                        platform::DisplayInfo::displayContaining(m_innerRect.center()).physicalRect);
         const int barW = (m_pauseBtn && m_pauseBtn->isVisibleTo(m_toolbar))
                              ? (kFloatingFullscreenToolbarWidth + 26)
                              : kFloatingFullscreenToolbarWidth;
@@ -912,17 +986,32 @@ void RegionFrameWindow::updateGeometryAndMask()
 
         m_borderRectLocal = QRect();
         m_toolbarRectLocal = QRect(0, 0, barW, kToolbarHeight);
-        setGeometry(QRect(barX, barY, barW, kToolbarHeight));
-        m_toolbar->setGeometry(m_toolbarRectLocal);
-        if (m_toolbar->layout()) {
-            m_toolbar->layout()->activate();
+        const QRect barGeom(barX, barY, barW, kToolbarHeight);
+        if (geometry() != barGeom) {
+            setGeometry(barGeom);
         }
-        m_toolbar->raise();
-        clearMask();
+        if (m_toolbar->geometry() != m_toolbarRectLocal) {
+            const bool widthChanged = (m_toolbar->width() != m_toolbarRectLocal.width());
+            m_toolbar->setGeometry(m_toolbarRectLocal);
+            if (widthChanged && m_toolbar->layout()) {
+                m_toolbar->layout()->activate();
+            }
+        }
+        if (m_hasMask) {
+            clearMask();
+            m_hasMask = false;
+        }
+        if (!dragging) {
+            m_toolbar->raise();
+        }
         refreshReadoutText();
         return;
     }
-    const QRect logicalInner = platform::DisplayInfo::physicalToLogical(m_innerRect);
+    if (dragging) {
+        ensureDragDisplay(m_innerRect.center());
+    }
+    const QRect logicalInner = dragging ? physToLogFast(m_innerRect)
+                                        : platform::DisplayInfo::physicalToLogical(m_innerRect);
     const int b = kBorderWidth;
 
     const QRect borderGlobal(logicalInner.x() - b, logicalInner.y() - b,
@@ -930,8 +1019,10 @@ void RegionFrameWindow::updateGeometryAndMask()
     QRect toolbarGlobal;
 
     if (showBar) {
-        const auto disp = platform::DisplayInfo::displayContaining(m_innerRect.center());
-        const QRect dispLog = platform::DisplayInfo::physicalToLogical(disp.physicalRect);
+        const QRect dispLog = (dragging && m_dragDispValid)
+                                  ? m_dragDispLog
+                                  : platform::DisplayInfo::physicalToLogical(
+                                        platform::DisplayInfo::displayContaining(m_innerRect.center()).physicalRect);
         const int barW = qMax(borderGlobal.width(), kMinToolbarWidth);
         int barX = borderGlobal.x();
         if (barX + barW > dispLog.x() + dispLog.width()) {
@@ -958,27 +1049,42 @@ void RegionFrameWindow::updateGeometryAndMask()
     m_borderRectLocal = borderGlobal.translated(-outerGlobal.topLeft());
     m_toolbarRectLocal = showBar ? toolbarGlobal.translated(-outerGlobal.topLeft()) : QRect();
 
-    setGeometry(outerGlobal);
+    if (geometry() != outerGlobal) {
+        setGeometry(outerGlobal);
+    }
     if (showBar) {
-        m_toolbar->setGeometry(m_toolbarRectLocal);
-        if (m_toolbar->layout()) {
-            m_toolbar->layout()->activate();
+        if (m_toolbar->geometry() != m_toolbarRectLocal) {
+            const bool widthChanged = (m_toolbar->width() != m_toolbarRectLocal.width());
+            m_toolbar->setGeometry(m_toolbarRectLocal);
+            if (widthChanged && m_toolbar->layout()) {
+                m_toolbar->layout()->activate();
+            }
         }
-        m_toolbar->raise();
+        if (!dragging) {
+            m_toolbar->raise();
+        }
         refreshReadoutText();
     }
 
     // Punch out the interior rectangle so mouse events pass strictly through to
     // underlying desktop applications without sacrificing border/toolbar hit-testing.
-    const QRect innerLocal = m_borderRectLocal.adjusted(b, b, -b, -b);
-    QRegion mask(m_borderRectLocal);
-    if (innerLocal.isValid()) {
-        mask -= QRegion(innerLocal);
+    if (!m_hasMask || m_lastMaskShowBar != showBar
+        || m_lastMaskBorderLocal != m_borderRectLocal
+        || m_lastMaskToolbarLocal != m_toolbarRectLocal) {
+        const QRect innerLocal = m_borderRectLocal.adjusted(b, b, -b, -b);
+        QRegion mask(m_borderRectLocal);
+        if (innerLocal.isValid()) {
+            mask -= QRegion(innerLocal);
+        }
+        if (showBar && m_toolbarRectLocal.isValid()) {
+            mask += QRegion(m_toolbarRectLocal);
+        }
+        setMask(mask);
+        m_hasMask = true;
+        m_lastMaskShowBar = showBar;
+        m_lastMaskBorderLocal = m_borderRectLocal;
+        m_lastMaskToolbarLocal = m_toolbarRectLocal;
     }
-    if (showBar && m_toolbarRectLocal.isValid()) {
-        mask += QRegion(m_toolbarRectLocal);
-    }
-    setMask(mask);
 }
 
 void RegionFrameWindow::paintEvent(QPaintEvent * /*event*/)
@@ -1082,6 +1188,14 @@ void RegionFrameWindow::mousePressEvent(QMouseEvent *event)
         m_resizeEdges = edges;
         m_dragStartPhys = gpPhys;
         m_dragAnchorInner = m_innerRect;
+        m_hasPendingDrag = false;
+        m_lastDragApply.start();
+        ensureDragDisplay(gpPhys);
+        if (!m_resizeLens) {
+            m_resizeLens = std::make_unique<ResizeLensOverlay>();
+            m_resizeLens->applyExclusion(m_excluded);
+        }
+        m_resizeLens->beginDrag(m_dragDispPhys);
         grabMouse();
         updateResizeLens(gpPhys);
         event->accept();
@@ -1095,6 +1209,9 @@ void RegionFrameWindow::mousePressEvent(QMouseEvent *event)
         m_dragStartPhys = gpPhys;
         m_dragAnchorInner = m_innerRect;
         m_dragAnchorBarLog = m_floatingBarPosLog;
+        m_hasPendingDrag = false;
+        m_lastDragApply.start();
+        ensureDragDisplay(gpPhys);
         setCursor(Qt::SizeAllCursor);
         grabMouse();
         event->accept();
@@ -1108,19 +1225,45 @@ void RegionFrameWindow::mouseMoveEvent(QMouseEvent *event)
     if (m_mode != DisplayMode::Interactive) {
         return;
     }
-    const QPoint gpPhys = platform::DisplayInfo::logicalToPhysical(event->globalPosition().toPoint());
 
+    if (m_draggingMove || m_draggingResize) {
+        const QPoint gpPhys = logToPhysFast(event->globalPosition().toPoint());
+        const Qt::KeyboardModifiers mods = event->modifiers();
+        const qint64 elapsed = m_lastDragApply.isValid() ? m_lastDragApply.elapsed() : kDragCoalesceMs;
+        if (elapsed >= kDragCoalesceMs) {
+            m_hasPendingDrag = false;
+            if (m_dragCoalesceTimer && m_dragCoalesceTimer->isActive()) {
+                m_dragCoalesceTimer->stop();
+            }
+            applyDragStep(gpPhys, mods);
+        } else {
+            m_pendingDragPhys = gpPhys;
+            m_pendingDragMods = mods;
+            m_hasPendingDrag = true;
+            if (m_dragCoalesceTimer && !m_dragCoalesceTimer->isActive()) {
+                m_dragCoalesceTimer->start(static_cast<int>(kDragCoalesceMs - elapsed));
+            }
+        }
+        event->accept();
+        return;
+    }
+
+    updateCursorForEdges(hitTestBorder(event->position().toPoint()));
+}
+
+void RegionFrameWindow::applyDragStep(const QPoint &gpPhys, Qt::KeyboardModifiers mods)
+{
+    m_lastDragApply.restart();
     if (m_draggingMove) {
         const QPoint delta = gpPhys - m_dragStartPhys;
         if (m_fullscreenExpanded) {
-            const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
+            const qreal dpr = (m_dragDispValid && m_dragDpr > 0.0) ? m_dragDpr : qMax<qreal>(1.0, devicePixelRatioF());
             const QPoint nextPos(m_dragAnchorBarLog.x() + qRound(delta.x() / dpr),
                                  m_dragAnchorBarLog.y() + qRound(delta.y() / dpr));
             if (nextPos != m_floatingBarPosLog) {
                 m_floatingBarPosLog = nextPos;
                 updateGeometryAndMask();
             }
-            event->accept();
             return;
         }
         QRect next = m_dragAnchorInner.translated(delta);
@@ -1128,7 +1271,6 @@ void RegionFrameWindow::mouseMoveEvent(QMouseEvent *event)
             setInnerRect(next);
             emit regionChanged(m_innerRect, false);
         }
-        event->accept();
         return;
     }
 
@@ -1171,7 +1313,7 @@ void RegionFrameWindow::mouseMoveEvent(QMouseEvent *event)
 
         const bool isCorner = ((m_resizeEdges & (EdgeLeft | EdgeRight)) != 0)
                               && ((m_resizeEdges & (EdgeTop | EdgeBottom)) != 0);
-        if (isCorner && (event->modifiers() & Qt::ShiftModifier)
+        if (isCorner && (mods & Qt::ShiftModifier)
             && m_dragAnchorInner.width() > 0 && m_dragAnchorInner.height() > 0) {
             const double aspect = static_cast<double>(m_dragAnchorInner.width()) / m_dragAnchorInner.height();
             h = qMax(kMinRegionDim, qRound(static_cast<double>(w) / aspect));
@@ -1183,22 +1325,41 @@ void RegionFrameWindow::mouseMoveEvent(QMouseEvent *event)
             emit regionChanged(m_innerRect, false);
         }
         updateResizeLens(gpPhys);
-        event->accept();
-        return;
     }
+}
 
-    updateCursorForEdges(hitTestBorder(event->position().toPoint()));
+void RegionFrameWindow::cancelActiveDrag()
+{
+    if (m_dragCoalesceTimer && m_dragCoalesceTimer->isActive()) {
+        m_dragCoalesceTimer->stop();
+    }
+    m_hasPendingDrag = false;
+    if (m_draggingMove || m_draggingResize) {
+        releaseMouse();
+        m_draggingMove = false;
+        m_draggingResize = false;
+        m_resizeEdges = EdgeNone;
+        unsetCursor();
+    }
+    hideResizeLens();
+    clearDragDisplay();
 }
 
 void RegionFrameWindow::mouseReleaseEvent(QMouseEvent *event)
 {
     if ((m_draggingMove || m_draggingResize) && event->button() == Qt::LeftButton) {
+        if (m_dragCoalesceTimer && m_dragCoalesceTimer->isActive()) {
+            m_dragCoalesceTimer->stop();
+        }
+        m_hasPendingDrag = false;
+        applyDragStep(logToPhysFast(event->globalPosition().toPoint()), event->modifiers());
         const bool movedFloatingBarOnly = (m_draggingMove && m_fullscreenExpanded);
         releaseMouse();
         m_draggingMove = false;
         m_draggingResize = false;
         m_resizeEdges = EdgeNone;
         hideResizeLens();
+        clearDragDisplay();
         unsetCursor();
         if (!movedFloatingBarOnly && m_innerRect != m_dragAnchorInner) {
             emit regionChanged(m_innerRect, true);
@@ -1362,8 +1523,53 @@ void RegionFrameWindow::hideEvent(QHideEvent *event)
         m_captureFlashTimer->stop();
     }
     m_captureFlash = false;
-    hideResizeLens();
+    cancelActiveDrag();
     QWidget::hideEvent(event);
+}
+
+void RegionFrameWindow::ensureDragDisplay(const QPoint &physPt)
+{
+    if (m_dragDispValid && m_dragDispPhys.contains(physPt)) {
+        return;
+    }
+    const auto disp = platform::DisplayInfo::displayContaining(physPt);
+    m_dragDispPhys = disp.physicalRect;
+    m_dragDpr = (disp.scaleFactor > 0.0) ? disp.scaleFactor : 1.0;
+    m_dragDispLog = platform::DisplayInfo::physicalToLogical(m_dragDispPhys);
+    m_dragDispValid = m_dragDispPhys.isValid();
+}
+
+void RegionFrameWindow::clearDragDisplay()
+{
+    m_dragDispValid = false;
+}
+
+QPoint RegionFrameWindow::physToLogFast(const QPoint &phys) const
+{
+    if (m_dragDispValid && m_dragDispPhys.contains(phys)) {
+        return QPoint(m_dragDispLog.x() + qRound((phys.x() - m_dragDispPhys.x()) / m_dragDpr),
+                      m_dragDispLog.y() + qRound((phys.y() - m_dragDispPhys.y()) / m_dragDpr));
+    }
+    return platform::DisplayInfo::physicalToLogical(phys);
+}
+
+QRect RegionFrameWindow::physToLogFast(const QRect &phys) const
+{
+    if (m_dragDispValid && m_dragDispPhys.contains(phys.center())) {
+        const int lx = m_dragDispLog.x() + qRound((phys.x() - m_dragDispPhys.x()) / m_dragDpr);
+        const int ly = m_dragDispLog.y() + qRound((phys.y() - m_dragDispPhys.y()) / m_dragDpr);
+        return QRect(lx, ly, qMax(1, qRound(phys.width() / m_dragDpr)), qMax(1, qRound(phys.height() / m_dragDpr)));
+    }
+    return platform::DisplayInfo::physicalToLogical(phys);
+}
+
+QPoint RegionFrameWindow::logToPhysFast(const QPoint &log) const
+{
+    if (m_dragDispValid && m_dragDispLog.contains(log)) {
+        return QPoint(m_dragDispPhys.x() + qRound((log.x() - m_dragDispLog.x()) * m_dragDpr),
+                      m_dragDispPhys.y() + qRound((log.y() - m_dragDispLog.y()) * m_dragDpr));
+    }
+    return platform::DisplayInfo::logicalToPhysical(log);
 }
 
 void RegionFrameWindow::updateResizeLens(const QPoint &cursorPhys)
@@ -1391,14 +1597,16 @@ void RegionFrameWindow::updateResizeLens(const QPoint &cursorPhys)
         focusY = (qAbs(cursorPhys.y() - topY) <= qAbs(cursorPhys.y() - bottomY)) ? topY : bottomY;
     }
 
+    ensureDragDisplay(QPoint(focusX, focusY));
     const QColor borderColor(0x25, 0x63, 0xeb);
-    m_resizeLens->present(QPoint(focusX, focusY), cursorPhys, m_innerRect, borderColor, !m_borderRectLocal.isEmpty());
+    m_resizeLens->present(QPoint(focusX, focusY), cursorPhys, m_innerRect, borderColor, !m_borderRectLocal.isEmpty(),
+                          m_dragDispPhys, m_dragDispLog, m_dragDpr);
 }
 
 void RegionFrameWindow::hideResizeLens()
 {
-    if (m_resizeLens && m_resizeLens->isVisible()) {
-        m_resizeLens->hide();
+    if (m_resizeLens) {
+        m_resizeLens->endDrag();
     }
 }
 

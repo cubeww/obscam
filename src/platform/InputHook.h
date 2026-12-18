@@ -18,7 +18,10 @@ public:
     explicit InputHook(QObject *parent = nullptr);
     ~InputHook() override;
 
+    using RawClickFn = void (*)(int button, int physX, int physY, int64_t timeNs);
+
     void setMouseEnabled(bool enabled);
+    void setRawClickCallback(RawClickFn fn);
     void setKeyboardEnabled(bool enabled);
     void setPttKey(bool enabled, const QString &sequence);
     bool isMouseEnabled() const { return m_mouseHook != nullptr; }
@@ -48,6 +51,7 @@ private:
     std::atomic<quint32> m_pttVk{0};
     std::atomic<bool> m_pttPressed{false};
     std::atomic<bool> m_emitKeystrokes{false};
+    std::atomic<RawClickFn> m_rawClickFn{nullptr};
     std::atomic<int> m_mouseX{0};
     std::atomic<int> m_mouseY{0};
     static std::atomic<InputHook *> s_instance;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QPoint>
 #include <QRect>
 #include <QSize>
@@ -72,7 +73,7 @@ public:
     void showSizeMenuAt(const QPoint &globalPos);
 
 signals:
-    void regionChanged(const QRect &newInnerRect, bool finished);
+    void regionChanged(const QRect &newInnerRect, bool finished, bool persist = true);
     void selectAreaRequested();
     void pickWindowRequested();
     void fullscreenRequested();
@@ -124,6 +125,13 @@ private:
     void refreshReadoutText();
     void updateResizeLens(const QPoint &cursorPhys);
     void hideResizeLens();
+    void ensureDragDisplay(const QPoint &physPt);
+    void clearDragDisplay();
+    QPoint physToLogFast(const QPoint &phys) const;
+    QRect physToLogFast(const QRect &phys) const;
+    QPoint logToPhysFast(const QPoint &log) const;
+    void applyDragStep(const QPoint &gpPhys, Qt::KeyboardModifiers mods);
+    void cancelActiveDrag();
     QMenu *createDarkMenu();
 
     AppState *m_state = nullptr;
@@ -151,6 +159,20 @@ private:
     int m_resizeEdges = EdgeNone;
     QPoint m_dragStartPhys;
     QRect m_dragAnchorInner;
+    bool m_dragDispValid = false;
+    QRect m_dragDispPhys;
+    QRect m_dragDispLog;
+    qreal m_dragDpr = 1.0;
+    QTimer *m_dragCoalesceTimer = nullptr;
+    QElapsedTimer m_lastDragApply;
+    bool m_hasPendingDrag = false;
+    QPoint m_pendingDragPhys;
+    Qt::KeyboardModifiers m_pendingDragMods = Qt::NoModifier;
+    bool m_hasMask = false;
+    bool m_lastMaskShowBar = false;
+    QRect m_lastMaskBorderLocal;
+    QRect m_lastMaskToolbarLocal;
+    QString m_lastReadoutText;
     std::unique_ptr<ResizeLensOverlay> m_resizeLens;
 
     // Toolbar widgets

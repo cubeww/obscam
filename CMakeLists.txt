@@ -113,6 +113,8 @@ add_library(obscam_obs STATIC
     src/obs/EncoderFactory.cpp
     src/obs/FfmpegMediaOutput.h
     src/obs/FfmpegMediaOutput.cpp
+    src/obs/MouseFxSource.h
+    src/obs/MouseFxSource.cpp
     src/obs/ObsEngine.h
     src/obs/ObsEngine.cpp
     src/obs/RgbaImageSource.h

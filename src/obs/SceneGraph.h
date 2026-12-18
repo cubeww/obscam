@@ -2,6 +2,7 @@
 
 #include "core/AppTypes.h"
 #include "core/Settings.h"
+#include "obs/MouseFxSource.h"
 
 #include <QImage>
 #include <QPointF>
@@ -42,11 +43,10 @@ struct DShowAudioDevice {
 
 enum class OverlayLayer : int {
     Annotation = 0,
-    MouseFx = 1,
-    Logo = 2,
-    Keystroke = 3,
-    Text = 4,
-    Count = 5,
+    Logo = 1,
+    Keystroke = 2,
+    Text = 3,
+    Count = 4,
 };
 
 // Owns Obscam's single primary OBS scene (output channel 0) shared by still
@@ -79,6 +79,15 @@ public:
     bool updateRegionCrop(const QRect &regionRect);
     void resetBaseTransforms();
 
+    // Returns true when MouseFxSource takes over drawing the OS cursor in screen
+    // modes (so highlight halo, click ripples, and cursor stay pixel-locked on
+    // the same sampled video_tick position without double cursors).
+    static bool shouldMouseFxOwnCursor(CaptureMode mode, const RecordingSettings &rec)
+    {
+        return isScreenMode(mode) && rec.showCursor
+               && (rec.addHighlightEffect || rec.addClickEffects || rec.cursorSizePct != 100);
+    }
+
     void updateCursorVisibility(bool visible);
     void setRegionBlurEnabled(bool enabled);
     bool isRegionBlurEnabled() const { return m_blurEnabled; }
@@ -95,6 +104,10 @@ public:
     void setOverlayImage(OverlayLayer layer, const QImage &image, const QPointF &pos = QPointF(0.0, 0.0));
     void clearOverlay(OverlayLayer layer);
     void clearAllOverlays();
+
+    // GPU mouse effects layer (highlight halo, click ripples, and synced OS cursor).
+    void configureMouseFx(const MouseFxConfig &cfg);
+    void clearMouseFxRipples();
 
     // Webcam PiP overlay backed by a raw dshow_input + SourceMirror + WebcamMaskFilter.
     void configureWebcamOverlay(bool visibleInScene, bool keepRawAlive, const WebcamOverlaySettings &cfg,
@@ -123,6 +136,7 @@ private:
     void clearBaseSources();
     void applyDeviceTransform();
     void destroyFpsTextSource();
+    void destroyMouseFxSource();
     void destroyWebcamSources();
     void destroyOverlayLayers();
     void updateOverlayOrder();
@@ -147,6 +161,10 @@ private:
     obs_sceneitem_t *m_fpsTextItem = nullptr;
     QString m_lastFpsText;
     uint32_t m_lastFpsColor = 0;
+
+    obs_source_t *m_mouseFxSource = nullptr;
+    obs_sceneitem_t *m_mouseFxItem = nullptr;
+    bool m_mouseFxVisible = false;
 
     struct OverlaySlot {
         obs_source_t *source = nullptr;

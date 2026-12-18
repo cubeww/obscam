@@ -4,6 +4,7 @@
 #include "obs/AudioOnlyOutput.h"
 #include "obs/BlurRegionFilter.h"
 #include "obs/FfmpegMediaOutput.h"
+#include "obs/MouseFxSource.h"
 #include "obs/RgbaImageSource.h"
 #include "obs/WebcamMaskFilter.h"
 #include "platform/WindowUtils.h"
@@ -142,6 +143,7 @@ bool ObsEngine::initialize(const ObsInitOptions &options, QString *errorMessage)
     AudioOnlyOutput::registerOutput();
     FfmpegMediaOutput::registerOutput();
     BlurRegionFilter::registerFilter();
+    MouseFxSource::registerSource();
     RgbaImageSource::registerSource();
     SourceMirror::registerSource();
     WebcamMaskFilter::registerFilter();

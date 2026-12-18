@@ -36,12 +36,6 @@ public:
     static QPoint captureOriginPhysical(const AppState *state);
 
 private:
-    struct ClickRipple {
-        QPoint localPos;
-        int button = 0; // 0=left, 1=right, 2=middle
-        qint64 startMs = 0;
-    };
-
     struct KeyEntry {
         QString label;
         qint64 startMs = 0;
@@ -52,7 +46,6 @@ private:
     void syncLogo();
     void syncText();
     void onFxTick();
-    void renderMouseFx();
     void renderKeystrokes();
     void onMousePressed(int button, const QPoint &physicalPos);
     void onKeyPressed(const QString &label, quint32 vk);
@@ -73,10 +66,7 @@ private:
     QString m_lastLogoKey;
     QString m_lastTextKey;
 
-    QPoint m_lastMouseLocal{-99999, -99999};
-    bool m_mouseDirty = true;
     bool m_keyDirty = false;
-    QVector<ClickRipple> m_ripples;
     QVector<KeyEntry> m_keys;
     int m_webcamRefreshCounter = 0;
 };

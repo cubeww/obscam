@@ -72,6 +72,7 @@ void SceneGraph::shutdown()
         obs_set_output_source(0, nullptr);
     }
     destroyFpsTextSource();
+    destroyMouseFxSource();
     destroyOverlayLayers();
     destroyWebcamSources();
     if (m_blurFilter) {
@@ -529,13 +530,14 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                                && m_activeMode == CaptureMode::SpecificWindow
                                && m_activeWindowString == obsWin
                                && m_activeMethod == method);
+        const bool baseCursor = rec.showCursor && !shouldMouseFxOwnCursor(mode, rec);
         if (!canReuse) {
             clearBaseSources();
             OBSDataAutoRelease s = obs_data_create();
             obs_data_set_string(s, "window", obsWin.toUtf8().constData());
             obs_data_set_int(s, "method", method);
             obs_data_set_int(s, "priority", 0); // match title first, then class/exe
-            obs_data_set_bool(s, "cursor", rec.showCursor);
+            obs_data_set_bool(s, "cursor", baseCursor);
             obs_data_set_bool(s, "client_area", false);
 
             obs_source_t *src = obs_source_create("window_capture", "obscam_window_0", s, nullptr);
@@ -559,7 +561,7 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
             m_activeMethod = method;
             updateOverlayOrder();
         } else {
-            updateCursorVisibility(rec.showCursor);
+            updateCursorVisibility(baseCursor);
         }
 
         if (!m_baseItems.isEmpty()) {
@@ -571,13 +573,19 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
         m_activeMode = mode;
         const int w = qMax(16, target.windowRect.width());
         const int h = qMax(16, target.windowRect.height());
+        const QSize aligned(alignWidth(w, requireEven), alignHeight(h, requireEven));
+        if (m_mouseFxSource) {
+            MouseFxSource::setOrigin(m_mouseFxSource, target.windowRect.left(), target.windowRect.top());
+            MouseFxSource::setCanvasSize(m_mouseFxSource, aligned.width(), aligned.height());
+        }
         if (outBaseSize) {
-            *outBaseSize = QSize(alignWidth(w, requireEven), alignHeight(h, requireEven));
+            *outBaseSize = aligned;
         }
         return;
     }
 
     const int method = monitorMethodFromSettings(rec);
+    const bool baseCursor = rec.showCursor && !shouldMouseFxOwnCursor(mode, rec);
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     const QVector<MonitorEntry> monitors = enumerateMonitors();
 
@@ -604,7 +612,7 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                 OBSDataAutoRelease s = obs_data_create();
                 obs_data_set_string(s, "monitor_id", monitors[i].id.toUtf8().constData());
                 obs_data_set_int(s, "method", method);
-                obs_data_set_bool(s, "capture_cursor", rec.showCursor);
+                obs_data_set_bool(s, "capture_cursor", baseCursor);
                 const QByteArray srcName = QStringLiteral("obscam_display_%1").arg(i).toUtf8();
                 obs_source_t *src = obs_source_create("monitor_capture", srcName.constData(), s, nullptr);
                 if (!src) {
@@ -625,14 +633,20 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                                         .arg(m_baseSources.size())
                                         .arg(virtualBounds.width())
                                         .arg(virtualBounds.height()));
+            updateOverlayOrder();
         } else {
-            updateCursorVisibility(rec.showCursor);
+            updateCursorVisibility(baseCursor);
         }
         m_activeMode = mode;
         resetBaseTransforms();
+        const QSize aligned(alignWidth(virtualBounds.width(), requireEven),
+                            alignHeight(virtualBounds.height(), requireEven));
+        if (m_mouseFxSource) {
+            MouseFxSource::setOrigin(m_mouseFxSource, virtualBounds.left(), virtualBounds.top());
+            MouseFxSource::setCanvasSize(m_mouseFxSource, aligned.width(), aligned.height());
+        }
         if (outBaseSize) {
-            *outBaseSize = QSize(alignWidth(virtualBounds.width(), requireEven),
-                                 alignHeight(virtualBounds.height(), requireEven));
+            *outBaseSize = aligned;
         }
         return;
     }
@@ -673,7 +687,7 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                 obs_data_set_string(s, "monitor_id", monitorId.toUtf8().constData());
             }
             obs_data_set_int(s, "method", method);
-            obs_data_set_bool(s, "capture_cursor", rec.showCursor);
+            obs_data_set_bool(s, "capture_cursor", baseCursor);
             obs_source_t *src = obs_source_create("monitor_capture", "obscam_display_0", s, nullptr);
             if (src) {
                 obs_sceneitem_t *item = obs_scene_add(m_scene, src);
@@ -688,7 +702,7 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
             m_activeMethod = method;
             updateOverlayOrder();
         } else {
-            updateCursorVisibility(rec.showCursor);
+            updateCursorVisibility(baseCursor);
         }
 
         if (!m_baseItems.isEmpty()) {
@@ -709,15 +723,24 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                 obs_sceneitem_set_crop(item, &crop);
                 vec2 pos{0.0f, 0.0f};
                 obs_sceneitem_set_pos(item, &pos);
+                const QSize aligned(alignWidth(monRect.width(), requireEven),
+                                    alignHeight(monRect.height(), requireEven));
+                if (m_mouseFxSource) {
+                    MouseFxSource::setOrigin(m_mouseFxSource, monRect.left(), monRect.top());
+                    MouseFxSource::setCanvasSize(m_mouseFxSource, aligned.width(), aligned.height());
+                }
                 if (outBaseSize) {
-                    *outBaseSize = QSize(alignWidth(monRect.width(), requireEven),
-                                         alignHeight(monRect.height(), requireEven));
+                    *outBaseSize = aligned;
                 }
             } else {
                 updateRegionCrop(target.regionRect);
+                const QSize aligned(alignWidth(qMax(16, target.regionRect.width()), requireEven),
+                                    alignHeight(qMax(16, target.regionRect.height()), requireEven));
+                if (m_mouseFxSource) {
+                    MouseFxSource::setCanvasSize(m_mouseFxSource, aligned.width(), aligned.height());
+                }
                 if (outBaseSize) {
-                    *outBaseSize = QSize(alignWidth(qMax(16, target.regionRect.width()), requireEven),
-                                         alignHeight(qMax(16, target.regionRect.height()), requireEven));
+                    *outBaseSize = aligned;
                 }
             }
         }
@@ -758,6 +781,9 @@ bool SceneGraph::updateRegionCrop(const QRect &regionRect)
     vec2 pos{static_cast<float>(qMin(0, regionRect.left() - mr.left()) * -1),
              static_cast<float>(qMin(0, regionRect.top() - mr.top()) * -1)};
     obs_sceneitem_set_pos(item, &pos);
+    if (m_mouseFxSource) {
+        MouseFxSource::setOrigin(m_mouseFxSource, regionRect.left(), regionRect.top());
+    }
     return true;
 }
 
@@ -782,6 +808,12 @@ void SceneGraph::resetBaseTransforms()
     if (m_fpsTextItem) {
         obs_sceneitem_set_scale(m_fpsTextItem, &one);
     }
+    if (m_mouseFxItem) {
+        vec2 zero{0.0f, 0.0f};
+        obs_sceneitem_set_alignment(m_mouseFxItem, OBS_ALIGN_TOP | OBS_ALIGN_LEFT);
+        obs_sceneitem_set_scale(m_mouseFxItem, &one);
+        obs_sceneitem_set_pos(m_mouseFxItem, &zero);
+    }
     for (const auto &slot : m_overlays) {
         if (slot.item) {
             obs_sceneitem_set_scale(slot.item, &one);
@@ -792,6 +824,11 @@ void SceneGraph::resetBaseTransforms()
     if (obs_initialized()) {
         obs_video_info ovi{};
         if (obs_get_video_info(&ovi) && ovi.base_width >= 16 && ovi.base_height >= 16) {
+            if (m_mouseFxSource) {
+                MouseFxSource::setCanvasSize(m_mouseFxSource,
+                                             static_cast<int>(ovi.base_width),
+                                             static_cast<int>(ovi.base_height));
+            }
             refreshWebcamTransform(QSize(static_cast<int>(ovi.base_width), static_cast<int>(ovi.base_height)));
         }
     }
@@ -1041,6 +1078,72 @@ void SceneGraph::destroyWebcamSources()
     m_webcamVisible = false;
 }
 
+void SceneGraph::destroyMouseFxSource()
+{
+    if (m_mouseFxItem) {
+        obs_sceneitem_remove(m_mouseFxItem);
+        m_mouseFxItem = nullptr;
+    }
+    if (m_mouseFxSource) {
+        if (obs_initialized()) {
+            obs_source_remove(m_mouseFxSource);
+        }
+        obs_source_release(m_mouseFxSource);
+        m_mouseFxSource = nullptr;
+        m_pendingTeardown = true;
+    }
+    m_mouseFxVisible = false;
+}
+
+void SceneGraph::configureMouseFx(const MouseFxConfig &cfg)
+{
+    if (!m_scene || !obs_initialized()) {
+        return;
+    }
+    if (!cfg.active) {
+        if (m_mouseFxSource) {
+            MouseFxSource::applyConfig(m_mouseFxSource, cfg);
+            MouseFxSource::clearRipples(m_mouseFxSource);
+        }
+        if (m_mouseFxItem && m_mouseFxVisible) {
+            obs_sceneitem_set_visible(m_mouseFxItem, false);
+            m_mouseFxVisible = false;
+        }
+        return;
+    }
+    if (!m_mouseFxSource) {
+        m_mouseFxSource = obs_source_create(MouseFxSource::kSourceId, "obscam_ov_mousefx", nullptr, nullptr);
+        if (!m_mouseFxSource) {
+            return;
+        }
+        m_mouseFxItem = obs_scene_add(m_scene, m_mouseFxSource);
+        updateOverlayOrder();
+    }
+    MouseFxConfig effective = cfg;
+    // Preserve live region origin updated by AroundMouseTracker / Rectangle drags.
+    if ((m_activeMode == CaptureMode::Rectangle || m_activeMode == CaptureMode::AroundMouse)
+        && m_activeRegionRect.isValid()) {
+        effective.origin = m_activeRegionRect.topLeft();
+    }
+    MouseFxSource::applyConfig(m_mouseFxSource, effective);
+    if (m_mouseFxItem) {
+        vec2 one{1.0f, 1.0f};
+        vec2 zero{0.0f, 0.0f};
+        obs_sceneitem_set_alignment(m_mouseFxItem, OBS_ALIGN_TOP | OBS_ALIGN_LEFT);
+        obs_sceneitem_set_scale(m_mouseFxItem, &one);
+        obs_sceneitem_set_pos(m_mouseFxItem, &zero);
+        if (!m_mouseFxVisible) {
+            obs_sceneitem_set_visible(m_mouseFxItem, true);
+            m_mouseFxVisible = true;
+        }
+    }
+}
+
+void SceneGraph::clearMouseFxRipples()
+{
+    MouseFxSource::clearRipples(m_mouseFxSource);
+}
+
 void SceneGraph::updateOverlayOrder()
 {
     if (!m_scene || !obs_initialized()) {
@@ -1052,7 +1155,7 @@ void SceneGraph::updateOverlayOrder()
         }
     };
     raiseItem(m_overlays[static_cast<size_t>(OverlayLayer::Annotation)].item);
-    raiseItem(m_overlays[static_cast<size_t>(OverlayLayer::MouseFx)].item);
+    raiseItem(m_mouseFxItem);
     raiseItem(m_webcamItem);
     raiseItem(m_overlays[static_cast<size_t>(OverlayLayer::Logo)].item);
     raiseItem(m_overlays[static_cast<size_t>(OverlayLayer::Keystroke)].item);
@@ -1077,7 +1180,6 @@ void SceneGraph::setOverlayImage(OverlayLayer layer, const QImage &image, const 
     if (!slot.source) {
         static const char *kNames[static_cast<size_t>(OverlayLayer::Count)] = {
             "obscam_ov_annotation",
-            "obscam_ov_mousefx",
             "obscam_ov_logo",
             "obscam_ov_keystroke",
             "obscam_ov_text",
@@ -1125,6 +1227,7 @@ void SceneGraph::clearAllOverlays()
     for (int i = 0; i < static_cast<int>(OverlayLayer::Count); ++i) {
         clearOverlay(static_cast<OverlayLayer>(i));
     }
+    configureMouseFx(MouseFxConfig{});
 }
 
 void SceneGraph::configureWebcamOverlay(bool visibleInScene, bool keepRawAlive, const WebcamOverlaySettings &cfg,

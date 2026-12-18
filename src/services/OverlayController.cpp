@@ -2,6 +2,7 @@
 
 #include "core/AppState.h"
 #include "core/TextMacros.h"
+#include "obs/MouseFxSource.h"
 #include "obs/ObsEngine.h"
 #include "platform/DisplayInfo.h"
 #include "platform/InputHook.h"
@@ -10,35 +11,16 @@
 #include <QFontMetrics>
 #include <QImage>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPen>
-#include <QPolygonF>
 #include <QRect>
 #include <QTimer>
-#include <QtMath>
 
 namespace obscam {
 namespace {
 
-constexpr qint64 kRippleDurationMs = 420;
 constexpr qint64 kKeyHoldMs = 1500;
 constexpr qint64 kKeyFadeMs = 400;
 constexpr int kMaxKeyPills = 4;
-
-void drawScaledCursor(QPainter &p, const QPointF &tip, double scale)
-{
-    static const QPolygonF kArrow = {
-        {0.0, 0.0}, {0.0, 17.5}, {4.2, 13.5}, {7.3, 20.2},
-        {9.8, 19.0}, {6.8, 12.4}, {12.5, 12.4},
-    };
-    p.save();
-    p.translate(tip);
-    p.scale(scale, scale);
-    p.setPen(QPen(Qt::black, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    p.setBrush(Qt::white);
-    p.drawPolygon(kArrow);
-    p.restore();
-}
 
 } // namespace
 
@@ -100,10 +82,12 @@ void OverlayController::shutdown()
     m_fxTimer->stop();
     m_macroTimer->stop();
     if (m_hook) {
+        m_hook->setRawClickCallback(nullptr);
         m_hook->setMouseEnabled(false);
         m_hook->setKeyboardEnabled(false);
         m_hook->setPttKey(false, {});
     }
+    MouseFxSource::discardPendingClicks();
 }
 
 void OverlayController::setWebcamPreviewVisible(bool visible)
@@ -173,24 +157,43 @@ void OverlayController::syncHooks()
     const auto &rec = m_state->settings().recording;
     const bool screen = isScreenMode(mode);
     const bool wantScaledCursor = screen && rec.showCursor && rec.cursorSizePct != 100;
-    const bool wantMouse = (screen && (rec.addHighlightEffect || rec.addClickEffects || wantScaledCursor))
-                           || (mode != CaptureMode::None && mode != CaptureMode::AudioOnly
-                               && (rec.leftClickSound || rec.rightClickSound));
+    const bool wantMouseFx = screen && (rec.addHighlightEffect || rec.addClickEffects || wantScaledCursor);
+    const bool wantClicks = screen && rec.addClickEffects;
+    const bool wantClickSounds = (mode != CaptureMode::None && mode != CaptureMode::AudioOnly
+                                  && (rec.leftClickSound || rec.rightClickSound));
     const bool wantKeys = screen && rec.addKeystrokeOverlay;
 
     const auto &aud = m_state->settings().audio;
     const bool wantPtt = (mode != CaptureMode::AudioOnly && aud.recordSound && aud.pushToTalkEnabled
                           && (aud.micEnabled || !aud.secondaryDeviceId.isEmpty()));
-    m_hook->setMouseEnabled(wantMouse);
+    m_hook->setRawClickCallback(wantClicks ? &MouseFxSource::pushClick : nullptr);
+    m_hook->setMouseEnabled(wantClicks || wantClickSounds);
     m_hook->setKeyboardEnabled(wantKeys);
     m_hook->setPttKey(wantPtt, aud.pushToTalkKey);
     m_obs->audioRouter().setPttState(wantPtt, aud.pushToMuteMode, m_hook->isPttPressed());
 
-    if (!screen || (!rec.addHighlightEffect && !rec.addClickEffects && !wantScaledCursor)) {
-        m_ripples.clear();
-        m_obs->sceneGraph().clearOverlay(OverlayLayer::MouseFx);
+    if (!wantMouseFx) {
+        m_obs->sceneGraph().configureMouseFx(MouseFxConfig{});
     } else {
-        m_mouseDirty = true;
+        MouseFxConfig cfg;
+        cfg.active = true;
+        cfg.showCursor = rec.showCursor;
+        cfg.cursorSizePct = rec.cursorSizePct;
+        cfg.addHighlight = rec.addHighlightEffect;
+        cfg.highlightSizePct = rec.highlightSizePct;
+        cfg.highlightColor = rec.highlightColor;
+        cfg.highlightOpacityPct = rec.highlightOpacityPct;
+        cfg.addClicks = rec.addClickEffects;
+        cfg.clickSizePct = rec.clickEffectSizePct;
+        cfg.leftClickColor = rec.leftClickColor;
+        cfg.rightClickColor = rec.rightClickColor;
+        cfg.origin = captureOriginPhysical(m_state);
+        cfg.canvasSize = currentCanvasSize();
+        cfg.targetHwnd = (mode == CaptureMode::SpecificWindow) ? m_state->target().windowHandle : 0;
+        m_obs->sceneGraph().configureMouseFx(cfg);
+        if (!wantClicks) {
+            m_obs->sceneGraph().clearMouseFxRipples();
+        }
     }
 
     if (!wantKeys) {
@@ -201,8 +204,10 @@ void OverlayController::syncHooks()
         m_keyDirty = true;
     }
 
+    // MouseFxSource runs directly on libobs's video thread, so the Qt timer is
+    // only needed for keystroke pill fade-out and periodic webcam transform refresh.
     const bool hasWebcam = (m_obs->sceneGraph().webcamRawSource() != nullptr);
-    const bool needFxTimer = wantMouse || wantKeys || hasWebcam;
+    const bool needFxTimer = wantKeys || hasWebcam;
     if (needFxTimer && !m_fxTimer->isActive()) {
         m_fxTimer->start();
     } else if (!needFxTimer && m_fxTimer->isActive()) {
@@ -357,7 +362,7 @@ void OverlayController::syncText()
     m_obs->sceneGraph().setOverlayImage(OverlayLayer::Text, img, QPointF(0.0, 0.0));
 }
 
-void OverlayController::onMousePressed(int button, const QPoint &physicalPos)
+void OverlayController::onMousePressed(int button, const QPoint & /*physicalPos*/)
 {
     if (m_shuttingDown) {
         return;
@@ -369,14 +374,6 @@ void OverlayController::onMousePressed(int button, const QPoint &physicalPos)
         } else if (button == 1 && rec.rightClickSound) {
             platform::InputHook::playClickCue(true);
         }
-    }
-    if (isScreenMode(m_state->mode()) && rec.addClickEffects) {
-        const QPoint local = physicalPos - captureOriginPhysical(m_state);
-        m_ripples.push_back(ClickRipple{local, button, m_clock.elapsed()});
-        if (m_ripples.size() > 12) {
-            m_ripples.removeFirst();
-        }
-        m_mouseDirty = true;
     }
 }
 
@@ -408,107 +405,9 @@ void OverlayController::onFxTick()
 
     const CaptureMode mode = m_state->mode();
     const auto &rec = m_state->settings().recording;
-    if (isScreenMode(mode)) {
-        const bool wantScaledCursor = rec.showCursor && rec.cursorSizePct != 100;
-        if (rec.addHighlightEffect || rec.addClickEffects || wantScaledCursor) {
-            const QPoint local = m_hook->latestMousePos() - captureOriginPhysical(m_state);
-            if (local != m_lastMouseLocal || !m_ripples.isEmpty()) {
-                m_lastMouseLocal = local;
-                m_mouseDirty = true;
-            }
-            if (m_mouseDirty) {
-                renderMouseFx();
-                m_mouseDirty = false;
-            }
-        }
-        if (rec.addKeystrokeOverlay && (!m_keys.isEmpty() || m_keyDirty)) {
-            renderKeystrokes();
-        }
+    if (isScreenMode(mode) && rec.addKeystrokeOverlay && (!m_keys.isEmpty() || m_keyDirty)) {
+        renderKeystrokes();
     }
-}
-
-void OverlayController::renderMouseFx()
-{
-    const auto &rec = m_state->settings().recording;
-    const QSize canvas = currentCanvasSize();
-    const QRect canvasRect(0, 0, canvas.width(), canvas.height());
-    const qint64 now = m_clock.elapsed();
-
-    for (int i = m_ripples.size() - 1; i >= 0; --i) {
-        if (now - m_ripples[i].startMs >= kRippleDurationMs) {
-            m_ripples.removeAt(i);
-        }
-    }
-
-    const bool wantHighlight = rec.addHighlightEffect;
-    const bool wantScaledCursor = rec.showCursor && rec.cursorSizePct != 100;
-    const double haloR = 24.0 * (qBound(50, rec.highlightSizePct, 300) / 100.0);
-    const double clickMaxR = 34.0 * (qBound(50, rec.clickEffectSizePct, 300) / 100.0);
-    const double curScale = qBound(50, rec.cursorSizePct, 300) / 100.0;
-
-    QRect bbox;
-    const bool cursorInside = canvasRect.adjusted(-40, -40, 40, 40).contains(m_lastMouseLocal);
-    if (cursorInside && wantHighlight) {
-        const int r = qCeil(haloR) + 4;
-        bbox = bbox.united(QRect(m_lastMouseLocal.x() - r, m_lastMouseLocal.y() - r, r * 2, r * 2));
-    }
-    if (cursorInside && wantScaledCursor) {
-        const int cw = qCeil(18.0 * curScale) + 6;
-        const int ch = qCeil(24.0 * curScale) + 6;
-        bbox = bbox.united(QRect(m_lastMouseLocal.x() - 3, m_lastMouseLocal.y() - 3, cw, ch));
-    }
-    for (const auto &rp : m_ripples) {
-        const int r = qCeil(clickMaxR) + 6;
-        bbox = bbox.united(QRect(rp.localPos.x() - r, rp.localPos.y() - r, r * 2, r * 2));
-    }
-
-    bbox = bbox.intersected(canvasRect);
-    if (bbox.isEmpty()) {
-        m_obs->sceneGraph().clearOverlay(OverlayLayer::MouseFx);
-        return;
-    }
-
-    QImage img(bbox.size(), QImage::Format_ARGB32);
-    img.fill(Qt::transparent);
-    {
-        QPainter p(&img);
-        p.setRenderHint(QPainter::Antialiasing, true);
-        p.translate(-bbox.topLeft());
-
-        if (cursorInside && wantHighlight) {
-            QColor hc = rec.highlightColor;
-            hc.setAlpha(qBound(10, qRound(rec.highlightOpacityPct * 255.0 / 100.0), 255));
-            p.setPen(Qt::NoPen);
-            p.setBrush(hc);
-            p.drawEllipse(QPointF(m_lastMouseLocal), haloR, haloR);
-        }
-
-        if (rec.addClickEffects) {
-            for (const auto &rp : m_ripples) {
-                const double t = qBound(0.0, static_cast<double>(now - rp.startMs) / kRippleDurationMs, 1.0);
-                const double ease = 1.0 - (1.0 - t) * (1.0 - t);
-                QColor cc = (rp.button == 1) ? rec.rightClickColor : rec.leftClickColor;
-                const int alpha = qBound(0, qRound((1.0 - t) * 235.0), 235);
-                cc.setAlpha(alpha);
-                const double rOuter = 6.0 + (clickMaxR - 6.0) * ease;
-                p.setBrush(Qt::NoBrush);
-                p.setPen(QPen(cc, qMax(1.5, 3.2 * (1.0 - t * 0.4))));
-                p.drawEllipse(QPointF(rp.localPos), rOuter, rOuter);
-                if (ease > 0.2) {
-                    QColor c2 = cc;
-                    c2.setAlpha(alpha / 2);
-                    p.setPen(QPen(c2, 1.8));
-                    p.drawEllipse(QPointF(rp.localPos), rOuter * 0.62, rOuter * 0.62);
-                }
-            }
-        }
-
-        if (cursorInside && wantScaledCursor) {
-            drawScaledCursor(p, QPointF(m_lastMouseLocal), curScale);
-        }
-    }
-
-    m_obs->sceneGraph().setOverlayImage(OverlayLayer::MouseFx, img, QPointF(bbox.topLeft()));
 }
 
 void OverlayController::renderKeystrokes()

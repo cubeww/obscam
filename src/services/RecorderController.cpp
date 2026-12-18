@@ -107,7 +107,7 @@ RecorderController::RecorderController(AppState *state, ObsEngine *obsEngine, St
             const bool devSpkOn = aud.recordSound && aud.speakerEnabled;
             m_obs->sceneGraph().syncDeviceAudioState(devSpkOn ? 0x1u : 0x0u, !devSpkOn);
             const auto &rec = m_state->settings().recording;
-            const bool baseCursor = rec.showCursor && (!isScreenMode(m_state->mode()) || rec.cursorSizePct == 100);
+            const bool baseCursor = rec.showCursor && !SceneGraph::shouldMouseFxOwnCursor(m_state->mode(), rec);
             m_obs->sceneGraph().updateCursorVisibility(baseCursor);
             if (!m_state->isSessionActive() && makeVideoFormatKey(m_state->settings()) != m_lastSyncedVideoKey) {
                 syncIdleSources();
@@ -213,7 +213,7 @@ void RecorderController::syncIdleSources()
     QSize baseSize;
     m_obs->sceneGraph().configure(mode, target, m_state->settings().recording, &baseSize, true);
     const auto &rec = m_state->settings().recording;
-    const bool baseCursor = rec.showCursor && (!isScreenMode(mode) || rec.cursorSizePct == 100);
+    const bool baseCursor = rec.showCursor && !SceneGraph::shouldMouseFxOwnCursor(mode, rec);
     m_obs->sceneGraph().updateCursorVisibility(baseCursor);
     const auto &aud = m_state->settings().audio;
     const bool devSpkOn = aud.recordSound && aud.speakerEnabled;
@@ -352,7 +352,7 @@ void RecorderController::beginActualRecording()
         QSize baseSize;
         m_obs->sceneGraph().configure(m_snapshotMode, m_snapshotTarget, m_snapshot.recording, &baseSize, requireEven);
         const bool baseCursor = m_snapshot.recording.showCursor
-                                && (!isScreenMode(m_snapshotMode) || m_snapshot.recording.cursorSizePct == 100);
+                                && !SceneGraph::shouldMouseFxOwnCursor(m_snapshotMode, m_snapshot.recording);
         m_obs->sceneGraph().updateCursorVisibility(baseCursor);
         const bool devSpkOn = m_snapshot.audio.recordSound && m_snapshot.audio.speakerEnabled;
         m_obs->sceneGraph().syncDeviceAudioState(devSpkOn ? 0x1u : 0x0u, !devSpkOn);

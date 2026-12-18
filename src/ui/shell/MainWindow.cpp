@@ -397,16 +397,21 @@ MainWindow::MainWindow(AppState *state, ObsEngine *obsEngine, RecorderController
         }
     });
 
-    connect(m_regionFrame.get(), &RegionFrameWindow::regionChanged, this, [this](const QRect &rect, bool finished) {
-        CaptureTarget t = m_state->target();
-        t.regionRect = rect;
-        if (finished) {
-            m_state->updateSettings([rect](Settings &s) { s.ui.lastRegionRect = rect; });
-            m_state->recordRecentRegion(rect);
-        }
-        m_state->setTarget(t);
-        m_recorder->updateLiveRegionCrop(rect);
-    });
+    connect(m_regionFrame.get(), &RegionFrameWindow::regionChanged, this,
+            [this](const QRect &rect, bool finished, bool persist) {
+                if (finished) {
+                    CaptureTarget t = m_state->target();
+                    t.regionRect = rect;
+                    if (persist) {
+                        m_state->updateSettings([rect](Settings &s) { s.ui.lastRegionRect = rect; });
+                        m_state->recordRecentRegion(rect);
+                    }
+                    m_state->setTarget(t);
+                    m_recorder->updateLiveRegionCrop(rect);
+                } else if (m_state->isSessionActive()) {
+                    m_recorder->updateLiveRegionCrop(rect);
+                }
+            });
     connect(m_regionFrame.get(), &RegionFrameWindow::selectAreaRequested, this, &MainWindow::startAreaSelection);
     connect(m_regionFrame.get(), &RegionFrameWindow::pickWindowRequested, this, &MainWindow::startWindowPicker);
     connect(m_regionFrame.get(), &RegionFrameWindow::fullscreenRequested, this, [this]() {
