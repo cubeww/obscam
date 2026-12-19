@@ -37,10 +37,12 @@ public:
     void setEditMode(bool editing);
     void setHardwareAvailable(bool available);
     void setHardwareEnabled(bool enabled);
+    void setLosslessExport(bool lossless);
     void setFullscreen(bool fullscreen);
 
     bool isEditMode() const { return m_editMode; }
     bool isHardwareEnabled() const;
+    bool isLosslessExport() const { return m_losslessExport; }
     TrimTimeline *trimTimeline() const { return m_timeline; }
 
 signals:
@@ -59,6 +61,8 @@ signals:
 
 private:
     void showRateMenu();
+    void showExportModeMenu();
+    void refreshExportControls();
     void refreshTimeLabel();
     void refreshIcons();
 
@@ -78,6 +82,7 @@ private:
     QLabel *m_timeLabel = nullptr;
     QPushButton *m_rateBtn = nullptr;
 
+    QPushButton *m_modeBtn = nullptr;
     QWidget *m_hwGroup = nullptr;
     detail::HwToggleSwitch *m_hwSwitch = nullptr;
     QPushButton *m_editBtn = nullptr;
@@ -90,6 +95,7 @@ private:
     bool m_muted = false;
     bool m_fullscreen = false;
     bool m_editMode = false;
+    bool m_losslessExport = true;
     bool m_hwAvailable = false;
     double m_durationSec = 0.0;
     double m_positionSec = 0.0;

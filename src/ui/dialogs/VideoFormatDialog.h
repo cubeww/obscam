@@ -32,7 +32,10 @@ public:
 
 private:
     void repopulateForContainer();
+    void repopulateAudioCodecs();
     void repopulateAudioBitrates();
+    void repopulateAudioFrequencies();
+    void repopulateQualityItems();
     void refreshDynamicRows();
     bool validateAndCommitCustomSize();
 
@@ -41,8 +44,9 @@ private:
     QStringList m_gpuAdapters;
     QSize m_baseSize;
 
-    QRadioButton *m_aviRadio = nullptr;
     QRadioButton *m_mp4Radio = nullptr;
+    QRadioButton *m_mkvRadio = nullptr;
+    QRadioButton *m_aviRadio = nullptr;
     QComboBox *m_sizeCombo = nullptr;
     QLineEdit *m_widthEdit = nullptr;
     QLineEdit *m_heightEdit = nullptr;
@@ -54,6 +58,7 @@ private:
     QComboBox *m_qualityCombo = nullptr;
     QComboBox *m_videoBitrateCombo = nullptr;
     QLabel *m_videoBitrateUnit = nullptr;
+    QLabel *m_obsSummaryLabel = nullptr;
     QLabel *m_profileLabel = nullptr;
     QComboBox *m_profileCombo = nullptr;
 

@@ -248,4 +248,21 @@ QString activeLanguage()
     return g_activeLanguage;
 }
 
+QString activeObsLocale()
+{
+    const QString norm = normalizeLocaleTag(g_activeLanguage);
+    if (norm.isEmpty() || norm.compare(QLatin1String("en"), Qt::CaseInsensitive) == 0) {
+        return QStringLiteral("en-US");
+    }
+    if (norm.compare(QLatin1String("ja"), Qt::CaseInsensitive) == 0) return QStringLiteral("ja-JP");
+    if (norm.compare(QLatin1String("ko"), Qt::CaseInsensitive) == 0) return QStringLiteral("ko-KR");
+    if (norm.compare(QLatin1String("de"), Qt::CaseInsensitive) == 0) return QStringLiteral("de-DE");
+    if (norm.compare(QLatin1String("fr"), Qt::CaseInsensitive) == 0) return QStringLiteral("fr-FR");
+    if (norm.compare(QLatin1String("es"), Qt::CaseInsensitive) == 0) return QStringLiteral("es-ES");
+    if (norm.compare(QLatin1String("ru"), Qt::CaseInsensitive) == 0) return QStringLiteral("ru-RU");
+    QString tag = norm;
+    tag.replace(QLatin1Char('_'), QLatin1Char('-'));
+    return tag;
+}
+
 } // namespace obscam::i18n

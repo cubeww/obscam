@@ -328,9 +328,12 @@ void RecorderController::beginActualRecording()
     // Reconfigure audio & video while idle.
     const VideoCodecProfile &vprof = m_snapshot.videoFormat.activeProfile();
     const bool preservePcm = (!audioOnly && vprof.audioCodec == QLatin1String("PCM") && vprof.pcmPreserveOriginal);
-    const uint32_t sampleRate = audioOnly
-                                    ? static_cast<uint32_t>(m_snapshot.audioFormat.sampleRate)
-                                    : (preservePcm ? 48000u : static_cast<uint32_t>(vprof.audioSampleRate));
+    uint32_t sampleRate = audioOnly
+                              ? static_cast<uint32_t>(m_snapshot.audioFormat.sampleRate)
+                              : (preservePcm ? 48000u : static_cast<uint32_t>(vprof.audioSampleRate));
+    if (!audioOnly && vprof.audioCodec == QLatin1String("Opus") && sampleRate != 48000u && sampleRate != 24000u) {
+        sampleRate = 48000u;
+    }
     const int channels = audioOnly ? m_snapshot.audioFormat.channels
                                    : (preservePcm ? 2 : vprof.audioChannels);
     if (!m_obs->reconfigureAudio(sampleRate, channels, &err)) {
@@ -480,7 +483,7 @@ void RecorderController::finishStartRecording(quint64 sessionId)
         mediaType = OutputMediaType::Audio;
         ext = (m_snapshot.audioFormat.container == AudioContainer::Wav) ? QStringLiteral("wav") : QStringLiteral("mp3");
     } else {
-        ext = (m_snapshot.videoFormat.container == VideoContainer::Avi) ? QStringLiteral("avi") : QStringLiteral("mp4");
+        ext = m_snapshot.videoFormat.containerExtension();
     }
 
     const OutputNamingResult naming = OutputNaming::resolveNextPath(m_snapshot.general, mediaType, ext, targetLabel);
@@ -511,15 +514,40 @@ void RecorderController::finishStartRecording(quint64 sessionId)
 
     if (!obs_output_start(m_session.output)) {
         const char *last = obs_output_get_last_error(m_session.output);
-        const QString logErr = (last && *last) ? QString::fromUtf8(last) : QStringLiteral("obs_output_start() failed.");
-        err = (last && *last) ? logErr : tr("obs_output_start() failed.");
-        disconnectOutputSignals();
-        m_session.releaseAll();
-        Log::error(kLogCategory, logErr);
-        m_state->setPhase(RecorderPhase::Error);
-        m_state->showTransientStatus(err);
-        emit recordingError(err);
-        return;
+        QString logErr = (last && *last) ? QString::fromUtf8(last) : QStringLiteral("obs_output_start() failed.");
+        const QString softFb = (!audioOnly && !m_session.usesRawFfmpeg)
+                                   ? EncoderFactory::softwareFallbackForCodec(m_session.resolvedVideoCodec)
+                                   : QString();
+        bool startedFallback = false;
+        if (!softFb.isEmpty() && m_obs->summary().videoEncoders.contains(softFb)) {
+            Log::warning(kLogCategory, QStringLiteral("Encoder '%1' failed to start (%2); retrying with '%3'")
+                                           .arg(m_session.resolvedVideoCodec, logErr, softFb));
+            disconnectOutputSignals();
+            m_session.releaseAll();
+            QString fbErr;
+            if (EncoderFactory::createVideoSession(m_snapshot, m_obs->summary().videoEncoders,
+                                                   mixerMask, m_activeOutputPath, &m_session, &fbErr, softFb)) {
+                connectOutputSignals();
+                if (obs_output_start(m_session.output)) {
+                    startedFallback = true;
+                } else {
+                    const char *fbLast = obs_output_get_last_error(m_session.output);
+                    logErr = (fbLast && *fbLast) ? QString::fromUtf8(fbLast) : QStringLiteral("obs_output_start() failed.");
+                }
+            } else if (!fbErr.isEmpty()) {
+                logErr = fbErr;
+            }
+        }
+        if (!startedFallback) {
+            err = (logErr != QLatin1String("obs_output_start() failed.")) ? logErr : tr("obs_output_start() failed.");
+            disconnectOutputSignals();
+            m_session.releaseAll();
+            Log::error(kLogCategory, logErr);
+            m_state->setPhase(RecorderPhase::Error);
+            m_state->showTransientStatus(err);
+            emit recordingError(err);
+            return;
+        }
     }
 
     applyProcessPriority(m_snapshot.recording.priority, false);

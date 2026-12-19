@@ -111,6 +111,8 @@ add_library(obscam_obs STATIC
     src/obs/AudioRouter.cpp
     src/obs/BlurRegionFilter.h
     src/obs/BlurRegionFilter.cpp
+    src/obs/EncodedMuxOutput.h
+    src/obs/EncodedMuxOutput.cpp
     src/obs/EncoderFactory.h
     src/obs/EncoderFactory.cpp
     src/obs/FfmpegMediaOutput.h
@@ -174,6 +176,8 @@ qt_add_executable(obscam WIN32
     src/ui/widgets/HotkeyField.cpp
     src/ui/widgets/LevelMeter.h
     src/ui/widgets/LevelMeter.cpp
+    src/ui/widgets/ObsPropertiesWidget.h
+    src/ui/widgets/ObsPropertiesWidget.cpp
     src/ui/widgets/RecButton.h
     src/ui/widgets/RecButton.cpp
     src/ui/overlays/AroundMouseTracker.h

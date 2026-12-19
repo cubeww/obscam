@@ -3,6 +3,7 @@
 #include "core/Log.h"
 #include "obs/AudioOnlyOutput.h"
 #include "obs/BlurRegionFilter.h"
+#include "obs/EncodedMuxOutput.h"
 #include "obs/FfmpegMediaOutput.h"
 #include "obs/MouseFxSource.h"
 #include "obs/RgbaImageSource.h"
@@ -114,10 +115,13 @@ bool ObsEngine::initialize(const ObsInitOptions &options, QString *errorMessage)
 
     const QString versionStr = QString::fromUtf8(obs_get_version_string());
     m_summary.version = versionStr;
-    Log::info(kLogCategory, QStringLiteral("Starting libobs %1 (baseDir: %2)").arg(versionStr, options.baseDir));
+    const QString obsLocale = options.locale.trimmed().isEmpty() ? QStringLiteral("en-US") : options.locale.trimmed();
+    Log::info(kLogCategory, QStringLiteral("Starting libobs %1 (locale: %2, baseDir: %3)")
+                                .arg(versionStr, obsLocale, options.baseDir));
 
+    const QByteArray localeUtf8 = obsLocale.toUtf8();
     const QByteArray configPathUtf8 = QDir::toNativeSeparators(options.moduleConfigDir).toUtf8();
-    if (!obs_startup("en-US", configPathUtf8.constData(), nullptr)) {
+    if (!obs_startup(localeUtf8.constData(), configPathUtf8.constData(), nullptr)) {
         Log::error(kLogCategory, QStringLiteral("obs_startup() failed"));
         if (errorMessage) {
             *errorMessage = QCoreApplication::translate("Obscam", "obs_startup() failed");
@@ -141,6 +145,7 @@ bool ObsEngine::initialize(const ObsInitOptions &options, QString *errorMessage)
     loadCuratedModules(options.baseDir);
     obs_post_load_modules();
     AudioOnlyOutput::registerOutput();
+    EncodedMuxOutput::registerOutput();
     FfmpegMediaOutput::registerOutput();
     BlurRegionFilter::registerFilter();
     MouseFxSource::registerSource();

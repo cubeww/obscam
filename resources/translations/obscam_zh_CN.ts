@@ -4,28 +4,28 @@
 <context>
     <name>Obscam</name>
     <message>
-        <location filename="../../src/core/FormatPresets.cpp" line="76"/>
+        <location filename="../../src/core/FormatPresets.cpp" line="97"/>
         <source>Default</source>
         <translation>默认</translation>
     </message>
     <message>
-        <location filename="../../src/core/FormatPresets.cpp" line="82"/>
-        <location filename="../../src/core/Settings.cpp" line="62"/>
+        <location filename="../../src/core/FormatPresets.cpp" line="103"/>
+        <location filename="../../src/core/Settings.cpp" line="145"/>
         <source>Half Size</source>
         <translation>一半尺寸</translation>
     </message>
     <message>
-        <location filename="../../src/core/FormatPresets.cpp" line="107"/>
+        <location filename="../../src/core/FormatPresets.cpp" line="176"/>
         <source>Ultrafast setting for 60 FPS</source>
         <translation>60 FPS 极速设置</translation>
     </message>
     <message>
-        <location filename="../../src/core/FormatPresets.cpp" line="120"/>
+        <location filename="../../src/core/FormatPresets.cpp" line="189"/>
         <source>Low-end PC</source>
         <translation>低配置电脑</translation>
     </message>
     <message>
-        <location filename="../../src/core/FormatPresets.cpp" line="190"/>
+        <location filename="../../src/core/FormatPresets.cpp" line="259"/>
         <source>Fit Width, %1x0</source>
         <translation>适应宽度，%1x0</translation>
     </message>
@@ -51,271 +51,307 @@
         <translation>按静音时长：%1 秒</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="42"/>
+        <location filename="../../src/core/Settings.cpp" line="86"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="439"/>
+        <source>Lossless</source>
+        <translation>无损</translation>
+    </message>
+    <message>
+        <location filename="../../src/core/Settings.cpp" line="125"/>
         <source>Auto</source>
         <translation>自动</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="60"/>
+        <location filename="../../src/core/Settings.cpp" line="143"/>
         <source>Full Size</source>
         <translation>完整尺寸</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="72"/>
+        <location filename="../../src/core/Settings.cpp" line="155"/>
         <source>Fit Width (%1)</source>
         <translation>适应宽度 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="74"/>
+        <location filename="../../src/core/Settings.cpp" line="157"/>
         <source>Fit Height (%1)</source>
         <translation>适应高度 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="91"/>
+        <location filename="../../src/core/Settings.cpp" line="177"/>
         <source>AAC - Advanced Audio Coding</source>
         <translation>AAC - 高级音频编码</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="94"/>
-        <location filename="../../src/core/Settings.cpp" line="125"/>
+        <location filename="../../src/core/Settings.cpp" line="183"/>
+        <source>FLAC - Lossless</source>
+        <translation>FLAC - 无损</translation>
+    </message>
+    <message>
+        <location filename="../../src/core/Settings.cpp" line="186"/>
+        <location filename="../../src/core/Settings.cpp" line="217"/>
         <source>MP3 - MPEG-1 Layer 3</source>
         <translation>MP3 - MPEG-1 Layer 3</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="97"/>
+        <location filename="../../src/core/Settings.cpp" line="189"/>
         <source>MP2 - MPEG-1 Layer 2</source>
         <translation>MP2 - MPEG-1 Layer 2</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="100"/>
+        <location filename="../../src/core/Settings.cpp" line="192"/>
         <source>PCM - Uncompressed</source>
         <translation>PCM - 无压缩</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="109"/>
+        <location filename="../../src/core/Settings.cpp" line="201"/>
         <source>Original format</source>
         <translation>原始格式</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="112"/>
-        <location filename="../../src/core/Settings.cpp" line="131"/>
+        <location filename="../../src/core/Settings.cpp" line="204"/>
+        <location filename="../../src/core/Settings.cpp" line="223"/>
         <source>mono</source>
         <translation>单声道</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="113"/>
-        <location filename="../../src/core/Settings.cpp" line="132"/>
+        <location filename="../../src/core/Settings.cpp" line="205"/>
+        <location filename="../../src/core/Settings.cpp" line="224"/>
         <source>stereo</source>
         <translation>立体声</translation>
     </message>
     <message>
-        <location filename="../../src/core/Settings.cpp" line="123"/>
+        <location filename="../../src/core/Settings.cpp" line="215"/>
         <source>WAV - PCM Uncompressed</source>
         <translation>WAV - PCM 无压缩</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="58"/>
+        <location filename="../../src/main.cpp" line="60"/>
         <source>libobs error: %1</source>
         <translation>libobs 错误：%1</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="128"/>
+        <location filename="../../src/main.cpp" line="143"/>
         <source>All enabled global hotkeys are now active.</source>
         <translation>所有已启用的全局快捷键现已生效。</translation>
     </message>
     <message>
-        <location filename="../../src/main.cpp" line="131"/>
-        <location filename="../../src/main.cpp" line="311"/>
+        <location filename="../../src/main.cpp" line="146"/>
+        <location filename="../../src/main.cpp" line="326"/>
         <source>Unavailable hotkeys: %1 (toolbar buttons still work).</source>
         <translation>不可用的快捷键：%1（工具栏按钮仍可正常使用）。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="164"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="497"/>
         <source>Input file path is empty.</source>
         <translation>输入文件路径为空。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="218"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="551"/>
         <source>Unable to open input file (%1).</source>
         <translation>无法打开输入文件 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="224"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="557"/>
         <source>Unable to read stream metadata (%1).</source>
         <translation>无法读取流元数据 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="246"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="188"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="579"/>
         <source>The input file contains no exportable video or audio streams.</source>
         <translation>输入文件不包含可导出的视频或音频流。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="271"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="164"/>
+        <source>Failed to create output stream for lossless export.</source>
+        <translation>无法为无损导出创建输出流。</translation>
+    </message>
+    <message>
+        <location filename="../../src/media/MediaExporter.cpp" line="235"/>
+        <source>Out of memory allocating packet.</source>
+        <translation>分配数据包时内存不足。</translation>
+    </message>
+    <message>
+        <location filename="../../src/media/MediaExporter.cpp" line="364"/>
+        <source>Unable to write output file (%1).</source>
+        <translation>无法写入输出文件 (%1)。</translation>
+    </message>
+    <message>
+        <location filename="../../src/media/MediaExporter.cpp" line="604"/>
         <source>Selected trim range is too short to export.</source>
         <translation>所选剪辑区间太短，无法导出。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="281"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="614"/>
         <source>Unable to initialize %1 output (%2).</source>
         <translation>无法初始化 %1 输出 (%2)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="299"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="640"/>
         <source>Unsupported input video codec.</source>
         <translation>不支持的输入视频编码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="305"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="646"/>
         <source>Failed to configure video decoder.</source>
         <translation>无法配置视频解码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="311"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="652"/>
         <source>Failed to open video decoder.</source>
         <translation>无法打开视频解码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="373"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="722"/>
         <source>No compatible H.264 encoder is available.</source>
         <translation>没有可用的兼容 H.264 编码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="380"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="729"/>
         <source>Failed to create output video stream.</source>
         <translation>无法创建输出视频流。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="389"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="738"/>
         <source>Out of memory allocating video frame.</source>
         <translation>分配视频帧时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="397"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="746"/>
         <source>Out of memory allocating video buffer.</source>
         <translation>分配视频缓冲区时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="411"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="760"/>
         <source>Unsupported input audio codec.</source>
         <translation>不支持的输入音频编码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="418"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="767"/>
         <source>Failed to open audio decoder.</source>
         <translation>无法打开音频解码器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="445"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="794"/>
         <source>Audio encoder &apos;%1&apos; is unavailable.</source>
         <translation>音频编码器“%1”不可用。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="451"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="800"/>
         <source>Out of memory allocating audio encoder.</source>
         <translation>分配音频编码器时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="475"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="824"/>
         <source>Failed to open audio encoder &apos;%1&apos; (%2).</source>
         <translation>无法打开音频编码器“%1”(%2)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="486"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="835"/>
         <source>Failed to create output audio stream.</source>
         <translation>无法创建输出音频流。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="502"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="851"/>
         <source>Failed to initialize audio resampler.</source>
         <translation>无法初始化音频重采样器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="511"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="860"/>
         <source>Out of memory allocating audio FIFO.</source>
         <translation>分配音频缓冲区时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="521"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="196"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="870"/>
         <source>Unable to create output file (%1).</source>
         <translation>无法创建输出文件 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="534"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="208"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="883"/>
         <source>Unable to write output header (%1).</source>
         <translation>无法写入输出文件头 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="544"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="893"/>
         <source>Out of memory allocating transfer buffers.</source>
         <translation>分配传输缓冲区时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="594"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="943"/>
         <source>Out of memory allocating audio output frame.</source>
         <translation>分配音频输出帧时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="598"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="947"/>
         <source>Failed to read resampled audio samples.</source>
         <translation>无法读取重采样后的音频采样。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="642"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="991"/>
         <source>Failed to initialize video pixel converter.</source>
         <translation>无法初始化视频像素格式转换器。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="647"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="996"/>
         <source>Failed to prepare output video frame.</source>
         <translation>无法准备输出视频帧。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="703"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1052"/>
         <source>Out of memory allocating resample buffer.</source>
         <translation>分配重采样缓冲区时内存不足。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="727"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1076"/>
         <source>Failed to write samples into audio FIFO.</source>
         <translation>无法将采样写入音频缓冲区。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="845"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1194"/>
         <source>Export failed during encoding.</source>
         <translation>编码过程中导出失败。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="851"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="390"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1200"/>
         <source>No readable video footage was found in the selected range. The source file may be damaged or truncated.</source>
         <translation>所选范围内未找到可读的视频画面。源文件可能已损坏或截断。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="861"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="397"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1210"/>
         <source>No readable audio data was found in the selected range. The source file may be damaged or truncated.</source>
         <translation>所选范围内未找到可读的音频数据。源文件可能已损坏或截断。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="875"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="406"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1224"/>
         <source>Unable to finalize output file (%1).</source>
         <translation>无法完成输出文件 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="883"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="413"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1232"/>
         <source>Unable to close output file (%1).</source>
         <translation>无法关闭输出文件 (%1)。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="892"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="421"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1241"/>
         <source>Exported file was empty.</source>
         <translation>导出的文件为空。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="922"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="438"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1271"/>
         <source>Audio in the selected range was missing or unreadable. Exported %1 s of video without complete audio (original file left unchanged).</source>
         <translation>所选范围内的音频缺失或无法读取。已导出 %1 秒视频（音频不完整，原文件未修改）。</translation>
     </message>
     <message>
-        <location filename="../../src/media/MediaExporter.cpp" line="927"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="432"/>
+        <location filename="../../src/media/MediaExporter.cpp" line="1276"/>
         <source>The source file appears damaged or truncated. Exported %1 s of the requested %2 s (original file left unchanged).</source>
         <translation>源文件似乎已损坏或截断。已导出请求 %2 秒中的 %1 秒（原文件未修改）。</translation>
     </message>
@@ -641,92 +677,92 @@
         <translation>（默认输出设备）</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="201"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="687"/>
         <source>No compatible video encoder available.</source>
         <translation>没有可用的兼容视频编码器。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="249"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="713"/>
         <source>Failed to create video encoder &apos;%1&apos;.</source>
         <translation>无法创建视频编码器“%1”。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="260"/>
-        <source>Failed to create mp4_output.</source>
-        <translation>无法创建 MP4 输出。</translation>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="739"/>
+        <source>Failed to create output muxer &apos;%1&apos;.</source>
+        <translation>无法创建输出封装器“%1”。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="278"/>
-        <source>Failed to create AAC audio encoder for track %1.</source>
-        <translation>无法为音轨 %1 创建 AAC 音频编码器。</translation>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="763"/>
+        <source>Failed to create %1 audio encoder for track %2.</source>
+        <translation>无法为音轨 %2 创建 %1 音频编码器。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="410"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="926"/>
         <source>Failed to create FFmpeg media output.</source>
         <translation>无法创建 FFmpeg 媒体输出。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="435"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="952"/>
         <source>No active audio source selected.</source>
         <translation>未选择有效的音频源。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/EncoderFactory.cpp" line="452"/>
+        <location filename="../../src/obs/EncoderFactory.cpp" line="969"/>
         <source>Failed to create audio-only output.</source>
         <translation>无法创建仅音频输出。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="44"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="45"/>
         <source>Success</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="46"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="47"/>
         <source>Generic video initialization failure</source>
         <translation>通用视频初始化失败</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="48"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="49"/>
         <source>Adapter lacks required graphics support</source>
         <translation>显卡缺少所需的图形支持</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="50"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="51"/>
         <source>Invalid video parameters</source>
         <translation>视频参数无效</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="52"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="53"/>
         <source>Video output is currently active</source>
         <translation>视频输出当前处于活动状态</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="54"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="55"/>
         <source>Graphics module (libobs-d3d11) not found</source>
         <translation>未找到图形模块 (libobs-d3d11)</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="56"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="57"/>
         <source>Unknown error (%1)</source>
         <translation>未知错误 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="123"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="127"/>
         <source>obs_startup() failed</source>
         <translation>obs_startup() 启动失败</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="154"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="159"/>
         <source>Failed to create primary OBS scene.</source>
         <translation>无法创建主 OBS 场景。</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="295"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="300"/>
         <source>obs_reset_video() failed: %1</source>
         <translation>obs_reset_video() 初始化失败：%1</translation>
     </message>
     <message>
-        <location filename="../../src/obs/ObsEngine.cpp" line="338"/>
+        <location filename="../../src/obs/ObsEngine.cpp" line="343"/>
         <source>obs_reset_audio() failed</source>
         <translation>obs_reset_audio() 初始化失败</translation>
     </message>
@@ -995,8 +1031,8 @@
     </message>
     <message>
         <location filename="../../src/ui/player/TransportBar.cpp" line="180"/>
-        <source>Toggle hardware-accelerated H.264 export (NVENC)</source>
-        <translation>切换硬件加速 H.264 导出 (NVENC)</translation>
+        <source>Toggle hardware-accelerated H.264 export (NVENC / AMF)</source>
+        <translation>切换硬件加速 H.264 导出 (NVENC / AMF)</translation>
     </message>
     <message>
         <location filename="../../src/ui/shell/AboutPage.cpp" line="61"/>
@@ -1179,8 +1215,8 @@
     <name>obscam::RecorderController</name>
     <message>
         <location filename="../../src/services/RecorderController.cpp" line="119"/>
-        <location filename="../../src/services/RecorderController.cpp" line="413"/>
-        <location filename="../../src/services/RecorderController.cpp" line="743"/>
+        <location filename="../../src/services/RecorderController.cpp" line="416"/>
+        <location filename="../../src/services/RecorderController.cpp" line="771"/>
         <source>Repeated image capture stopped.</source>
         <translation>已停止重复截图。</translation>
     </message>
@@ -1210,64 +1246,64 @@
         <translation>请先选择录制模式。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="455"/>
+        <location filename="../../src/services/RecorderController.cpp" line="458"/>
         <source>Target window is minimized and did not deliver a frame.</source>
         <translation>目标窗口已最小化，未能输出画面。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="456"/>
+        <location filename="../../src/services/RecorderController.cpp" line="459"/>
         <source>Timed out waiting for the target window to deliver a frame.</source>
         <translation>等待目标窗口输出画面超时。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="515"/>
+        <location filename="../../src/services/RecorderController.cpp" line="542"/>
         <source>obs_output_start() failed.</source>
         <translation>obs_output_start() 启动失败。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="575"/>
-        <location filename="../../src/services/RecorderController.cpp" line="620"/>
-        <location filename="../../src/services/RecorderController.cpp" line="912"/>
+        <location filename="../../src/services/RecorderController.cpp" line="603"/>
+        <location filename="../../src/services/RecorderController.cpp" line="648"/>
+        <location filename="../../src/services/RecorderController.cpp" line="940"/>
         <source>Recording cancelled.</source>
         <translation>录制已取消。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="653"/>
+        <location filename="../../src/services/RecorderController.cpp" line="681"/>
         <source>Pause is not supported by the active output format.</source>
         <translation>当前输出格式不支持暂停。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="671"/>
+        <location filename="../../src/services/RecorderController.cpp" line="699"/>
         <source>Select a video capture target before taking a screenshot.</source>
         <translation>截图前请先选择视频录制目标。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="695"/>
+        <location filename="../../src/services/RecorderController.cpp" line="723"/>
         <source>Select a video capture target before copying a screenshot.</source>
         <translation>复制截图前请先选择视频录制目标。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="720"/>
+        <location filename="../../src/services/RecorderController.cpp" line="748"/>
         <source>Target window closed; recording stopped.</source>
         <translation>目标窗口已关闭，录制已停止。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="729"/>
+        <location filename="../../src/services/RecorderController.cpp" line="757"/>
         <source>Game window closed; recording stopped.</source>
         <translation>游戏窗口已关闭，录制已停止。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="750"/>
+        <location filename="../../src/services/RecorderController.cpp" line="778"/>
         <source>Repeated image capture started.</source>
         <translation>已开始重复截图。</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="952"/>
+        <location filename="../../src/services/RecorderController.cpp" line="980"/>
         <source>%1 — Saved: %2</source>
         <translation>%1 — 已保存：%2</translation>
     </message>
     <message>
-        <location filename="../../src/services/RecorderController.cpp" line="953"/>
+        <location filename="../../src/services/RecorderController.cpp" line="981"/>
         <source>Saved: %1</source>
         <translation>已保存：%1</translation>
     </message>
@@ -1988,17 +2024,17 @@ Click Cancel to discard this change.</source>
         <translation>有 %1 个全局快捷键无法注册（已在下方高亮显示）。请更换快捷键或点击“重试”。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="849"/>
+        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="847"/>
         <source>Ex) %1</source>
         <translation>示例：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="862"/>
+        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="860"/>
         <source>Stop recording and restart Obscam to switch to %1.</source>
         <translation>请先停止录制并重启 Obscam 以切换到 %1。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="863"/>
+        <location filename="../../src/ui/dialogs/AdvancedDialog.cpp" line="861"/>
         <source>Obscam will offer to restart to switch to %1 after you click OK.</source>
         <translation>点击“确定”后，Obscam 将提示重启以切换到 %1。</translation>
     </message>
@@ -2216,142 +2252,181 @@ Click Cancel to discard this change.</source>
 <context>
     <name>obscam::ui::CodecOptionsDialog</name>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="31"/>
-        <source>H.264 (CPU) Settings</source>
-        <translation>H.264 (CPU) 设置</translation>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="44"/>
+        <source>%1 Settings</source>
+        <translation>%1 设置</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="33"/>
-        <source>H.264 (NVIDIA NVENC) Settings</source>
-        <translation>H.264 (NVIDIA NVENC) 设置</translation>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="70"/>
+        <source>%1 Hardware Encoder</source>
+        <translation>%1 硬件编码器</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="35"/>
-        <source>HEVC (NVIDIA NVENC) Settings</source>
-        <translation>HEVC (NVIDIA NVENC) 设置</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="37"/>
-        <source>Xvid Settings</source>
-        <translation>Xvid 设置</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="62"/>
-        <source>NVENC HEVC Hardware Encoder</source>
-        <translation>NVENC HEVC 硬件编码器</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="63"/>
-        <source>NVENC H.264 Hardware Encoder</source>
-        <translation>NVENC H.264 硬件编码器</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="66"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="73"/>
         <source>GPU-accelerated video encoding via libobs</source>
         <translation>通过 libobs 进行 GPU 硬件加速视频编码</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="74"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="83"/>
+        <source>Parameter mode</source>
+        <translation>参数模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="87"/>
+        <source>Simple</source>
+        <translation>简洁</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="88"/>
+        <source>Advanced (OBS)</source>
+        <translation>高级 (OBS)</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="89"/>
+        <source>Streamlined quality/bitrate presets</source>
+        <translation>精简的画质/码率预设</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="91"/>
+        <source>Expose all native libobs encoder parameters (rate control, preset, tune, B-frames, custom options)</source>
+        <translation>显示全部原生 libobs 编码器参数（码率控制、预设、调节、B 帧、自定义选项等）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="94"/>
+        <source>Advanced (OBS) parameters are available for MKV and MP4 (AAC/Opus) recordings.</source>
+        <translation>高级 (OBS) 参数仅支持 MKV 以及使用 AAC/Opus 音频的 MP4 录制。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="112"/>
         <source>Rate control</source>
         <translation>码率控制</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="78"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="119"/>
+        <source>CRF - constant quality (recommended)</source>
+        <translation>CRF - 恒定画质（推荐）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="120"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="123"/>
+        <source>CBR - constant bitrate</source>
+        <translation>CBR - 恒定码率</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="122"/>
+        <source>CQP - constant quality (recommended)</source>
+        <translation>CQP - 恒定画质（推荐）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="125"/>
         <source>VBR - quality-based (recommended)</source>
         <translation>VBR - 基于质量（推荐）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="79"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="126"/>
         <source>CBR - bitrate-based</source>
         <translation>CBR - 固定比特率</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="87"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="137"/>
         <source>GPU Usage</source>
         <translation>GPU 使用</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="91"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="141"/>
         <source>GPU device:</source>
         <translation>GPU 设备：</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="93"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="143"/>
         <source>(Auto Select)</source>
         <translation>（自动选择）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="95"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="145"/>
         <source>GPU %1: %2</source>
         <translation>GPU %1: %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="102"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="152"/>
         <source>Optimization</source>
         <translation>优化</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="106"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="156"/>
         <source>Faster encoding speed</source>
         <translation>更快的编码速度</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="109"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="159"/>
         <source>Balanced performance</source>
         <translation>性能平衡</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="112"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="162"/>
         <source>Smaller file size</source>
         <translation>更小的文件体积</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="124"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="176"/>
         <source>Encoded with FFmpeg MPEG-4 (libxvid is not bundled).</source>
         <translation>使用 FFmpeg MPEG-4 编码（未内置 libxvid）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="134"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="185"/>
         <source>Other options</source>
         <translation>其他选项</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="141"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="192"/>
         <source>Keyframe interval:</source>
         <translation>关键帧间隔：</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="151"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="202"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="241"/>
         <source>Colorspace:</source>
         <translation>色彩空间：</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="154"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="205"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="244"/>
         <source>Rec. 709</source>
         <translation>Rec. 709</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="155"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="206"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="245"/>
         <source>Rec. 601</source>
         <translation>Rec. 601</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="161"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="212"/>
         <source>FourCC code:</source>
         <translation>FourCC 代码：</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="166"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="217"/>
         <source>Stored for container preference; libobs muxers use the standard H.264 tag.</source>
         <translation>仅作为容器偏好保存；libobs 封装器使用标准 H.264 标签。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="175"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="232"/>
+        <source>OBS encoder parameters</source>
+        <translation>OBS 编码器参数</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="271"/>
+        <source>Reset to defaults</source>
+        <translation>恢复默认</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="282"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="178"/>
+        <location filename="../../src/ui/dialogs/CodecOptionsDialog.cpp" line="285"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -3669,204 +3744,204 @@ Click the field to choose another shortcut, or click Retry.</source>
 <context>
     <name>obscam::ui::MainWindow</name>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="135"/>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1300"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="136"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1346"/>
         <source>Custom size</source>
         <translation>自定义大小</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="268"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="269"/>
         <source>REC</source>
         <translation>REC</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="365"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="367"/>
         <source>Saved: %1</source>
         <translation>已保存：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="605"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="607"/>
         <source>Stop recording</source>
         <translation>停止录制</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="609"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="611"/>
         <source>Cancel countdown</source>
         <translation>取消倒计时</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="613"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="615"/>
         <source>Starting recording...</source>
         <translation>正在开始录制...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="618"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="620"/>
         <source>Select a recording area</source>
         <translation>选择录制区域</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="619"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="621"/>
         <source>Start recording</source>
         <translation>开始录制</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="706"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="708"/>
         <source>Stop recording before changing format settings.</source>
         <translation>更改格式设置前请先停止录制。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="754"/>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="778"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="756"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="794"/>
         <source>Restart was cancelled or failed.</source>
         <translation>重启已取消或失败。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="761"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="763"/>
         <source>Language change will take effect after restarting Obscam.</source>
         <translation>语言更改将在重启 Obscam 后生效。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="765"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="771"/>
         <source>Restart required</source>
         <translation>需要重启</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="766"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="772"/>
         <source>Restart Obscam now to apply the selected language (%1)?</source>
         <translation>是否立即重启 Obscam 以应用所选语言（%1）？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="768"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="774"/>
         <source>Restart now</source>
         <translation>立即重启</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="769"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="775"/>
         <source>Later</source>
         <translation>稍后</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="802"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="818"/>
         <source>Obscam is running in the system tray.</source>
         <translation>Obscam 正在系统托盘中运行。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="923"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="939"/>
         <source>Timer expired, but no recording target was ready.</source>
         <translation>倒计时已结束，但没有就绪的录制目标。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="928"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="944"/>
         <source>Timer recording cancelled.</source>
         <translation>定时录制已取消。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="956"/>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1061"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="972"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1077"/>
         <source>Display %1</source>
         <translation>显示器 %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="959"/>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1064"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="975"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1080"/>
         <source>Display 1</source>
         <translation>显示器 1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="971"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="987"/>
         <source>Scheduled recording &apos;%1&apos; skipped: %2</source>
         <translation>已跳过定时录制“%1”：%2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="981"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="997"/>
         <source>Started scheduled recording: %1</source>
         <translation>已开始定时录制：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="988"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1004"/>
         <source>Scheduled recording &apos;%1&apos; completed</source>
         <translation>定时录制“%1”已完成</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1101"/>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1119"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1117"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1135"/>
         <source>Preset applied: %1</source>
         <translation>已应用预设：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1106"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1122"/>
         <source>User Presets</source>
         <translation>用户预设</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1125"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1141"/>
         <source>Add a Preset</source>
         <translation>添加预设</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1129"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1145"/>
         <source>Add a New Preset</source>
         <translation>添加新预设</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1130"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1146"/>
         <source>You can save the current format settings as a new preset.
 Enter a name for the new preset.</source>
         <translation>您可以将当前格式设置保存为新预设。
 请输入新预设的名称。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1137"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1153"/>
         <source>Preset saved: %1</source>
         <translation>已保存预设：%1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1141"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1157"/>
         <source>Edit Presets</source>
         <translation>编辑预设</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1258"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1304"/>
         <source>Rectangle frame shown.</source>
         <translation>矩形边框已显示。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1259"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1305"/>
         <source>Rectangle frame hidden (Ctrl+Alt+H to show).</source>
         <translation>矩形边框已隐藏（按 Ctrl+Alt+H 显示）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1268"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1314"/>
         <source>Stop recording before changing the capture area.</source>
         <translation>更改录制区域前请先停止录制。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1283"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1329"/>
         <source>Stop recording before changing the target window.</source>
         <translation>更改目标窗口前请先停止录制。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1314"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1360"/>
         <source>Stop recording before changing the capture device.</source>
         <translation>更改采集设备前请先停止录制。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1383"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1429"/>
         <source>Administrator elevation was cancelled; running Game mode as standard user.</source>
         <translation>已取消管理员权限提升；将以标准用户身份运行游戏录制模式。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1569"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1615"/>
         <source>Drawing mode is available in Screen Recording Mode.</source>
         <translation>实时绘图仅在屏幕录制模式下可用。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1581"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1627"/>
         <source>Webcam preview is already shown in Device Recording Mode.</source>
         <translation>设备录制模式下已显示摄像头预览。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/shell/MainWindow.cpp" line="1670"/>
+        <location filename="../../src/ui/shell/MainWindow.cpp" line="1716"/>
         <source>Target window was closed.</source>
         <translation>目标窗口已关闭。</translation>
     </message>
@@ -4298,12 +4373,20 @@ Enter a name for the new preset.</source>
     </message>
 </context>
 <context>
+    <name>obscam::ui::ObsPropertiesWidget</name>
+    <message>
+        <location filename="../../src/ui/widgets/ObsPropertiesWidget.cpp" line="185"/>
+        <source>Native OBS properties are unavailable for this encoder.</source>
+        <translation>此编码器不支持原生 OBS 属性。</translation>
+    </message>
+</context>
+<context>
     <name>obscam::ui::PlayerWindow</name>
     <message>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="172"/>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="235"/>
-        <location filename="../../src/ui/player/PlayerWindow.cpp" line="514"/>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="515"/>
+        <location filename="../../src/ui/player/PlayerWindow.cpp" line="516"/>
         <source>Obscam Player</source>
         <translation>Obscam 播放器</translation>
     </message>
@@ -4325,8 +4408,8 @@ Enter a name for the new preset.</source>
     </message>
     <message>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="275"/>
-        <location filename="../../src/ui/player/PlayerWindow.cpp" line="507"/>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="508"/>
+        <location filename="../../src/ui/player/PlayerWindow.cpp" line="509"/>
         <source>Maximize</source>
         <translation>最大化</translation>
     </message>
@@ -4366,18 +4449,18 @@ Enter a name for the new preset.</source>
         <translation>打开媒体</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/PlayerWindow.cpp" line="464"/>
+        <location filename="../../src/ui/player/PlayerWindow.cpp" line="465"/>
         <source>Partial Export</source>
         <translation>部分导出</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/PlayerWindow.cpp" line="468"/>
+        <location filename="../../src/ui/player/PlayerWindow.cpp" line="469"/>
         <source>Export Failed</source>
         <translation>导出失败</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/PlayerWindow.cpp" line="507"/>
         <location filename="../../src/ui/player/PlayerWindow.cpp" line="508"/>
+        <location filename="../../src/ui/player/PlayerWindow.cpp" line="509"/>
         <source>Restore</source>
         <translation>还原</translation>
     </message>
@@ -6216,39 +6299,69 @@ Click Cancel to keep it running.</source>
         <translation>播放速度</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="415"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="423"/>
         <source>HW</source>
         <translation>硬编</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="424"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="432"/>
         <source>Edit</source>
         <translation>编辑</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="435"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="443"/>
         <source>Export</source>
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="443"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="451"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="552"/>
-        <source>No NVENC hardware encoder detected; using CPU x264</source>
-        <translation>未检测到 NVENC 硬件编码器，将使用 CPU x264</translation>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="562"/>
+        <source>No NVENC/AMF hardware encoder detected; using CPU x264</source>
+        <translation>未检测到 NVENC/AMF 硬件编码器，将使用 CPU x264</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="610"/>
         <location filename="../../src/ui/player/TransportBar.cpp" line="611"/>
+        <source>Lossless (fast, stream copy)</source>
+        <translation>无损（快速，直接复制流）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="616"/>
+        <source>Re-encode (frame-accurate)</source>
+        <translation>重编码（逐帧精确）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="629"/>
+        <source>Lossless</source>
+        <translation>无损</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="629"/>
+        <source>Re-encode</source>
+        <translation>重编码</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="633"/>
+        <source>Lossless stream copy — instant export with no quality loss (start snaps to nearest keyframe)</source>
+        <translation>无损流复制 — 极速导出且无画质损失（起点将吸附到最近的关键帧）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="634"/>
+        <source>Re-encode — slower, frame-accurate trim</source>
+        <translation>重编码 — 较慢，支持逐帧精确剪辑</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="660"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="661"/>
         <source>Pause</source>
         <translation>暂停</translation>
     </message>
     <message>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="610"/>
-        <location filename="../../src/ui/player/TransportBar.cpp" line="611"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="660"/>
+        <location filename="../../src/ui/player/TransportBar.cpp" line="661"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
@@ -6266,205 +6379,215 @@ Click Cancel to keep it running.</source>
         <translation>文件类型</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="73"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="54"/>
+        <source>Crash-safe Hybrid MP4 when recording with AAC, Opus, or FLAC audio</source>
+        <translation>使用 AAC、Opus 或 FLAC 音频录制时启用防损坏 Hybrid MP4</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="55"/>
+        <source>Matroska — crash-safe container with broad codec and multi-track support</source>
+        <translation>Matroska — 防损坏容器，支持更多编码器与多音轨</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="56"/>
+        <source>Legacy container for compatibility (MPEG-4, MJPEG, uncompressed)</source>
+        <translation>传统兼容容器（支持 MPEG-4、MJPEG、无压缩格式）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="85"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="88"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="100"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="90"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="102"/>
         <source>Full Size</source>
         <translation>完整尺寸</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="91"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="103"/>
         <source>Half Size</source>
         <translation>一半尺寸</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="92"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="104"/>
         <source>Fit Width</source>
         <translation>适应宽度</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="93"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="105"/>
         <source>Fit Height</source>
         <translation>适应高度</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="103"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="115"/>
         <source>Custom</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="130"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="142"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="154"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="166"/>
         <source>FPS Settings</source>
         <translation>FPS 设置</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="163"/>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="256"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="175"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="280"/>
         <source>Codec</source>
         <translation>编码器</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="190"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="203"/>
         <source>Codec settings</source>
         <translation>编码器设置</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="200"/>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="507"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="218"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="621"/>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="232"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="252"/>
+        <source>Using native OBS encoder parameters. Click &apos;...&apos; to edit or switch back to Simple mode.</source>
+        <translation>当前使用原生 OBS 编码器参数。点击“...”进行编辑或切回简洁模式。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="256"/>
         <source>Profile</source>
         <translation>配置文件</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="247"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="271"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="268"/>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="507"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="293"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="621"/>
         <source>Bitrate</source>
         <translation>比特率</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="280"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="305"/>
         <source>Save as original format</source>
         <translation>按原始格式保存</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="289"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="314"/>
         <source>Saves uncompressed PCM using the active audio mix rate (48 kHz stereo in libobs; multi-channel devices are downmixed).</source>
         <translation>使用当前音频混音采样率保存无压缩 PCM（libobs 中为 48 kHz 立体声；多声道设备将下混）。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="298"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="323"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="301"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="326"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="302"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="327"/>
         <source>Mono</source>
         <translation>单声道</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="310"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="335"/>
         <source>Frequency</source>
         <translation>采样率</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="331"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="356"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="334"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="359"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="375"/>
-        <source>HEVC (NVIDIA NVENC)</source>
-        <translation>HEVC (NVIDIA NVENC)</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="378"/>
-        <source>H264 (NVIDIA NVENC)</source>
-        <translation>H264 (NVIDIA NVENC)</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="380"/>
-        <source>H264 (CPU)</source>
-        <translation>H264 (CPU)</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="383"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="432"/>
         <source>Motion JPEG</source>
         <translation>Motion JPEG</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="520"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="616"/>
+        <source>Parameters</source>
+        <translation>参数</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="635"/>
         <source>Auto</source>
         <translation>自动</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="521"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="636"/>
         <source>Main</source>
         <translation>Main</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="523"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="638"/>
         <source>High</source>
         <translation>High</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="550"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="667"/>
         <source>Invalid FPS</source>
         <translation>FPS 无效</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="551"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="668"/>
         <source>Please enter a valid frame rate between 1 and 480.</source>
         <translation>请输入 1 到 480 之间的有效帧率。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="563"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="680"/>
         <source>Invalid size</source>
         <translation>尺寸无效</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="564"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="681"/>
         <source>Please enter a valid width and height between 16 and 16384.</source>
         <translation>请输入 16 到 16384 之间的有效宽度和高度。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="573"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="690"/>
         <source>Invalid width</source>
         <translation>宽度无效</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="574"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="691"/>
         <source>Please enter a valid width between 16 and 16384.</source>
         <translation>请输入 16 到 16384 之间的有效宽度。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="582"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="699"/>
         <source>Invalid height</source>
         <translation>高度无效</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="583"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="700"/>
         <source>Please enter a valid height between 16 and 16384.</source>
         <translation>请输入 16 到 16384 之间的有效高度。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="594"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="711"/>
         <source>Invalid bitrate</source>
         <translation>比特率无效</translation>
     </message>
     <message>
-        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="595"/>
+        <location filename="../../src/ui/dialogs/VideoFormatDialog.cpp" line="712"/>
         <source>Please enter a video bitrate between 500 and 200000 kbps.</source>
         <translation>请输入 500 到 200000 kbps 之间的视频比特率。</translation>
     </message>

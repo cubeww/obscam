@@ -11,6 +11,18 @@ void pickPreferredH264(VideoCodecProfile &p, const QStringList &avail)
         p.videoCodec = QStringLiteral("obs_nvenc_h264_tex");
         p.videoCodecLabel = QStringLiteral("H264 - NVIDIA NVENC");
         p.profile = QStringLiteral("Auto");
+    } else if (avail.contains(QStringLiteral("obs_qsv11_v2"))) {
+        p.videoCodec = QStringLiteral("obs_qsv11_v2");
+        p.videoCodecLabel = QStringLiteral("H264 - Intel QSV");
+        p.profile = QStringLiteral("Auto");
+    } else if (avail.contains(QStringLiteral("obs_qsv11"))) {
+        p.videoCodec = QStringLiteral("obs_qsv11");
+        p.videoCodecLabel = QStringLiteral("H264 - Intel QSV");
+        p.profile = QStringLiteral("Auto");
+    } else if (avail.contains(QStringLiteral("h264_texture_amf"))) {
+        p.videoCodec = QStringLiteral("h264_texture_amf");
+        p.videoCodecLabel = QStringLiteral("H264 - AMD AMF");
+        p.profile = QStringLiteral("Auto");
     } else {
         p.videoCodec = QStringLiteral("obs_x264");
         p.videoCodecLabel = QStringLiteral("H264 - CPU");
@@ -23,6 +35,14 @@ void pickPreferredHevc(VideoCodecProfile &p, const QStringList &avail)
     if (avail.contains(QStringLiteral("obs_nvenc_hevc_tex"))) {
         p.videoCodec = QStringLiteral("obs_nvenc_hevc_tex");
         p.videoCodecLabel = QStringLiteral("HEVC - NVIDIA NVENC");
+        p.profile = QStringLiteral("Auto");
+    } else if (avail.contains(QStringLiteral("obs_qsv11_hevc"))) {
+        p.videoCodec = QStringLiteral("obs_qsv11_hevc");
+        p.videoCodecLabel = QStringLiteral("HEVC - Intel QSV");
+        p.profile = QStringLiteral("Auto");
+    } else if (avail.contains(QStringLiteral("h265_texture_amf"))) {
+        p.videoCodec = QStringLiteral("h265_texture_amf");
+        p.videoCodecLabel = QStringLiteral("HEVC - AMD AMF");
         p.profile = QStringLiteral("Auto");
     } else {
         pickPreferredH264(p, avail);
@@ -46,11 +66,12 @@ VideoFormatSettings makeBaseMp4(const QStringList &avail)
     pickPreferredH264(vf.mp4Profile, avail);
     vf.mp4Profile.rateControl = RateControl::Vbr;
     vf.mp4Profile.quality = 80;
-    vf.mp4Profile.keyframeInterval = 150;
+    vf.mp4Profile.keyframeInterval = 60;
     vf.mp4Profile.audioCodec = QStringLiteral("AAC");
     vf.mp4Profile.audioBitrateKbps = 256;
     vf.mp4Profile.audioChannels = 2;
     vf.mp4Profile.audioSampleRate = 48000;
+    vf.mkvProfile = vf.mp4Profile;
     return vf;
 }
 
@@ -83,6 +104,15 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
     }
 
     // Group 1: Hardware / Performance
+    if (availableVideoEncoders.contains(QStringLiteral("obs_nvenc_av1_tex"))) {
+        VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
+        setFps(vf, QStringLiteral("60"), 60);
+        vf.mp4Profile.videoCodec = QStringLiteral("obs_nvenc_av1_tex");
+        vf.mp4Profile.videoCodecLabel = QStringLiteral("AV1 - NVIDIA NVENC");
+        vf.mp4Profile.profile.clear();
+        vf.mp4Profile.quality = 80;
+        list.push_back({QStringLiteral("av1_60_nvenc"), QStringLiteral("AV1, 60 FPS (NVIDIA NVENC)"), 1, vf});
+    }
     if (availableVideoEncoders.contains(QStringLiteral("obs_nvenc_hevc_tex"))) {
         VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
         setFps(vf, QStringLiteral("60"), 60);
@@ -96,6 +126,45 @@ QVector<BuiltInPreset> FormatPresets::builtIn(const QStringList &availableVideoE
         pickPreferredH264(vf.mp4Profile, availableVideoEncoders);
         vf.mp4Profile.quality = 80;
         list.push_back({QStringLiteral("h264_60_nvenc"), QStringLiteral("H264, 60 FPS (NVIDIA NVENC)"), 1, vf});
+    }
+    if (availableVideoEncoders.contains(QStringLiteral("obs_qsv11_hevc"))) {
+        VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
+        setFps(vf, QStringLiteral("60"), 60);
+        vf.mp4Profile.videoCodec = QStringLiteral("obs_qsv11_hevc");
+        vf.mp4Profile.videoCodecLabel = QStringLiteral("HEVC - Intel QSV");
+        vf.mp4Profile.profile = QStringLiteral("Auto");
+        vf.mp4Profile.quality = 80;
+        list.push_back({QStringLiteral("hevc_60_qsv"), QStringLiteral("HEVC, 60 FPS (Intel QSV)"), 1, vf});
+    }
+    if (availableVideoEncoders.contains(QStringLiteral("obs_qsv11_v2"))
+        || availableVideoEncoders.contains(QStringLiteral("obs_qsv11"))) {
+        VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
+        setFps(vf, QStringLiteral("60"), 60);
+        vf.mp4Profile.videoCodec = availableVideoEncoders.contains(QStringLiteral("obs_qsv11_v2"))
+                                       ? QStringLiteral("obs_qsv11_v2")
+                                       : QStringLiteral("obs_qsv11");
+        vf.mp4Profile.videoCodecLabel = QStringLiteral("H264 - Intel QSV");
+        vf.mp4Profile.profile = QStringLiteral("Auto");
+        vf.mp4Profile.quality = 80;
+        list.push_back({QStringLiteral("h264_60_qsv"), QStringLiteral("H264, 60 FPS (Intel QSV)"), 1, vf});
+    }
+    if (availableVideoEncoders.contains(QStringLiteral("h265_texture_amf"))) {
+        VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
+        setFps(vf, QStringLiteral("60"), 60);
+        vf.mp4Profile.videoCodec = QStringLiteral("h265_texture_amf");
+        vf.mp4Profile.videoCodecLabel = QStringLiteral("HEVC - AMD AMF");
+        vf.mp4Profile.profile = QStringLiteral("Auto");
+        vf.mp4Profile.quality = 80;
+        list.push_back({QStringLiteral("hevc_60_amf"), QStringLiteral("HEVC, 60 FPS (AMD AMF)"), 1, vf});
+    }
+    if (availableVideoEncoders.contains(QStringLiteral("h264_texture_amf"))) {
+        VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);
+        setFps(vf, QStringLiteral("60"), 60);
+        vf.mp4Profile.videoCodec = QStringLiteral("h264_texture_amf");
+        vf.mp4Profile.videoCodecLabel = QStringLiteral("H264 - AMD AMF");
+        vf.mp4Profile.profile = QStringLiteral("Auto");
+        vf.mp4Profile.quality = 80;
+        list.push_back({QStringLiteral("h264_60_amf"), QStringLiteral("H264, 60 FPS (AMD AMF)"), 1, vf});
     }
     {
         VideoFormatSettings vf = makeBaseMp4(availableVideoEncoders);

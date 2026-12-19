@@ -4,6 +4,7 @@
 
 #include <QColor>
 #include <QDateTime>
+#include <QJsonObject>
 #include <QPoint>
 #include <QRect>
 #include <QSize>
@@ -102,7 +103,7 @@ struct VideoCodecProfile {
     RateControl rateControl = RateControl::Vbr;
     int quality = 80;
     int bitrateKbps = 8000;
-    int keyframeInterval = 150;
+    int keyframeInterval = 60;
     QString colorSpace = QStringLiteral("Rec. 709");
     QString fourcc = QStringLiteral("H264");
     QString cpuPreset = QStringLiteral("faster"); // faster | balanced | smaller
@@ -113,6 +114,38 @@ struct VideoCodecProfile {
     int audioChannels = 2;
     int audioSampleRate = 48000;
     bool pcmPreserveOriginal = false;
+
+    // Per-codec native libobs encoder overrides (keyed by OBS encoder ID).
+    QStringList obsEnabledCodecs;
+    QJsonObject obsEncoderSettings;
+
+    bool isObsModeEnabled(const QString &codecId = {}) const
+    {
+        const QString key = codecId.isEmpty() ? videoCodec : codecId;
+        return !key.isEmpty() && obsEnabledCodecs.contains(key);
+    }
+    void setObsModeEnabled(const QString &codecId, bool enabled)
+    {
+        const QString key = codecId.isEmpty() ? videoCodec : codecId;
+        if (key.isEmpty()) return;
+        obsEnabledCodecs.removeAll(key);
+        if (enabled) obsEnabledCodecs.append(key);
+    }
+    bool hasObsSettingsFor(const QString &codecId = {}) const
+    {
+        const QString key = codecId.isEmpty() ? videoCodec : codecId;
+        return !key.isEmpty() && obsEncoderSettings.value(key).isObject();
+    }
+    QJsonObject obsSettingsFor(const QString &codecId = {}) const
+    {
+        const QString key = codecId.isEmpty() ? videoCodec : codecId;
+        return obsEncoderSettings.value(key).toObject();
+    }
+    void setObsSettingsFor(const QString &codecId, const QJsonObject &settings)
+    {
+        const QString key = codecId.isEmpty() ? videoCodec : codecId;
+        if (!key.isEmpty()) obsEncoderSettings.insert(key, settings);
+    }
 };
 
 struct VideoFormatSettings {
@@ -126,18 +159,34 @@ struct VideoFormatSettings {
     bool preferCfr = true;
 
     VideoCodecProfile mp4Profile;
+    VideoCodecProfile mkvProfile;
     VideoCodecProfile aviProfile;
 
     VideoCodecProfile &activeProfile()
     {
-        return container == VideoContainer::Mp4 ? mp4Profile : aviProfile;
+        if (container == VideoContainer::Mkv) return mkvProfile;
+        if (container == VideoContainer::Avi) return aviProfile;
+        return mp4Profile;
     }
     const VideoCodecProfile &activeProfile() const
     {
-        return container == VideoContainer::Mp4 ? mp4Profile : aviProfile;
+        if (container == VideoContainer::Mkv) return mkvProfile;
+        if (container == VideoContainer::Avi) return aviProfile;
+        return mp4Profile;
     }
 
-    QString containerLabel() const { return container == VideoContainer::Mp4 ? QStringLiteral("MP4") : QStringLiteral("AVI"); }
+    QString containerLabel() const
+    {
+        if (container == VideoContainer::Mkv) return QStringLiteral("MKV");
+        if (container == VideoContainer::Avi) return QStringLiteral("AVI");
+        return QStringLiteral("MP4");
+    }
+    QString containerExtension() const
+    {
+        if (container == VideoContainer::Mkv) return QStringLiteral("mkv");
+        if (container == VideoContainer::Avi) return QStringLiteral("avi");
+        return QStringLiteral("mp4");
+    }
     QString videoSummaryLine1() const;
     QString videoSummaryLine2() const;
     QString audioSummaryLine1() const;

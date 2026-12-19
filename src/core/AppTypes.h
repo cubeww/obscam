@@ -58,6 +58,7 @@ enum class TargetWindowState {
 
 enum class VideoContainer {
     Mp4,
+    Mkv,
     Avi,
 };
 

@@ -217,7 +217,7 @@ QRect rectFromJson(const QJsonValue &val, const QRect &fallback)
 
 QJsonObject codecProfileToJson(const VideoCodecProfile &p)
 {
-    return QJsonObject{
+    QJsonObject o{
         {QStringLiteral("videoCodec"), p.videoCodec},
         {QStringLiteral("videoCodecLabel"), p.videoCodecLabel},
         {QStringLiteral("profile"), p.profile},
@@ -235,6 +235,21 @@ QJsonObject codecProfileToJson(const VideoCodecProfile &p)
         {QStringLiteral("audioSampleRate"), p.audioSampleRate},
         {QStringLiteral("pcmPreserveOriginal"), p.pcmPreserveOriginal},
     };
+    if (!p.obsEnabledCodecs.isEmpty()) {
+        QJsonArray enabled;
+        for (const QString &id : p.obsEnabledCodecs) {
+            if (!id.isEmpty()) {
+                enabled.append(id);
+            }
+        }
+        if (!enabled.isEmpty()) {
+            o.insert(QStringLiteral("obsEnabledCodecs"), enabled);
+        }
+    }
+    if (!p.obsEncoderSettings.isEmpty()) {
+        o.insert(QStringLiteral("obsEncoderSettings"), p.obsEncoderSettings);
+    }
+    return o;
 }
 
 VideoCodecProfile codecProfileFromJson(const QJsonValue &val, const VideoCodecProfile &fb)
@@ -260,13 +275,32 @@ VideoCodecProfile codecProfileFromJson(const QJsonValue &val, const VideoCodecPr
     p.audioChannels = o.value(QStringLiteral("audioChannels")).toInt(fb.audioChannels);
     p.audioSampleRate = o.value(QStringLiteral("audioSampleRate")).toInt(fb.audioSampleRate);
     p.pcmPreserveOriginal = o.value(QStringLiteral("pcmPreserveOriginal")).toBool(fb.pcmPreserveOriginal);
+
+    p.obsEnabledCodecs.clear();
+    if (o.value(QStringLiteral("obsEnabledCodecs")).isArray()) {
+        for (const QJsonValue &v : o.value(QStringLiteral("obsEnabledCodecs")).toArray()) {
+            const QString id = v.toString();
+            if (!id.isEmpty() && !p.obsEnabledCodecs.contains(id)) {
+                p.obsEnabledCodecs.append(id);
+            }
+        }
+    }
+    p.obsEncoderSettings = {};
+    if (o.value(QStringLiteral("obsEncoderSettings")).isObject()) {
+        const QJsonObject map = o.value(QStringLiteral("obsEncoderSettings")).toObject();
+        for (auto it = map.begin(); it != map.end(); ++it) {
+            if (!it.key().isEmpty() && it.value().isObject()) {
+                p.obsEncoderSettings.insert(it.key(), it.value().toObject());
+            }
+        }
+    }
     return p;
 }
 
 QJsonObject videoFormatToJson(const VideoFormatSettings &vf)
 {
     return QJsonObject{
-        {QStringLiteral("container"), vf.container == VideoContainer::Avi ? QStringLiteral("avi") : QStringLiteral("mp4")},
+        {QStringLiteral("container"), vf.containerExtension()},
         {QStringLiteral("sizeMode"), vf.sizeMode},
         {QStringLiteral("customWidth"), vf.customWidth},
         {QStringLiteral("customHeight"), vf.customHeight},
@@ -275,6 +309,7 @@ QJsonObject videoFormatToJson(const VideoFormatSettings &vf)
         {QStringLiteral("fpsDen"), vf.fpsDen},
         {QStringLiteral("preferCfr"), vf.preferCfr},
         {QStringLiteral("mp4Profile"), codecProfileToJson(vf.mp4Profile)},
+        {QStringLiteral("mkvProfile"), codecProfileToJson(vf.mkvProfile)},
         {QStringLiteral("aviProfile"), codecProfileToJson(vf.aviProfile)},
     };
 }
@@ -285,9 +320,14 @@ VideoFormatSettings videoFormatFromJson(const QJsonObject &vf, const VideoFormat
     if (vf.isEmpty()) {
         return out;
     }
-    out.container = (vf.value(QStringLiteral("container")).toString() == QStringLiteral("avi"))
-                        ? VideoContainer::Avi
-                        : VideoContainer::Mp4;
+    const QString cont = vf.value(QStringLiteral("container")).toString();
+    if (cont == QLatin1String("avi")) {
+        out.container = VideoContainer::Avi;
+    } else if (cont == QLatin1String("mkv")) {
+        out.container = VideoContainer::Mkv;
+    } else {
+        out.container = VideoContainer::Mp4;
+    }
     out.sizeMode = vf.value(QStringLiteral("sizeMode")).toString(fb.sizeMode);
     out.customWidth = qMax(16, vf.value(QStringLiteral("customWidth")).toInt(fb.customWidth));
     out.customHeight = qMax(16, vf.value(QStringLiteral("customHeight")).toInt(fb.customHeight));
@@ -296,6 +336,7 @@ VideoFormatSettings videoFormatFromJson(const QJsonObject &vf, const VideoFormat
     out.fpsDen = qMax(1, vf.value(QStringLiteral("fpsDen")).toInt(fb.fpsDen));
     out.preferCfr = vf.value(QStringLiteral("preferCfr")).toBool(fb.preferCfr);
     out.mp4Profile = codecProfileFromJson(vf.value(QStringLiteral("mp4Profile")), fb.mp4Profile);
+    out.mkvProfile = codecProfileFromJson(vf.value(QStringLiteral("mkvProfile")), fb.mkvProfile);
     out.aviProfile = codecProfileFromJson(vf.value(QStringLiteral("aviProfile")), fb.aviProfile);
     return out;
 }

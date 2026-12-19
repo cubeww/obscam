@@ -33,6 +33,9 @@ QString resolveLanguage(const QString &configuredLanguage);
 // Concrete language code currently loaded in this process (e.g. "en", "zh_CN").
 QString activeLanguage();
 
+// OBS Studio hyphenated locale tag matching activeLanguage() (e.g. "en-US", "zh-CN").
+QString activeObsLocale();
+
 // Human-readable native label for a concrete language code.
 QString nativeNameForCode(const QString &code);
 

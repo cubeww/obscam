@@ -454,7 +454,8 @@ void PlayerWindow::startExport()
     opts.outputPath = media::MediaExporter::deriveOutputPath(m_currentPath);
     opts.startSec = tl->inSec();
     opts.endSec = tl->outSec();
-    opts.useHardwareEncoder = m_hasVideo && m_transport->isHardwareEnabled();
+    opts.mode = m_transport->isLosslessExport() ? media::ExportMode::Lossless : media::ExportMode::Reencode;
+    opts.useHardwareEncoder = m_hasVideo && !m_transport->isLosslessExport() && m_transport->isHardwareEnabled();
 
     ExportProgressDialog dlg(opts, this);
     const int rc = dlg.exec();

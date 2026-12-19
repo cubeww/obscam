@@ -48,24 +48,36 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     auto *ftBox = new QGroupBox(tr("File Type"), this);
     auto *ftl = new QHBoxLayout(ftBox);
     ftl->setContentsMargins(16, 12, 16, 12);
-    m_aviRadio = new QRadioButton(QStringLiteral("AVI"), ftBox);
     m_mp4Radio = new QRadioButton(QStringLiteral("MP4"), ftBox);
-    m_aviRadio->setChecked(m_draft.container == VideoContainer::Avi);
+    m_mkvRadio = new QRadioButton(QStringLiteral("MKV"), ftBox);
+    m_aviRadio = new QRadioButton(QStringLiteral("AVI"), ftBox);
+    m_mp4Radio->setToolTip(tr("Crash-safe Hybrid MP4 when recording with AAC, Opus, or FLAC audio"));
+    m_mkvRadio->setToolTip(tr("Matroska — crash-safe container with broad codec and multi-track support"));
+    m_aviRadio->setToolTip(tr("Legacy container for compatibility (MPEG-4, MJPEG, uncompressed)"));
     m_mp4Radio->setChecked(m_draft.container == VideoContainer::Mp4);
-    connect(m_aviRadio, &QRadioButton::toggled, this, [this](bool on) {
-        if (m_syncing || !on) return;
-        m_draft.container = VideoContainer::Avi;
-        repopulateForContainer();
-    });
+    m_mkvRadio->setChecked(m_draft.container == VideoContainer::Mkv);
+    m_aviRadio->setChecked(m_draft.container == VideoContainer::Avi);
     connect(m_mp4Radio, &QRadioButton::toggled, this, [this](bool on) {
         if (m_syncing || !on) return;
         m_draft.container = VideoContainer::Mp4;
         repopulateForContainer();
     });
+    connect(m_mkvRadio, &QRadioButton::toggled, this, [this](bool on) {
+        if (m_syncing || !on) return;
+        m_draft.container = VideoContainer::Mkv;
+        repopulateForContainer();
+    });
+    connect(m_aviRadio, &QRadioButton::toggled, this, [this](bool on) {
+        if (m_syncing || !on) return;
+        m_draft.container = VideoContainer::Avi;
+        repopulateForContainer();
+    });
     ftl->addStretch();
-    ftl->addWidget(m_aviRadio);
-    ftl->addSpacing(60);
     ftl->addWidget(m_mp4Radio);
+    ftl->addSpacing(44);
+    ftl->addWidget(m_mkvRadio);
+    ftl->addSpacing(44);
+    ftl->addWidget(m_aviRadio);
     ftl->addStretch();
     root->addWidget(ftBox);
 
@@ -168,11 +180,11 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
         VideoCodecProfile &p = m_draft.activeProfile();
         p.videoCodec = id;
         p.videoCodecLabel = EncoderFactory::defaultLabelForCodec(id);
-        if (id.contains(QStringLiteral("nvenc"))) {
+        if (EncoderFactory::isHardwareCodec(id) && !EncoderFactory::isAv1Codec(id)) {
             if (p.profile.isEmpty()) {
                 p.profile = QStringLiteral("Auto");
             }
-            if (id == QLatin1String("obs_nvenc_hevc_tex") && p.profile == QLatin1String("High")) {
+            if (EncoderFactory::isHevcCodec(id) && p.profile == QLatin1String("High")) {
                 p.profile = QStringLiteral("Auto");
             }
         } else {
@@ -181,6 +193,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
         if (id == QLatin1String("mjpeg") || id == QLatin1String("mpeg4")) {
             p.rateControl = RateControl::Vbr;
         }
+        repopulateAudioCodecs();
         refreshDynamicRows();
     });
     vg->addWidget(m_codecCombo, 3, 1);
@@ -189,7 +202,12 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     m_codecDots->setFixedWidth(36);
     m_codecDots->setToolTip(tr("Codec settings"));
     connect(m_codecDots, &QPushButton::clicked, this, [this]() {
-        CodecOptionsDialog dlg(m_draft.activeProfile(), m_gpuAdapters, this);
+        const VideoCodecProfile &p = m_draft.activeProfile();
+        const double fps = (m_draft.fpsDen > 0)
+                               ? (static_cast<double>(m_draft.fpsNum) / static_cast<double>(m_draft.fpsDen))
+                               : 30.0;
+        const bool allowObs = EncoderFactory::supportsNativeObsSettings(m_draft.container, p.videoCodec, p.audioCodec);
+        CodecOptionsDialog dlg(p, m_gpuAdapters, fps, allowObs, this);
         if (dlg.exec() == QDialog::Accepted) {
             m_draft.activeProfile() = dlg.resultProfile();
             refreshDynamicRows();
@@ -201,9 +219,6 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
     vg->addWidget(m_rateLabel, 4, 0);
 
     m_qualityCombo = new QComboBox(vBox);
-    for (int q = 10; q <= 100; q += 10) {
-        m_qualityCombo->addItem(QString::number(q), q);
-    }
     connect(m_qualityCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
         if (!m_syncing && idx >= 0) {
             m_draft.activeProfile().quality = m_qualityCombo->itemData(idx).toInt();
@@ -228,6 +243,15 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
 
     m_videoBitrateUnit = new QLabel(QStringLiteral("kbps"), vBox);
     vg->addWidget(m_videoBitrateUnit, 4, 2);
+
+    m_obsSummaryLabel = new QLabel(vBox);
+    m_obsSummaryLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background-color: #eef2ff; color: #1e3a8a; border: 1px solid #c7d2fe;"
+        " border-radius: 3px; padding: 3px 8px; }"));
+    m_obsSummaryLabel->setToolTip(
+        tr("Using native OBS encoder parameters. Click '...' to edit or switch back to Simple mode."));
+    m_obsSummaryLabel->setVisible(false);
+    vg->addWidget(m_obsSummaryLabel, 4, 1);
 
     m_profileLabel = rightLbl(tr("Profile"), vBox);
     vg->addWidget(m_profileLabel, 5, 0);
@@ -261,6 +285,7 @@ VideoFormatDialog::VideoFormatDialog(const VideoFormatSettings &current,
         if (codec.isEmpty()) return;
         m_draft.activeProfile().audioCodec = codec;
         repopulateAudioBitrates();
+        repopulateAudioFrequencies();
         refreshDynamicRows();
     });
     ag->addWidget(m_audioCodecCombo, 0, 1);
@@ -370,24 +395,56 @@ void VideoFormatDialog::repopulateForContainer()
     VideoCodecProfile &p = m_draft.activeProfile();
     const bool isAvi = (m_draft.container == VideoContainer::Avi);
 
+    auto addFirstAvailable = [&](std::initializer_list<const char *> ids) {
+        for (const char *raw : ids) {
+            const QString id = QString::fromLatin1(raw);
+            if (m_availableEncoders.contains(id)) {
+                m_codecCombo->addItem(EncoderFactory::displayLabelForCodec(id), id);
+                return;
+            }
+        }
+    };
+
     m_codecCombo->clear();
-    if (!isAvi && m_availableEncoders.contains(QStringLiteral("obs_nvenc_hevc_tex"))) {
-        m_codecCombo->addItem(tr("HEVC (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_hevc_tex"));
-    }
-    if (m_availableEncoders.contains(QStringLiteral("obs_nvenc_h264_tex"))) {
-        m_codecCombo->addItem(tr("H264 (NVIDIA NVENC)"), QStringLiteral("obs_nvenc_h264_tex"));
-    }
-    m_codecCombo->addItem(tr("H264 (CPU)"), QStringLiteral("obs_x264"));
-    if (isAvi) {
+    if (!isAvi) {
+        // Prefer texture-sharing encoder IDs over software-frame fallbacks so the
+        // dropdown stays concise; RecorderController retries the fallback if needed.
+        addFirstAvailable({"obs_nvenc_av1_tex", "obs_nvenc_av1_soft"});
+        addFirstAvailable({"obs_nvenc_hevc_tex", "obs_nvenc_hevc_soft"});
+        addFirstAvailable({"obs_nvenc_h264_tex", "obs_nvenc_h264_soft"});
+        addFirstAvailable({"obs_qsv11_av1", "obs_qsv11_av1_soft"});
+        addFirstAvailable({"obs_qsv11_hevc", "obs_qsv11_hevc_soft"});
+        addFirstAvailable({"obs_qsv11_v2", "obs_qsv11", "obs_qsv11_soft_v2", "obs_qsv11_soft"});
+        addFirstAvailable({"av1_texture_amf", "av1_fallback_amf"});
+        addFirstAvailable({"h265_texture_amf", "h265_fallback_amf"});
+        addFirstAvailable({"h264_texture_amf", "h264_fallback_amf"});
+        m_codecCombo->addItem(EncoderFactory::displayLabelForCodec(QStringLiteral("obs_x264")), QStringLiteral("obs_x264"));
+        addFirstAvailable({"ffmpeg_svt_av1"});
+        addFirstAvailable({"ffmpeg_aom_av1"});
+        if (m_draft.container == VideoContainer::Mp4) {
+            m_codecCombo->addItem(QStringLiteral("MPEG-4"), QStringLiteral("mpeg4"));
+        }
+    } else {
+        addFirstAvailable({"obs_nvenc_h264_tex", "obs_nvenc_h264_soft"});
+        addFirstAvailable({"h264_texture_amf", "h264_fallback_amf"});
+        m_codecCombo->addItem(EncoderFactory::displayLabelForCodec(QStringLiteral("obs_x264")), QStringLiteral("obs_x264"));
         m_codecCombo->addItem(QStringLiteral("Xvid"), QStringLiteral("xvid"));
         m_codecCombo->addItem(tr("Motion JPEG"), QStringLiteral("mjpeg"));
         m_codecCombo->addItem(QStringLiteral("YV12"), QStringLiteral("rawvideo_yv12"));
         m_codecCombo->addItem(QStringLiteral("RGB24"), QStringLiteral("rawvideo_rgb24"));
-    } else {
-        m_codecCombo->addItem(QStringLiteral("MPEG-4"), QStringLiteral("mpeg4"));
     }
 
     int cidx = m_codecCombo->findData(p.videoCodec);
+    if (cidx < 0) {
+        // Map a saved _soft/_fallback ID to its displayed primary label if present.
+        const QString wantLabel = EncoderFactory::displayLabelForCodec(p.videoCodec);
+        for (int i = 0; i < m_codecCombo->count(); ++i) {
+            if (m_codecCombo->itemText(i) == wantLabel) {
+                cidx = i;
+                break;
+            }
+        }
+    }
     if (cidx < 0) {
         cidx = 0;
         p.videoCodec = m_codecCombo->itemData(0).toString();
@@ -395,30 +452,66 @@ void VideoFormatDialog::repopulateForContainer()
     }
     m_codecCombo->setCurrentIndex(cidx);
 
-    m_audioCodecCombo->clear();
-    if (isAvi) {
-        m_audioCodecCombo->addItem(QStringLiteral("MP2"), QStringLiteral("MP2"));
-        m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
-        m_audioCodecCombo->addItem(QStringLiteral("PCM"), QStringLiteral("PCM"));
-    } else {
-        m_audioCodecCombo->addItem(QStringLiteral("AAC"), QStringLiteral("AAC"));
-        m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
-    }
-    int aidx = m_audioCodecCombo->findData(p.audioCodec);
-    if (aidx < 0) {
-        aidx = isAvi ? m_audioCodecCombo->findData(QStringLiteral("MP3")) : 0;
-        p.audioCodec = m_audioCodecCombo->itemData(qMax(0, aidx)).toString();
-    }
-    m_audioCodecCombo->setCurrentIndex(qMax(0, aidx));
-
     m_audioChannelsCombo->setCurrentIndex(p.audioChannels == 1 ? 1 : 0);
-    const int hzIdx = m_audioFreqCombo->findData(p.audioSampleRate);
-    m_audioFreqCombo->setCurrentIndex(hzIdx >= 0 ? hzIdx : m_audioFreqCombo->findData(48000));
     m_pcmOriginalCheck->setChecked(p.pcmPreserveOriginal);
 
     m_syncing = false;
-    repopulateAudioBitrates();
+    repopulateAudioCodecs();
     refreshDynamicRows();
+}
+
+void VideoFormatDialog::repopulateAudioCodecs()
+{
+    m_syncing = true;
+    VideoCodecProfile &p = m_draft.activeProfile();
+    m_audioCodecCombo->clear();
+
+    if (m_draft.container == VideoContainer::Avi) {
+        m_audioCodecCombo->addItem(QStringLiteral("MP2"), QStringLiteral("MP2"));
+        m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
+        m_audioCodecCombo->addItem(QStringLiteral("PCM"), QStringLiteral("PCM"));
+    } else if (m_draft.container == VideoContainer::Mkv) {
+        m_audioCodecCombo->addItem(QStringLiteral("AAC"), QStringLiteral("AAC"));
+        m_audioCodecCombo->addItem(QStringLiteral("Opus"), QStringLiteral("Opus"));
+        m_audioCodecCombo->addItem(QStringLiteral("FLAC"), QStringLiteral("FLAC"));
+        m_audioCodecCombo->addItem(QStringLiteral("PCM"), QStringLiteral("PCM"));
+    } else {
+        m_audioCodecCombo->addItem(QStringLiteral("AAC"), QStringLiteral("AAC"));
+        m_audioCodecCombo->addItem(QStringLiteral("Opus"), QStringLiteral("Opus"));
+        if (EncoderFactory::supportsMp3InMp4(p.videoCodec)) {
+            m_audioCodecCombo->addItem(QStringLiteral("MP3"), QStringLiteral("MP3"));
+        }
+    }
+    int aidx = m_audioCodecCombo->findData(p.audioCodec);
+    if (aidx < 0) {
+        aidx = (m_draft.container == VideoContainer::Avi) ? m_audioCodecCombo->findData(QStringLiteral("MP3")) : 0;
+        p.audioCodec = m_audioCodecCombo->itemData(qMax(0, aidx)).toString();
+    }
+    m_audioCodecCombo->setCurrentIndex(qMax(0, aidx));
+    m_syncing = false;
+
+    repopulateAudioBitrates();
+    repopulateAudioFrequencies();
+}
+
+void VideoFormatDialog::repopulateAudioFrequencies()
+{
+    m_syncing = true;
+    VideoCodecProfile &p = m_draft.activeProfile();
+    m_audioFreqCombo->clear();
+    const bool isOpus = (p.audioCodec == QLatin1String("Opus"));
+    const QList<int> freqs = isOpus ? QList<int>{24000, 48000}
+                                    : QList<int>{22050, 24000, 32000, 44100, 48000};
+    for (int hz : freqs) {
+        m_audioFreqCombo->addItem(QString::number(hz), hz);
+    }
+    int hzIdx = m_audioFreqCombo->findData(p.audioSampleRate);
+    if (hzIdx < 0) {
+        hzIdx = m_audioFreqCombo->findData(48000);
+        p.audioSampleRate = 48000;
+    }
+    m_audioFreqCombo->setCurrentIndex(qMax(0, hzIdx));
+    m_syncing = false;
 }
 
 void VideoFormatDialog::repopulateAudioBitrates()
@@ -432,6 +525,9 @@ void VideoFormatDialog::repopulateAudioBitrates()
     if (p.audioCodec == QLatin1String("AAC")) {
         rates = {48, 64, 80, 96, 112, 128, 160, 192, 256, 320, 384, 448};
         fallback = 256;
+    } else if (p.audioCodec == QLatin1String("Opus")) {
+        rates = {64, 96, 128, 160, 192, 256, 320, 448};
+        fallback = 160;
     } else if (p.audioCodec == QLatin1String("MP2")) {
         rates = {64, 96, 128, 160, 192, 224, 256, 320, 384};
         fallback = 192;
@@ -445,12 +541,23 @@ void VideoFormatDialog::repopulateAudioBitrates()
     int bidx = m_audioBitrateCombo->findData(p.audioBitrateKbps);
     if (bidx < 0) {
         bidx = m_audioBitrateCombo->findData(fallback);
-        if (p.audioCodec != QLatin1String("PCM")) {
+        if (p.audioCodec != QLatin1String("PCM") && p.audioCodec != QLatin1String("FLAC")) {
             p.audioBitrateKbps = fallback;
         }
     }
     m_audioBitrateCombo->setCurrentIndex(qMax(0, bidx));
     m_syncing = false;
+}
+
+void VideoFormatDialog::repopulateQualityItems()
+{
+    const VideoCodecProfile &p = m_draft.activeProfile();
+    m_qualityCombo->clear();
+    for (int q = 10; q <= 100; q += 10) {
+        m_qualityCombo->addItem(EncoderFactory::formatSimpleQualityItem(p.videoCodec, q), q);
+    }
+    const int qidx = m_qualityCombo->findData(p.quality);
+    m_qualityCombo->setCurrentIndex(qidx >= 0 ? qidx : m_qualityCombo->findData(80));
 }
 
 void VideoFormatDialog::refreshDynamicRows()
@@ -486,40 +593,48 @@ void VideoFormatDialog::refreshDynamicRows()
     }
 
     const VideoCodecProfile &p = m_draft.activeProfile();
-    const bool isNvencH264 = (p.videoCodec == QLatin1String("obs_nvenc_h264_tex"));
-    const bool isNvencHevc = (p.videoCodec == QLatin1String("obs_nvenc_hevc_tex"));
-    const bool isNvenc = isNvencH264 || isNvencHevc;
+    const bool isHw = EncoderFactory::isHardwareCodec(p.videoCodec);
+    const bool isAv1 = EncoderFactory::isAv1Codec(p.videoCodec);
+    const bool showProfile = isHw && !isAv1;
+    const bool isH264 = EncoderFactory::isH264Codec(p.videoCodec);
     const bool isMpeg4 = (p.videoCodec == QLatin1String("mpeg4"));
     const bool isMjpeg = (p.videoCodec == QLatin1String("mjpeg"));
     const bool isRaw = (p.videoCodec == QLatin1String("rawvideo_yv12")
                         || p.videoCodec == QLatin1String("rawvideo_rgb24"));
-    const bool hasOptions = isNvenc || p.videoCodec == QLatin1String("obs_x264")
+    const bool hasOptions = EncoderFactory::isNativeObsCodec(p.videoCodec)
                             || p.videoCodec == QLatin1String("xvid");
 
-    // Codec ellipsis matches B175-B189: visible+enabled for NVENC/x264/Xvid,
-    // visible+dim for MPEG-4, hidden for MJPEG/YV12/RGB24.
     m_codecDots->setVisible(hasOptions || isMpeg4);
     m_codecDots->setEnabled(hasOptions);
 
+    const bool obsCustom = EncoderFactory::supportsNativeObsSettings(m_draft.container, p.videoCodec, p.audioCodec)
+                           && p.isObsModeEnabled(p.videoCodec);
     const bool showRate = !isRaw;
-    const bool showCbr = showRate && !isMjpeg && !isMpeg4 && (p.rateControl == RateControl::Cbr);
+    const bool showCbr = showRate && !obsCustom && !isMjpeg && !isMpeg4 && (p.rateControl == RateControl::Cbr);
     m_rateLabel->setVisible(showRate);
-    m_rateLabel->setText(showCbr ? tr("Bitrate") : tr("Quality"));
-    m_qualityCombo->setVisible(showRate && !showCbr);
+    if (obsCustom) {
+        m_rateLabel->setText(tr("Parameters"));
+        m_obsSummaryLabel->setText(
+            QStringLiteral("OBS: %1").arg(EncoderFactory::summarizeObsEncoderSettings(
+                p.videoCodec, p.obsSettingsFor(p.videoCodec))));
+    } else {
+        m_rateLabel->setText(showCbr ? tr("Bitrate") : tr("Quality"));
+    }
+    m_obsSummaryLabel->setVisible(showRate && obsCustom);
+    m_qualityCombo->setVisible(showRate && !obsCustom && !showCbr);
     m_videoBitrateCombo->setVisible(showCbr);
     m_videoBitrateUnit->setVisible(showCbr);
 
-    const int qidx = m_qualityCombo->findData(p.quality);
-    m_qualityCombo->setCurrentIndex(qidx >= 0 ? qidx : m_qualityCombo->findData(80));
+    repopulateQualityItems();
     m_videoBitrateCombo->setCurrentText(QString::number(qBound(500, p.bitrateKbps, 200000)));
 
-    m_profileLabel->setVisible(isNvenc);
-    m_profileCombo->setVisible(isNvenc);
-    if (isNvenc) {
+    m_profileLabel->setVisible(showProfile && !obsCustom);
+    m_profileCombo->setVisible(showProfile && !obsCustom);
+    if (showProfile && !obsCustom) {
         m_profileCombo->clear();
         m_profileCombo->addItem(tr("Auto"), QStringLiteral("Auto"));
         m_profileCombo->addItem(tr("Main"), QStringLiteral("Main"));
-        if (isNvencH264) {
+        if (isH264) {
             m_profileCombo->addItem(tr("High"), QStringLiteral("High"));
         }
         const int pidx = m_profileCombo->findData(p.profile.isEmpty() ? QStringLiteral("Auto") : p.profile);
@@ -527,10 +642,12 @@ void VideoFormatDialog::refreshDynamicRows()
     }
 
     const bool isPcm = (p.audioCodec == QLatin1String("PCM"));
+    const bool isFlac = (p.audioCodec == QLatin1String("FLAC"));
+    const bool isLosslessAudio = isPcm || isFlac;
     const bool hidePcmParams = isPcm && p.pcmPreserveOriginal;
-    m_audioBitrateLabel->setVisible(!isPcm);
-    m_audioBitrateCombo->setVisible(!isPcm);
-    m_audioBitrateUnit->setVisible(!isPcm);
+    m_audioBitrateLabel->setVisible(!isLosslessAudio);
+    m_audioBitrateCombo->setVisible(!isLosslessAudio);
+    m_audioBitrateUnit->setVisible(!isLosslessAudio);
     m_pcmOriginalCheck->setVisible(isPcm);
     m_pcmOriginalNote->setVisible(hidePcmParams);
     m_audioChannelsLabel->setVisible(!hidePcmParams);

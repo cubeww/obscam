@@ -842,9 +842,7 @@ void AdvancedDialog::refreshHotkeyErrors()
 
 void AdvancedDialog::updateNamingPreview()
 {
-    const QString ext = (m_draft.videoFormat.container == VideoContainer::Avi)
-                            ? QStringLiteral("avi")
-                            : QStringLiteral("mp4");
+    const QString ext = m_draft.videoFormat.containerExtension();
     const QString sample = OutputNaming::previewFileName(m_draft.general, ext, QStringLiteral("Minecraft"));
     m_previewLabel->setText(tr("Ex) %1").arg(sample));
 }

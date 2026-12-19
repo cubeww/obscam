@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QVector>
 #include <QtGlobal>
 #include <algorithm>
 #include <cmath>
@@ -108,28 +109,360 @@ void fillBlackYuv420(AVFrame *frame)
     }
 }
 
+bool probeHwEncoder(const char *name)
+{
+    const AVCodec *enc = avcodec_find_encoder_by_name(name);
+    if (!enc) {
+        return false;
+    }
+    AVCodecContext *ctx = avcodec_alloc_context3(enc);
+    if (!ctx) {
+        return false;
+    }
+    ctx->width = 256;
+    ctx->height = 256;
+    ctx->time_base = AVRational{1, 30};
+    ctx->framerate = AVRational{30, 1};
+    ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+    const bool ok = (avcodec_open2(ctx, enc, nullptr) == 0);
+    avcodec_free_context(&ctx);
+    return ok;
+}
+
+ExportResult exportClipLossless(AVFormatContext *inFmt,
+                                AVFormatContext *outFmt,
+                                const QString &muxer,
+                                const QString &outPath,
+                                int inVideoIdx,
+                                bool audioOnlyOut,
+                                double baseStartSec,
+                                double startSec,
+                                double endSec,
+                                const std::atomic<bool> *cancelFlag,
+                                const MediaExporter::ProgressCallback &onProgress,
+                                bool *outRemoveFile)
+{
+    ExportResult res;
+    res.outputPath = outPath;
+    res.encoderUsed = QStringLiteral("copy");
+    *outRemoveFile = false;
+
+    QVector<int> streamMap(static_cast<int>(inFmt->nb_streams), -1);
+    int mappedAudioCount = 0;
+    for (unsigned i = 0; i < inFmt->nb_streams; ++i) {
+        const AVStream *ist = inFmt->streams[i];
+        if (!ist || !ist->codecpar) {
+            continue;
+        }
+        const bool keepVideo = (!audioOnlyOut && static_cast<int>(i) == inVideoIdx);
+        const bool keepAudio = (ist->codecpar->codec_type == AVMEDIA_TYPE_AUDIO);
+        if (!keepVideo && !keepAudio) {
+            continue;
+        }
+        AVStream *ost = avformat_new_stream(outFmt, nullptr);
+        if (!ost || avcodec_parameters_copy(ost->codecpar, ist->codecpar) < 0) {
+            res.error = QCoreApplication::translate("Obscam", "Failed to create output stream for lossless export.");
+            return res;
+        }
+        if (ost->codecpar->codec_tag != 0 && outFmt->oformat->codec_tag
+            && av_codec_get_id(outFmt->oformat->codec_tag, ost->codecpar->codec_tag) != ost->codecpar->codec_id) {
+            ost->codecpar->codec_tag = 0;
+        } else if (ost->codecpar->codec_id != AV_CODEC_ID_RAWVIDEO) {
+            ost->codecpar->codec_tag = 0;
+        }
+        ost->time_base = ist->time_base;
+        if (keepVideo) {
+            if (ist->avg_frame_rate.num > 0 && ist->avg_frame_rate.den > 0) {
+                ost->avg_frame_rate = ist->avg_frame_rate;
+            }
+            if (ist->r_frame_rate.num > 0 && ist->r_frame_rate.den > 0) {
+                ost->r_frame_rate = ist->r_frame_rate;
+            }
+        } else {
+            ++mappedAudioCount;
+        }
+        streamMap[static_cast<int>(i)] = ost->index;
+    }
+
+    if (outFmt->nb_streams == 0) {
+        res.error = QCoreApplication::translate("Obscam", "The input file contains no exportable video or audio streams.");
+        return res;
+    }
+
+    const QByteArray outUtf8 = outPath.toUtf8();
+    if (!(outFmt->oformat->flags & AVFMT_NOFILE)) {
+        const int orc = avio_open(&outFmt->pb, outUtf8.constData(), AVIO_FLAG_WRITE);
+        if (orc < 0) {
+            res.error = QCoreApplication::translate("Obscam", "Unable to create output file (%1).").arg(avErrStr(orc));
+            return res;
+        }
+    }
+
+    AVDictionary *muxOpts = nullptr;
+    if (muxer == QLatin1String("mp4") || muxer == QLatin1String("mov")) {
+        av_dict_set(&muxOpts, "movflags", "+faststart", 0);
+    }
+    int rc = avformat_write_header(outFmt, &muxOpts);
+    av_dict_free(&muxOpts);
+    if (rc < 0) {
+        res.error = QCoreApplication::translate("Obscam", "Unable to write output header (%1).").arg(avErrStr(rc));
+        *outRemoveFile = true;
+        return res;
+    }
+
+    const double targetStartAbs = baseStartSec + startSec;
+    const double targetEndAbs = baseStartSec + endSec;
+    const double spanSec = qMax(0.02, endSec - startSec);
+
+    if (startSec > 0.001) {
+        int seekIdx = (inVideoIdx >= 0) ? inVideoIdx : -1;
+        if (seekIdx >= 0) {
+            const AVStream *sst = inFmt->streams[seekIdx];
+            const int64_t seekTs = av_rescale_q(static_cast<int64_t>(std::llround(targetStartAbs * AV_TIME_BASE)),
+                                                AV_TIME_BASE_Q, sst->time_base);
+            if (av_seek_frame(inFmt, seekIdx, seekTs, AVSEEK_FLAG_BACKWARD) < 0) {
+                av_seek_frame(inFmt, -1, static_cast<int64_t>(std::llround(targetStartAbs * AV_TIME_BASE)),
+                              AVSEEK_FLAG_BACKWARD);
+            }
+        } else {
+            av_seek_frame(inFmt, -1, static_cast<int64_t>(std::llround(targetStartAbs * AV_TIME_BASE)),
+                          AVSEEK_FLAG_BACKWARD);
+        }
+    }
+
+    AVPacket *pkt = av_packet_alloc();
+    if (!pkt) {
+        res.error = QCoreApplication::translate("Obscam", "Out of memory allocating packet.");
+        *outRemoveFile = true;
+        return res;
+    }
+
+    QVector<int64_t> lastOutDts(static_cast<int>(outFmt->nb_streams), AV_NOPTS_VALUE);
+    QVector<bool> streamDone(static_cast<int>(outFmt->nb_streams), false);
+    int remainingStreams = static_cast<int>(outFmt->nb_streams);
+
+    const bool hasVideo = (!audioOnlyOut && inVideoIdx >= 0);
+    bool videoStarted = !hasVideo;
+    bool hasAnchor = false;
+    double anchorSec = targetStartAbs;
+    double lastWrittenSec = anchorSec;
+    int lastPct = 0;
+    bool readError = false;
+
+    while (remainingStreams > 0) {
+        if (isCancelled(cancelFlag)) {
+            av_packet_free(&pkt);
+            res.cancelled = true;
+            *outRemoveFile = true;
+            return res;
+        }
+        const int r = av_read_frame(inFmt, pkt);
+        if (r == AVERROR_EOF) {
+            break;
+        }
+        if (r < 0) {
+            readError = true;
+            break;
+        }
+
+        const int inIdx = pkt->stream_index;
+        if (inIdx < 0 || inIdx >= streamMap.size() || streamMap[inIdx] < 0) {
+            av_packet_unref(pkt);
+            continue;
+        }
+        const int outIdx = streamMap[inIdx];
+        if (streamDone[outIdx]) {
+            av_packet_unref(pkt);
+            continue;
+        }
+
+        const AVStream *ist = inFmt->streams[inIdx];
+        const AVStream *ost = outFmt->streams[outIdx];
+        const bool isVid = (hasVideo && inIdx == inVideoIdx);
+        const double tbSec = av_q2d(ist->time_base);
+        const int64_t rawDts = (pkt->dts != AV_NOPTS_VALUE) ? pkt->dts : pkt->pts;
+        const int64_t rawPts = (pkt->pts != AV_NOPTS_VALUE) ? pkt->pts : rawDts;
+        const double dtsSec = (rawDts != AV_NOPTS_VALUE) ? (static_cast<double>(rawDts) * tbSec) : anchorSec;
+        const double ptsSec = (rawPts != AV_NOPTS_VALUE) ? (static_cast<double>(rawPts) * tbSec) : dtsSec;
+
+        if (isVid) {
+            if (!videoStarted) {
+                if ((pkt->flags & AV_PKT_FLAG_KEY) == 0) {
+                    av_packet_unref(pkt);
+                    continue;
+                }
+                videoStarted = true;
+                hasAnchor = true;
+                anchorSec = dtsSec;
+                res.actualStartSec = qMax(0.0, anchorSec - baseStartSec);
+            }
+            if (ptsSec > targetEndAbs + 0.001) {
+                streamDone[outIdx] = true;
+                --remainingStreams;
+                av_packet_unref(pkt);
+                continue;
+            }
+        } else {
+            if (hasVideo && !videoStarted) {
+                av_packet_unref(pkt);
+                continue;
+            }
+            if (!hasVideo) {
+                if (dtsSec < targetStartAbs - 0.02) {
+                    av_packet_unref(pkt);
+                    continue;
+                }
+                if (!hasAnchor) {
+                    hasAnchor = true;
+                    anchorSec = dtsSec;
+                    res.actualStartSec = qMax(0.0, anchorSec - baseStartSec);
+                }
+            } else if (dtsSec < anchorSec - 0.02) {
+                av_packet_unref(pkt);
+                continue;
+            }
+            if (dtsSec > targetEndAbs + (hasVideo ? 0.02 : 0.001)) {
+                streamDone[outIdx] = true;
+                --remainingStreams;
+                av_packet_unref(pkt);
+                continue;
+            }
+        }
+
+        const int64_t anchorInTb = (tbSec > 0.0) ? static_cast<int64_t>(std::llround(anchorSec / tbSec)) : 0;
+        const int64_t shiftedDts = (rawDts != AV_NOPTS_VALUE) ? (rawDts - anchorInTb) : 0;
+        const int64_t shiftedPts = (rawPts != AV_NOPTS_VALUE) ? (rawPts - anchorInTb) : shiftedDts;
+
+        int64_t outDts = av_rescale_q(shiftedDts, ist->time_base, ost->time_base);
+        int64_t outPts = av_rescale_q(shiftedPts, ist->time_base, ost->time_base);
+        if (lastOutDts[outIdx] == AV_NOPTS_VALUE && outDts < 0) {
+            outPts -= outDts;
+            outDts = 0;
+        }
+        if (lastOutDts[outIdx] != AV_NOPTS_VALUE && outDts <= lastOutDts[outIdx]) {
+            const int64_t delta = (lastOutDts[outIdx] + 1) - outDts;
+            outDts += delta;
+            outPts += delta;
+        }
+        if (outPts < outDts) {
+            outPts = outDts;
+        }
+        lastOutDts[outIdx] = outDts;
+
+        pkt->dts = outDts;
+        pkt->pts = outPts;
+        if (pkt->duration > 0) {
+            pkt->duration = av_rescale_q(pkt->duration, ist->time_base, ost->time_base);
+        }
+        pkt->pos = -1;
+        pkt->stream_index = outIdx;
+
+        const int wrc = av_interleaved_write_frame(outFmt, pkt);
+        av_packet_unref(pkt);
+        if (wrc < 0) {
+            av_packet_free(&pkt);
+            res.error = QCoreApplication::translate("Obscam", "Unable to write output file (%1).").arg(avErrStr(wrc));
+            *outRemoveFile = true;
+            return res;
+        }
+
+        if (isVid) {
+            ++res.videoPacketsWritten;
+        } else {
+            ++res.audioPacketsWritten;
+        }
+        const double curSec = qMax(ptsSec, dtsSec);
+        if (curSec > lastWrittenSec) {
+            lastWrittenSec = curSec;
+        }
+        if (onProgress && (isVid || !hasVideo)) {
+            const int pct = qBound(1, static_cast<int>(std::lround(((curSec - targetStartAbs) / spanSec) * 98.0)), 99);
+            if (pct > lastPct) {
+                lastPct = pct;
+                onProgress(pct);
+            }
+        }
+    }
+
+    av_packet_free(&pkt);
+
+    if (hasVideo && res.videoPacketsWritten == 0) {
+        res.error = QCoreApplication::translate(
+            "Obscam",
+            "No readable video footage was found in the selected range. The source file may be damaged or truncated.");
+        *outRemoveFile = true;
+        return res;
+    }
+    if (!hasVideo && res.audioPacketsWritten == 0) {
+        res.error = QCoreApplication::translate(
+            "Obscam",
+            "No readable audio data was found in the selected range. The source file may be damaged or truncated.");
+        *outRemoveFile = true;
+        return res;
+    }
+
+    const int trc = av_write_trailer(outFmt);
+    if (trc < 0) {
+        res.error = QCoreApplication::translate("Obscam", "Unable to finalize output file (%1).").arg(avErrStr(trc));
+        *outRemoveFile = true;
+        return res;
+    }
+    if (outFmt->oformat && !(outFmt->oformat->flags & AVFMT_NOFILE) && outFmt->pb) {
+        const int crc = avio_closep(&outFmt->pb);
+        if (crc < 0) {
+            res.error = QCoreApplication::translate("Obscam", "Unable to close output file (%1).").arg(avErrStr(crc));
+            *outRemoveFile = true;
+            return res;
+        }
+    }
+
+    const QFileInfo outFi(outPath);
+    if (!outFi.exists() || outFi.size() <= 0) {
+        res.error = QCoreApplication::translate("Obscam", "Exported file was empty.");
+        *outRemoveFile = true;
+        return res;
+    }
+
+    const double actualSec = qMax(0.0, lastWrittenSec - anchorSec);
+    res.success = true;
+    res.bytesWritten = outFi.size();
+    res.durationMs = static_cast<qint64>(std::llround(actualSec * 1000.0));
+    if (readError && actualSec + 0.5 < spanSec) {
+        res.partial = true;
+        res.warning = QCoreApplication::translate(
+            "Obscam",
+            "The source file appears damaged or truncated. Exported %1 s of the requested %2 s (original file left unchanged).")
+            .arg(QString::number(actualSec, 'f', 2), QString::number(spanSec, 'f', 2));
+    } else if (hasVideo && mappedAudioCount > 0 && res.audioPacketsWritten == 0 && spanSec >= 0.25) {
+        res.partial = true;
+        res.warning = QCoreApplication::translate(
+            "Obscam",
+            "Audio in the selected range was missing or unreadable. Exported %1 s of video without complete audio (original file left unchanged).")
+            .arg(QString::number(actualSec, 'f', 2));
+    }
+
+    Log::info(kLogCategory,
+              QStringLiteral("Lossless exported %1 (req=%2s-%3s, start=%4s, actual=%5s, vpkts=%6, apkts=%7, %8 audio track(s), %9 bytes)")
+                  .arg(outFi.fileName(),
+                       QString::number(startSec, 'f', 2),
+                       QString::number(endSec, 'f', 2),
+                       QString::number(res.actualStartSec, 'f', 2),
+                       QString::number(actualSec, 'f', 2))
+                  .arg(res.videoPacketsWritten)
+                  .arg(res.audioPacketsWritten)
+                  .arg(mappedAudioCount)
+                  .arg(res.bytesWritten));
+    if (onProgress) {
+        onProgress(100);
+    }
+    return res;
+}
+
 } // namespace
 
 bool MediaExporter::isHardwareEncoderAvailable()
 {
-    static const bool kAvail = []() {
-        const AVCodec *nv = avcodec_find_encoder_by_name("h264_nvenc");
-        if (!nv) {
-            return false;
-        }
-        AVCodecContext *ctx = avcodec_alloc_context3(nv);
-        if (!ctx) {
-            return false;
-        }
-        ctx->width = 256;
-        ctx->height = 256;
-        ctx->time_base = AVRational{1, 30};
-        ctx->framerate = AVRational{30, 1};
-        ctx->pix_fmt = AV_PIX_FMT_YUV420P;
-        const bool ok = (avcodec_open2(ctx, nv, nullptr) == 0);
-        avcodec_free_context(&ctx);
-        return ok;
-    }();
+    static const bool kAvail = probeHwEncoder("h264_nvenc") || probeHwEncoder("h264_amf");
     return kAvail;
 }
 
@@ -283,6 +616,14 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         return res;
     }
 
+    if (options.mode == ExportMode::Lossless) {
+        bool removeFile = false;
+        res = exportClipLossless(inFmt, outFmt, muxer, res.outputPath, inVideoIdx, audioOnlyOut,
+                                 baseStartSec, startSec, endSec, cancelFlag, onProgress, &removeFile);
+        cleanup(removeFile);
+        return res;
+    }
+
     AVStream *outVideoStream = nullptr;
     AVStream *outAudioStream = nullptr;
     AVRational fps{30, 1};
@@ -349,6 +690,11 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
                 av_opt_set(ctx->priv_data, "rc", "vbr", 0);
                 av_opt_set_int(ctx->priv_data, "cq", 20, 0);
                 ctx->bit_rate = 0;
+            } else if (std::strcmp(name, "h264_amf") == 0) {
+                av_opt_set(ctx->priv_data, "quality", "balanced", 0);
+                av_opt_set(ctx->priv_data, "rc", "cqp", 0);
+                av_opt_set_int(ctx->priv_data, "qp_i", 20, 0);
+                av_opt_set_int(ctx->priv_data, "qp_p", 20, 0);
             } else {
                 av_opt_set(ctx->priv_data, "preset", "veryfast", 0);
                 av_opt_set(ctx->priv_data, "crf", "18", 0);
@@ -365,6 +711,9 @@ ExportResult MediaExporter::exportClip(const ExportOptions &options,
         bool openedEnc = false;
         if (options.useHardwareEncoder) {
             openedEnc = tryOpenVideoEnc("h264_nvenc", true);
+            if (!openedEnc) {
+                openedEnc = tryOpenVideoEnc("h264_amf", false);
+            }
         }
         if (!openedEnc) {
             openedEnc = tryOpenVideoEnc("libx264", false);

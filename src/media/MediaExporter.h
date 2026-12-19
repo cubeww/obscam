@@ -7,11 +7,17 @@
 
 namespace obscam::media {
 
+enum class ExportMode {
+    Lossless,
+    Reencode,
+};
+
 struct ExportOptions {
     QString inputPath;
     QString outputPath; // if empty, derived via MediaExporter::deriveOutputPath()
     double startSec = 0.0;
     double endSec = 0.0;
+    ExportMode mode = ExportMode::Lossless;
     bool useHardwareEncoder = true;
 };
 
@@ -23,6 +29,7 @@ struct ExportResult {
     QString encoderUsed;
     QString error;
     QString warning;
+    double actualStartSec = 0.0;
     qint64 durationMs = 0;
     qint64 bytesWritten = 0;
     qint64 videoPacketsWritten = 0;
@@ -30,9 +37,10 @@ struct ExportResult {
 };
 
 // Non-destructive, watermark-free FFmpeg trim exporter.
-// Writes <stem>_edit.<ext> (auto-numbered on collision) using NVENC H.264 when
-// requested and available (falling back to libx264), or sample-accurate
-// PCM/MP3 for audio-only files. Partial files are removed on cancel or error.
+// Writes <stem>_edit.<ext> (auto-numbered on collision). Defaults to lossless
+// keyframe-aligned stream copy (preserving quality and all audio tracks), with
+// optional frame-accurate re-encoding (NVENC/AMF H.264 or libx264, and PCM/MP3
+// for audio-only files). Partial files are removed on cancel or error.
 class MediaExporter final {
 public:
     using ProgressCallback = std::function<void(int percent)>;

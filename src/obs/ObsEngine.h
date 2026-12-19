@@ -33,6 +33,7 @@ enum class OutputPixelFormat {
 struct ObsInitOptions {
     QString moduleConfigDir;
     QString baseDir; // Directory containing bin/64bit, data, obs-plugins
+    QString locale = QStringLiteral("en-US");
     uint32_t baseWidth = 1920;
     uint32_t baseHeight = 1080;
     uint32_t fpsNum = 30;

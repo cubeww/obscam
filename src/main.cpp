@@ -2,6 +2,7 @@
 #include "core/I18n.h"
 #include "core/Log.h"
 #include "core/SettingsStore.h"
+#include "obs/EncoderFactory.h"
 #include "obs/ObsEngine.h"
 #include "obs/StillCapture.h"
 #include "platform/HotkeyManager.h"
@@ -51,6 +52,7 @@ int main(int argc, char *argv[])
     obscam::ObsInitOptions initOptions;
     initOptions.moduleConfigDir = QDir(appDataDir).filePath(QStringLiteral("plugin_config"));
     initOptions.baseDir = baseDir;
+    initOptions.locale = obscam::i18n::activeObsLocale();
 
     obscam::ObsEngine obsEngine;
     QString initError;
@@ -58,18 +60,31 @@ int main(int argc, char *argv[])
         appState.showTransientStatus(QCoreApplication::translate("Obscam", "libobs error: %1").arg(initError));
     } else {
         const QStringList &vEnc = obsEngine.summary().videoEncoders;
-        if (!vEnc.contains(QStringLiteral("obs_nvenc_h264_tex")) && vEnc.contains(QStringLiteral("obs_x264"))) {
-            const auto &mp4 = appState.settings().videoFormat.mp4Profile;
-            if (mp4.videoCodec.contains(QStringLiteral("nvenc"))) {
-                appState.updateSettings([](obscam::Settings &s) {
-                    s.videoFormat.mp4Profile.videoCodec = QStringLiteral("obs_x264");
-                    s.videoFormat.mp4Profile.videoCodecLabel = QStringLiteral("H264 - CPU");
-                    s.videoFormat.mp4Profile.profile.clear();
-                    s.videoFormat.aviProfile.videoCodec = QStringLiteral("obs_x264");
-                    s.videoFormat.aviProfile.videoCodecLabel = QStringLiteral("H264 - CPU");
-                    s.videoFormat.aviProfile.profile.clear();
-                });
-            }
+        const QString preferred = obscam::EncoderFactory::preferredH264Codec(vEnc);
+        auto needsReconcile = [&](const obscam::VideoCodecProfile &prof) {
+            return obscam::EncoderFactory::isNativeObsCodec(prof.videoCodec)
+                   && !vEnc.contains(prof.videoCodec)
+                   && prof.videoCodec != preferred;
+        };
+        const auto &vf = appState.settings().videoFormat;
+        if (needsReconcile(vf.mp4Profile) || needsReconcile(vf.mkvProfile) || needsReconcile(vf.aviProfile)) {
+            appState.updateSettings([&](obscam::Settings &s) {
+                auto fix = [&](obscam::VideoCodecProfile &prof) {
+                    if (needsReconcile(prof)) {
+                        prof.videoCodec = preferred;
+                        prof.videoCodecLabel = obscam::EncoderFactory::defaultLabelForCodec(preferred);
+                        if (!obscam::EncoderFactory::isHardwareCodec(preferred)
+                            || obscam::EncoderFactory::isAv1Codec(preferred)) {
+                            prof.profile.clear();
+                        } else if (prof.profile.isEmpty()) {
+                            prof.profile = QStringLiteral("Auto");
+                        }
+                    }
+                };
+                fix(s.videoFormat.mp4Profile);
+                fix(s.videoFormat.mkvProfile);
+                fix(s.videoFormat.aviProfile);
+            });
         }
     }
 

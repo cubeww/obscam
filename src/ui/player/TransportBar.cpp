@@ -177,7 +177,7 @@ public:
         setFixedSize(32, 18);
         setCursor(Qt::PointingHandCursor);
         setAccessibleName(QCoreApplication::translate("Obscam", "Hardware encoder"));
-        setToolTip(QCoreApplication::translate("Obscam", "Toggle hardware-accelerated H.264 export (NVENC)"));
+        setToolTip(QCoreApplication::translate("Obscam", "Toggle hardware-accelerated H.264 export (NVENC / AMF)"));
     }
 
     QSize sizeHint() const override { return {32, 18}; }
@@ -408,6 +408,14 @@ TransportBar::TransportBar(QWidget *parent)
 
     ctrlRow->addStretch(1);
 
+    m_modeBtn = new QPushButton(this);
+    m_modeBtn->setObjectName(QStringLiteral("RateBtn"));
+    m_modeBtn->setFixedHeight(26);
+    m_modeBtn->setCursor(Qt::PointingHandCursor);
+    m_modeBtn->setVisible(false);
+    connect(m_modeBtn, &QPushButton::clicked, this, &TransportBar::showExportModeMenu);
+    ctrlRow->addWidget(m_modeBtn);
+
     m_hwGroup = new QWidget(this);
     auto *hwLay = new QHBoxLayout(m_hwGroup);
     hwLay->setContentsMargins(0, 0, 6, 0);
@@ -457,6 +465,7 @@ TransportBar::TransportBar(QWidget *parent)
                                static_cast<QAbstractButton *>(m_playBtn),
                                static_cast<QAbstractButton *>(m_stopBtn),
                                static_cast<QAbstractButton *>(m_rateBtn),
+                               static_cast<QAbstractButton *>(m_modeBtn),
                                static_cast<QAbstractButton *>(m_hwSwitch),
                                static_cast<QAbstractButton *>(m_editBtn),
                                static_cast<QAbstractButton *>(m_exportBtn),
@@ -466,6 +475,7 @@ TransportBar::TransportBar(QWidget *parent)
 
     setFixedHeight(88);
     refreshIcons();
+    refreshExportControls();
     refreshTimeLabel();
 }
 
@@ -487,7 +497,7 @@ void TransportBar::setLoaded(bool loaded, bool isVideo, double durationSec, doub
     if (!loaded && m_editMode) {
         setEditMode(false);
     } else if (m_editMode) {
-        m_hwGroup->setVisible(m_isVideo);
+        refreshExportControls();
     }
     refreshTimeLabel();
 }
@@ -535,7 +545,7 @@ void TransportBar::setEditMode(bool editing)
     m_editBtn->setVisible(!editing);
     m_exportBtn->setVisible(editing);
     m_cancelBtn->setVisible(editing);
-    m_hwGroup->setVisible(editing && m_isVideo);
+    refreshExportControls();
     if (m_ctrlRow) {
         m_ctrlRow->setSpacing(editing ? 8 : 12);
     }
@@ -549,7 +559,7 @@ void TransportBar::setHardwareAvailable(bool available)
     m_hwSwitch->setEnabled(available);
     if (!available) {
         m_hwSwitch->setChecked(false);
-        m_hwSwitch->setToolTip(tr("No NVENC hardware encoder detected; using CPU x264"));
+        m_hwSwitch->setToolTip(tr("No NVENC/AMF hardware encoder detected; using CPU x264"));
     }
 }
 
@@ -561,6 +571,14 @@ void TransportBar::setHardwareEnabled(bool enabled)
 bool TransportBar::isHardwareEnabled() const
 {
     return m_hwAvailable && m_hwSwitch->isChecked();
+}
+
+void TransportBar::setLosslessExport(bool lossless)
+{
+    if (m_losslessExport != lossless) {
+        m_losslessExport = lossless;
+        refreshExportControls();
+    }
 }
 
 void TransportBar::setFullscreen(bool fullscreen)
@@ -584,6 +602,38 @@ void TransportBar::showRateMenu()
         });
     }
     menu.exec(m_rateBtn->mapToGlobal(QPoint(0, -menu.sizeHint().height())));
+}
+
+void TransportBar::showExportModeMenu()
+{
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("PlayerMenu"));
+    QAction *aLossless = menu.addAction(tr("Lossless (fast, stream copy)"));
+    aLossless->setCheckable(true);
+    aLossless->setChecked(m_losslessExport);
+    connect(aLossless, &QAction::triggered, this, [this]() { setLosslessExport(true); });
+
+    QAction *aReenc = menu.addAction(tr("Re-encode (frame-accurate)"));
+    aReenc->setCheckable(true);
+    aReenc->setChecked(!m_losslessExport);
+    connect(aReenc, &QAction::triggered, this, [this]() { setLosslessExport(false); });
+
+    menu.exec(m_modeBtn->mapToGlobal(QPoint(0, -menu.sizeHint().height())));
+}
+
+void TransportBar::refreshExportControls()
+{
+    if (!m_modeBtn || !m_hwGroup) {
+        return;
+    }
+    const QString label = m_losslessExport ? tr("Lossless") : tr("Re-encode");
+    m_modeBtn->setText(label + QStringLiteral(" ▾"));
+    m_modeBtn->setToolTip(
+        m_losslessExport
+            ? tr("Lossless stream copy — instant export with no quality loss (start snaps to nearest keyframe)")
+            : tr("Re-encode — slower, frame-accurate trim"));
+    m_modeBtn->setVisible(m_editMode);
+    m_hwGroup->setVisible(m_editMode && m_isVideo && !m_losslessExport);
 }
 
 void TransportBar::refreshTimeLabel()
