@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 
+class QEvent;
 class QLabel;
 class QMenu;
 class QTimer;
@@ -15,6 +16,10 @@ class QToolButton;
 
 namespace obscam {
 class AppState;
+}
+
+namespace obscam::platform {
+struct DisplayDescriptor;
 }
 
 namespace obscam::ui {
@@ -99,6 +104,7 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void contextMenuEvent(QContextMenuEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    bool event(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
 
@@ -113,6 +119,10 @@ private:
 
     void buildToolbar();
     void updateGeometryAndMask();
+    void applyWindowGeometryForDisplay(const QRect &logicalGeom,
+                                       const platform::DisplayDescriptor &disp,
+                                       bool singleDisplay,
+                                       bool dragging);
     int hitTestBorder(const QPoint &localPos) const;
     void updateCursorForEdges(int edges);
     void showHamburgerMenu();
@@ -173,6 +183,8 @@ private:
     QRect m_lastMaskBorderLocal;
     QRect m_lastMaskToolbarLocal;
     QString m_lastReadoutText;
+    QTimer *m_dpiSettleTimer = nullptr;
+    bool m_repositioning = false;
     std::unique_ptr<ResizeLensOverlay> m_resizeLens;
 
     // Toolbar widgets

@@ -4,17 +4,25 @@
 #include "platform/WindowTracker.h"
 
 #include <QImage>
+#include <QObject>
 #include <QPoint>
+#include <QPointer>
 #include <QRect>
-#include <QWidget>
+#include <QString>
+#include <QVector>
 
 namespace obscam::ui {
 
-// Full-virtual-desktop crosshair and circular magnified-lens overlay used for:
+// Multi-monitor crosshair and circular magnified-lens overlay used for:
 // - Mode::Window: hovering and clicking a top-level window (Specific window)
-// - Mode::Area: clicking a hovered window or click-dragging an arbitrary rectangle (Select a recording area)
-// Pressing Escape or right-clicking cancels cleanly.
-class WindowPickerOverlay final : public QWidget {
+// - Mode::Area: clicking a hovered window/screen or click-dragging an arbitrary
+//   rectangle (Select a recording area)
+//
+// Creates one native frameless pane per display so every monitor renders its
+// own 1:1 physical snapshot at its native PerMonitorV2 DPI without stretching
+// or clipping across mixed-DPI displays. Pressing Escape or right-clicking
+// cancels cleanly.
+class WindowPickerOverlay final : public QObject {
     Q_OBJECT
 
 public:
@@ -23,10 +31,12 @@ public:
         Area,
     };
 
-    explicit WindowPickerOverlay(QWidget *parent = nullptr);
+    explicit WindowPickerOverlay(QObject *parent = nullptr);
+    ~WindowPickerOverlay() override;
 
     void begin(Mode mode, quint32 excludePid = 0);
     void cancel();
+    void hide();
     Mode mode() const { return m_mode; }
 
 signals:
@@ -35,28 +45,42 @@ signals:
     void displayPicked(const obscam::platform::DisplayDescriptor &display);
     void cancelled();
 
-protected:
-    void paintEvent(QPaintEvent *event) override;
-    void mouseMoveEvent(QMouseEvent *event) override;
-    void mousePressEvent(QMouseEvent *event) override;
-    void mouseReleaseEvent(QMouseEvent *event) override;
-    void keyPressEvent(QKeyEvent *event) override;
-    void showEvent(QShowEvent *event) override;
-    void hideEvent(QHideEvent *event) override;
-
 private:
-    void captureDesktopSnapshot();
+    class PickerPane;
+    friend class PickerPane;
+
+    struct PaintState {
+        QRect highlightPhys;
+        bool dimOutside = false;
+        bool insetBorder = false;
+        QString bannerText;
+        QString pillPrimary;
+        QString pillSecondary;
+    };
+
+    void teardownPanes(bool immediateDelete = false);
+    void updateAllPanes();
     void updateHoverWindow();
+    int displayIndexContaining(const QPoint &physicalPoint) const;
     QRect currentSelectionPhysical() const;
     QRect hoveredSnapRectPhysical() const;
     int dragThresholdPhysical() const;
     QPoint queryPhysicalCursor() const;
     QPoint queryMessagePhysicalCursor() const;
+    PaintState buildPaintState() const;
+    QImage samplePhysicalRegion(const QRect &srcPhys) const;
+
+    void handleMouseMove(const QPoint &cursorPhys);
+    void handleMousePress(Qt::MouseButton button, const QPoint &cursorPhys);
+    void handleMouseRelease(Qt::MouseButton button, const QPoint &cursorPhys);
 
     Mode m_mode = Mode::Window;
     quint32 m_excludePid = 0;
+    QVector<platform::DisplayDescriptor> m_displays;
+    QVector<QImage> m_snapshots; // Per-display 1:1 physical snapshots
+    QVector<QPointer<PickerPane>> m_panes;
+    QPointer<PickerPane> m_keyboardGrabPane;
     QRect m_virtualPhys;
-    QImage m_snapshot; // Exact 1:1 physical pixels covering m_virtualPhys
     QPoint m_cursorPhys;
 
     // Area press/drag state (click without exceeding threshold snaps to m_hoveredWindow)
@@ -68,7 +92,6 @@ private:
     platform::WindowInfo m_hoveredWindow;
     QRect m_hoveredSnapRect;
     bool m_active = false;
-    bool m_keyboardGrabbed = false;
 };
 
 } // namespace obscam::ui

@@ -29,6 +29,7 @@
 #include <QStylePainter>
 #include <QTimer>
 #include <QToolButton>
+#include <QWindow>
 #include <QtMath>
 #include <algorithm>
 #include <cstring>
@@ -418,6 +419,18 @@ RegionFrameWindow::RegionFrameWindow(AppState *state, QWidget *parent)
                 update();
             }
         }
+    });
+
+    m_dpiSettleTimer = new QTimer(this);
+    m_dpiSettleTimer->setSingleShot(true);
+    m_dpiSettleTimer->setInterval(0);
+    connect(m_dpiSettleTimer, &QTimer::timeout, this, [this]() {
+        if (!isVisible() || m_mode == DisplayMode::Hidden || m_draggingMove || m_draggingResize || m_repositioning) {
+            return;
+        }
+        m_hasMask = false;
+        updateGeometryAndMask();
+        update();
     });
 
     m_dragCoalesceTimer = new QTimer(this);
@@ -959,18 +972,108 @@ void RegionFrameWindow::refreshReadoutText()
     }
 }
 
+void RegionFrameWindow::applyWindowGeometryForDisplay(const QRect &logicalGeom,
+                                                      const platform::DisplayDescriptor &disp,
+                                                      bool singleDisplay,
+                                                      bool dragging)
+{
+    if (dragging) {
+        if (geometry() != logicalGeom) {
+            setGeometry(logicalGeom);
+        }
+        return;
+    }
+
+    QScreen *targetScreen = platform::DisplayInfo::screenForDisplay(disp);
+    bool screenOrDpiTransition = false;
+
+    m_repositioning = true;
+
+#ifdef _WIN32
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    const UINT zFlags = isVisible() ? SWP_NOACTIVATE : (SWP_NOZORDER | SWP_NOACTIVATE);
+    HWND insertAfter = isVisible() ? HWND_TOPMOST : nullptr;
+    const QRect dispLog = disp.logicalRect.isValid()
+                              ? disp.logicalRect
+                              : platform::DisplayInfo::physicalToLogical(disp.physicalRect);
+    const qreal dpr = (disp.scaleFactor > 0.0) ? disp.scaleFactor : 1.0;
+
+    if (hwnd && disp.physicalRect.isValid()) {
+        RECT wr{};
+        if (GetWindowRect(hwnd, &wr)) {
+            const QPoint hwCenter((wr.left + wr.right) / 2, (wr.top + wr.bottom) / 2);
+            if (!disp.physicalRect.contains(hwCenter)) {
+                const int probeW = qMin(64, qMax(1, disp.physicalRect.width()));
+                const int probeH = qMin(64, qMax(1, disp.physicalRect.height()));
+                SetWindowPos(hwnd, insertAfter, disp.physicalRect.x(), disp.physicalRect.y(),
+                             probeW, probeH, zFlags);
+                screenOrDpiTransition = true;
+            }
+        }
+    }
+#endif
+
+    if (targetScreen) {
+        if (!windowHandle()) {
+            winId();
+        }
+        if (QWindow *wh = windowHandle(); wh && wh->screen() != targetScreen) {
+            wh->setScreen(targetScreen);
+            screenOrDpiTransition = true;
+        }
+    }
+    if (geometry() != logicalGeom) {
+        setGeometry(logicalGeom);
+    }
+    if (QWindow *wh = windowHandle(); wh && wh->geometry() != logicalGeom) {
+        wh->setGeometry(logicalGeom);
+    }
+
+#ifdef _WIN32
+    if (hwnd && singleDisplay && disp.physicalRect.isValid()) {
+        const int physX = disp.physicalRect.x() + qRound((logicalGeom.x() - dispLog.x()) * dpr);
+        const int physY = disp.physicalRect.y() + qRound((logicalGeom.y() - dispLog.y()) * dpr);
+        const int physW = qMax(1, qRound(logicalGeom.width() * dpr));
+        const int physH = qMax(1, qRound(logicalGeom.height() * dpr));
+        RECT actual{};
+        if (GetWindowRect(hwnd, &actual)) {
+            const int actW = actual.right - actual.left;
+            const int actH = actual.bottom - actual.top;
+            if (qAbs(actual.left - physX) > 2 || qAbs(actual.top - physY) > 2
+                || qAbs(actW - physW) > 2 || qAbs(actH - physH) > 2) {
+                SetWindowPos(hwnd, insertAfter, physX, physY, physW, physH, zFlags);
+                screenOrDpiTransition = true;
+            }
+        }
+    }
+#endif
+
+    m_repositioning = false;
+
+    if (screenOrDpiTransition) {
+        m_hasMask = false;
+        if (m_dpiSettleTimer && isVisible() && !m_dpiSettleTimer->isActive()) {
+            m_dpiSettleTimer->start();
+        }
+    }
+}
+
 void RegionFrameWindow::updateGeometryAndMask()
 {
     const bool showBar = (m_mode == DisplayMode::Interactive);
     const bool dragging = m_draggingMove || m_draggingResize;
+    const platform::DisplayDescriptor targetDisp = dragging
+                                                       ? platform::DisplayDescriptor{}
+                                                       : platform::DisplayInfo::displayContaining(m_innerRect.center());
     if (showBar && m_fullscreenExpanded) {
         if (dragging) {
             ensureDragDisplay(m_innerRect.center());
         }
         const QRect dispLog = (dragging && m_dragDispValid)
                                   ? m_dragDispLog
-                                  : platform::DisplayInfo::physicalToLogical(
-                                        platform::DisplayInfo::displayContaining(m_innerRect.center()).physicalRect);
+                                  : (targetDisp.logicalRect.isValid()
+                                         ? targetDisp.logicalRect
+                                         : platform::DisplayInfo::physicalToLogical(targetDisp.physicalRect));
         const int barW = (m_pauseBtn && m_pauseBtn->isVisibleTo(m_toolbar))
                              ? (kFloatingFullscreenToolbarWidth + 26)
                              : kFloatingFullscreenToolbarWidth;
@@ -987,9 +1090,7 @@ void RegionFrameWindow::updateGeometryAndMask()
         m_borderRectLocal = QRect();
         m_toolbarRectLocal = QRect(0, 0, barW, kToolbarHeight);
         const QRect barGeom(barX, barY, barW, kToolbarHeight);
-        if (geometry() != barGeom) {
-            setGeometry(barGeom);
-        }
+        applyWindowGeometryForDisplay(barGeom, targetDisp, true, dragging);
         if (m_toolbar->geometry() != m_toolbarRectLocal) {
             const bool widthChanged = (m_toolbar->width() != m_toolbarRectLocal.width());
             m_toolbar->setGeometry(m_toolbarRectLocal);
@@ -1021,8 +1122,9 @@ void RegionFrameWindow::updateGeometryAndMask()
     if (showBar) {
         const QRect dispLog = (dragging && m_dragDispValid)
                                   ? m_dragDispLog
-                                  : platform::DisplayInfo::physicalToLogical(
-                                        platform::DisplayInfo::displayContaining(m_innerRect.center()).physicalRect);
+                                  : (targetDisp.logicalRect.isValid()
+                                         ? targetDisp.logicalRect
+                                         : platform::DisplayInfo::physicalToLogical(targetDisp.physicalRect));
         const int barW = qMax(borderGlobal.width(), kMinToolbarWidth);
         int barX = borderGlobal.x();
         if (barX + barW > dispLog.x() + dispLog.width()) {
@@ -1049,9 +1151,9 @@ void RegionFrameWindow::updateGeometryAndMask()
     m_borderRectLocal = borderGlobal.translated(-outerGlobal.topLeft());
     m_toolbarRectLocal = showBar ? toolbarGlobal.translated(-outerGlobal.topLeft()) : QRect();
 
-    if (geometry() != outerGlobal) {
-        setGeometry(outerGlobal);
-    }
+    const bool singleDisplay = !dragging && targetDisp.physicalRect.isValid()
+                               && targetDisp.physicalRect.contains(m_innerRect);
+    applyWindowGeometryForDisplay(outerGlobal, targetDisp, singleDisplay, dragging);
     if (showBar) {
         if (m_toolbar->geometry() != m_toolbarRectLocal) {
             const bool widthChanged = (m_toolbar->width() != m_toolbarRectLocal.width());
@@ -1509,6 +1611,23 @@ void RegionFrameWindow::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
+bool RegionFrameWindow::event(QEvent *event)
+{
+    const bool handled = QWidget::event(event);
+    if (event
+        && (event->type() == QEvent::DevicePixelRatioChange
+            || event->type() == QEvent::ScreenChangeInternal)) {
+        if (isVisible() && m_mode != DisplayMode::Hidden
+            && !m_draggingMove && !m_draggingResize && !m_repositioning) {
+            m_hasMask = false;
+            if (m_dpiSettleTimer && !m_dpiSettleTimer->isActive()) {
+                m_dpiSettleTimer->start();
+            }
+        }
+    }
+    return handled;
+}
+
 void RegionFrameWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
@@ -1521,6 +1640,9 @@ void RegionFrameWindow::hideEvent(QHideEvent *event)
 {
     if (m_captureFlashTimer) {
         m_captureFlashTimer->stop();
+    }
+    if (m_dpiSettleTimer) {
+        m_dpiSettleTimer->stop();
     }
     m_captureFlash = false;
     cancelActiveDrag();
