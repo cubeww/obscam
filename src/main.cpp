@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Obscam"));
-    app.setApplicationVersion(QStringLiteral("0.2.0"));
+    app.setApplicationVersion(QStringLiteral("0.3.0"));
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/obscam.svg")));
     app.setQuitOnLastWindowClosed(false);
 

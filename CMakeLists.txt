@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     Obscam
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Open-source Windows screen, game, device, and audio recorder"
     LANGUAGES C CXX
 )
