@@ -279,7 +279,8 @@ MainWindow::MainWindow(AppState *state, ObsEngine *obsEngine, RecorderController
 
     connect(m_recorder, &RecorderController::countdownUpdated, this,
             [this](bool visible, int sec, qreal progress) {
-                m_countdown->updateState(visible, sec, progress, activeDisplayGeometry());
+                m_countdown->updateState(visible, sec, progress,
+                                         visible ? countdownTargetGeometry() : QRect());
                 refreshRecButton();
             });
     connect(m_recorder, &RecorderController::recordingSaved, this, [this](const QString &path) {
@@ -1249,6 +1250,36 @@ QRect MainWindow::activeDisplayGeometry() const
         return primary->geometry();
     }
     return QRect(0, 0, 1920, 1080);
+}
+
+QRect MainWindow::countdownTargetGeometry() const
+{
+    const CaptureMode mode = m_state->mode();
+    const CaptureTarget &t = m_state->target();
+    if (mode == CaptureMode::Rectangle || mode == CaptureMode::AroundMouse) {
+        const QRect phys = (m_regionFrame && m_regionFrame->isVisible() && m_regionFrame->innerRect().isValid())
+                               ? m_regionFrame->innerRect()
+                               : t.regionRect;
+        if (phys.isValid() && !phys.isEmpty()) {
+            return platform::DisplayInfo::physicalToLogical(phys);
+        }
+    } else if (mode == CaptureMode::SpecificWindow) {
+        if (t.windowState == TargetWindowState::Selected && t.windowRect.isValid() && !t.windowRect.isEmpty()) {
+            return platform::DisplayInfo::physicalToLogical(t.windowRect);
+        }
+    } else if (mode == CaptureMode::Game) {
+        if (!t.gameMinimized && t.gameWindowRect.isValid() && !t.gameWindowRect.isEmpty()) {
+            return platform::DisplayInfo::physicalToLogical(t.gameWindowRect);
+        }
+    } else if (mode == CaptureMode::Device) {
+        if (m_devicePreview && m_devicePreview->isVisible() && !m_devicePreview->isMinimized()) {
+            const QRect g = m_devicePreview->frameGeometry();
+            if (g.isValid() && !g.isEmpty()) {
+                return g;
+            }
+        }
+    }
+    return activeDisplayGeometry();
 }
 
 void MainWindow::showEvent(QShowEvent *event)

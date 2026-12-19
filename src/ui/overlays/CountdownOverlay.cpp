@@ -1,21 +1,31 @@
 #include "ui/overlays/CountdownOverlay.h"
 
+#include <QGuiApplication>
 #include <QPainter>
 #include <QPen>
+#include <QScreen>
+#include <QtMath>
 
 namespace obscam::ui {
+namespace {
+
+constexpr int kBaseSize = 260;
+constexpr int kMinSize = 72;
+
+} // namespace
 
 CountdownOverlay::CountdownOverlay(QWidget *parent)
     : QWidget(parent)
 {
-    setFixedSize(260, 260);
+    setWindowTitle(QStringLiteral("Obscam Countdown"));
+    setFixedSize(kBaseSize, kBaseSize);
     setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
                    | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
     setAttribute(Qt::WA_TranslucentBackground, true);
     setAttribute(Qt::WA_ShowWithoutActivating, true);
 }
 
-void CountdownOverlay::updateState(bool visible, int seconds, qreal progress, const QRect &targetDisplayRect)
+void CountdownOverlay::updateState(bool visible, int seconds, qreal progress, const QRect &targetRect)
 {
     if (!visible) {
         if (isVisible()) {
@@ -25,14 +35,31 @@ void CountdownOverlay::updateState(bool visible, int seconds, qreal progress, co
     }
     m_seconds = qMax(1, seconds);
     m_progress = qBound<qreal>(0.0, progress, 1.0);
-    if (!targetDisplayRect.isEmpty()) {
-        move(targetDisplayRect.center().x() - width() / 2,
-             targetDisplayRect.center().y() - height() / 2);
+    if (!targetRect.isEmpty()) {
+        const int minDim = qMin(targetRect.width(), targetRect.height());
+        const int side = qBound(kMinSize, qRound(static_cast<qreal>(minDim) * 0.75), kBaseSize);
+        if (width() != side || height() != side) {
+            setFixedSize(side, side);
+        }
+        int x = targetRect.x() + (targetRect.width() - side) / 2;
+        int y = targetRect.y() + (targetRect.height() - side) / 2;
+        QScreen *scr = QGuiApplication::screenAt(targetRect.center());
+        if (!scr) {
+            scr = QGuiApplication::primaryScreen();
+        }
+        if (scr) {
+            const QRect bounds = scr->virtualGeometry();
+            x = qBound(bounds.left(), x, qMax(bounds.left(), bounds.right() - side + 1));
+            y = qBound(bounds.top(), y, qMax(bounds.top(), bounds.bottom() - side + 1));
+        }
+        if (pos() != QPoint(x, y)) {
+            move(x, y);
+        }
     }
     if (!isVisible()) {
         show();
+        raise();
     }
-    raise();
     update();
 }
 
@@ -40,6 +67,11 @@ void CountdownOverlay::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::TextAntialiasing, true);
+    if (width() != kBaseSize || height() != kBaseSize) {
+        const qreal s = static_cast<qreal>(qMin(width(), height())) / static_cast<qreal>(kBaseSize);
+        p.scale(s, s);
+    }
 
     const QRectF ringRect(28.0, 28.0, 204.0, 204.0);
     const QRectF innerDisc(44.0, 44.0, 172.0, 172.0);

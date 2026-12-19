@@ -118,6 +118,7 @@ private:
     void onTrackedWindowLost();
     void onMeterTick();
     QRect activeDisplayGeometry() const;
+    QRect countdownTargetGeometry() const;
 
     static constexpr int kWindowWidth = 650;
     static constexpr int kExpandedHeight = 564;
