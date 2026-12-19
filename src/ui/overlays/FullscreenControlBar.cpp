@@ -21,12 +21,15 @@
 #include <QPainter>
 #include <QPen>
 #include <QPointer>
+#include <QResizeEvent>
+#include <QScreen>
 #include <QShowEvent>
 #include <QSizePolicy>
 #include <QStyle>
 #include <QTimer>
 #include <QToolButton>
 #include <QVariantAnimation>
+#include <QWindow>
 #include <QtMath>
 #include <functional>
 #include <utility>
@@ -90,15 +93,10 @@ QPoint queryMessagePhysicalPos()
 
 platform::DisplayDescriptor resolveAnchorDisplay(const CaptureTarget &target)
 {
-    const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
-    if (!displays.isEmpty() && target.displayId != QLatin1String("all")) {
-        for (const auto &d : displays) {
-            if (d.deviceName == target.displayId) {
-                return d;
-            }
-        }
+    if (target.displayId == QLatin1String("all")) {
+        return platform::DisplayInfo::primaryDisplay();
     }
-    return platform::DisplayInfo::primaryDisplay();
+    return platform::DisplayInfo::findByDeviceName(target.displayId);
 }
 
 } // namespace
@@ -141,6 +139,11 @@ FullscreenControlBar::FullscreenControlBar(AppState *state, QWidget *parent)
         applyOpacity(v.toReal());
     });
 
+    m_dpiSettleTimer = new QTimer(this);
+    m_dpiSettleTimer->setSingleShot(true);
+    m_dpiSettleTimer->setInterval(0);
+    connect(m_dpiSettleTimer, &QTimer::timeout, this, &FullscreenControlBar::settleGeometryAfterDpiChange);
+
     connect(m_state, &AppState::phaseChanged, this, [this]() {
         refreshFromState();
         if (m_active && !m_alwaysHidden) {
@@ -173,6 +176,7 @@ FullscreenControlBar::FullscreenControlBar(AppState *state, QWidget *parent)
         if (m_alwaysHidden) {
             m_proximityTimer->stop();
             m_fadeDelayTimer->stop();
+            m_dpiSettleTimer->stop();
             m_fadeAnim->stop();
             m_menuOpen = false;
             m_clickThrough = false;
@@ -412,6 +416,7 @@ void FullscreenControlBar::setActive(bool active)
     if (!m_active) {
         m_proximityTimer->stop();
         m_fadeDelayTimer->stop();
+        m_dpiSettleTimer->stop();
         m_fadeAnim->stop();
         if (m_dragging) {
             releaseMouse();
@@ -428,6 +433,10 @@ void FullscreenControlBar::setActive(bool active)
     m_pinned = m_state->settings().recording.alwaysShowFullscreenControlBar;
     m_alwaysHidden = m_state->settings().recording.alwaysHideFullscreenControlBar;
     m_opacityPct = qBound(20, m_state->settings().ui.regionOpacityPct, 100);
+    const QString anchorDevice = resolveAnchorDisplay(m_state->target()).deviceName;
+    if (anchorDevice.compare(m_lastAnchorDevice, Qt::CaseInsensitive) != 0) {
+        m_hasCustomPos = false;
+    }
     refreshFromState();
     positionOnTargetDisplay(!m_hasCustomPos);
 
@@ -459,10 +468,15 @@ void FullscreenControlBar::syncTargetDisplay()
         return;
     }
     const QString anchorDevice = resolveAnchorDisplay(m_state->target()).deviceName;
-    if (anchorDevice != m_lastAnchorDevice) {
+    if (anchorDevice.compare(m_lastAnchorDevice, Qt::CaseInsensitive) != 0) {
         m_lastAnchorDevice = anchorDevice;
         m_hasCustomPos = false;
         positionOnTargetDisplay(true);
+        if (!m_alwaysHidden && !m_menuOpen) {
+            m_fadeDelayTimer->stop();
+            animateOpacityTo(peakOpacity(), kFadeInMs);
+            evaluateVisibility(true);
+        }
     }
 }
 
@@ -550,7 +564,7 @@ void FullscreenControlBar::refreshLabels()
     } else {
         const auto d = resolveAnchorDisplay(t);
         bounds = d.physicalRect;
-        targetLabel = t.displayName.isEmpty() ? d.label : t.displayName;
+        targetLabel = d.label;
     }
     m_resBtn->setText(QStringLiteral("%1x%2").arg(bounds.width()).arg(bounds.height()));
 
@@ -571,27 +585,228 @@ void FullscreenControlBar::refreshLabels()
 
 int FullscreenControlBar::clampXForDisplay(int desiredX, const QRect &dispLog) const
 {
-    const int maxMargin = qMax(0, (dispLog.width() - width()) / 2);
+    const int maxMargin = qMax(0, (dispLog.width() - kBarWidth) / 2);
     const int margin = qMin(kHorizontalEdgeMargin, maxMargin);
     const int minX = dispLog.x() + margin;
-    const int maxX = dispLog.x() + dispLog.width() - width() - margin;
+    const int maxX = qMax(minX, dispLog.x() + dispLog.width() - kBarWidth - margin);
     return qBound(minX, desiredX, maxX);
 }
 
 void FullscreenControlBar::positionOnTargetDisplay(bool forceRecenter)
 {
-    const auto d = resolveAnchorDisplay(m_state->target());
-    const QRect dispLog = platform::DisplayInfo::physicalToLogical(d.physicalRect);
-    m_lastAnchorDevice = d.deviceName;
-    const int fixedY = dispLog.y() + kTopMargin;
-
-    if (forceRecenter || !dispLog.contains(geometry().center())) {
-        const int centerX = dispLog.x() + (dispLog.width() - width()) / 2;
-        move(clampXForDisplay(centerX, dispLog), fixedY);
+    if (m_repositioning) {
         return;
     }
+    const auto d = resolveAnchorDisplay(m_state->target());
+    const QRect dispLog = d.logicalRect.isValid()
+                              ? d.logicalRect
+                              : platform::DisplayInfo::physicalToLogical(d.physicalRect);
+    m_lastAnchorDevice = d.deviceName;
+    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+    const int fixedY = dispLog.y() + kTopMargin;
 
-    move(clampXForDisplay(x(), dispLog), fixedY);
+    const bool shouldCenter = forceRecenter || !dispLog.contains(geometry().center());
+    int targetX = 0;
+    if (shouldCenter) {
+        const int centerX = dispLog.x() + (dispLog.width() - kBarWidth) / 2;
+        targetX = clampXForDisplay(centerX, dispLog);
+    } else {
+        targetX = clampXForDisplay(x(), dispLog);
+    }
+
+    const QRect targetLogRect(targetX, fixedY, kBarWidth, kBarHeight);
+    QScreen *targetScreen = platform::DisplayInfo::screenForDisplay(d);
+
+    m_settleRetries = 0;
+    m_repositioning = true;
+
+#ifdef _WIN32
+    const int barPhysW = qRound(kBarWidth * dpr);
+    const int barPhysH = qRound(kBarHeight * dpr);
+    const int marginPhys = qMin(qRound(kHorizontalEdgeMargin * dpr),
+                                qMax(0, (d.physicalRect.width() - barPhysW) / 2));
+    const int minPhysX = d.physicalRect.x() + marginPhys;
+    const int maxPhysX = qMax(minPhysX, d.physicalRect.x() + d.physicalRect.width() - barPhysW - marginPhys);
+    const int rawPhysX = shouldCenter
+                             ? (d.physicalRect.x() + (d.physicalRect.width() - barPhysW) / 2)
+                             : (d.physicalRect.x() + qRound((targetX - dispLog.x()) * dpr));
+    const int physX = qBound(minPhysX, rawPhysX, maxPhysX);
+    const int physY = d.physicalRect.y() + qRound(kTopMargin * dpr);
+
+    bool crossMonitor = false;
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+    const UINT zFlags = isVisible() ? SWP_NOACTIVATE : (SWP_NOZORDER | SWP_NOACTIVATE);
+    HWND insertAfter = isVisible() ? HWND_TOPMOST : nullptr;
+
+    if (hwnd) {
+        RECT wr{};
+        if (GetWindowRect(hwnd, &wr)) {
+            const QPoint hwCenter((wr.left + wr.right) / 2, (wr.top + wr.bottom) / 2);
+            crossMonitor = !d.physicalRect.contains(hwCenter);
+            if (crossMonitor) {
+                // Move the native HWND onto the target monitor BEFORE calling
+                // Qt setScreen/setGeometry so Windows fires WM_DPICHANGED
+                // outside QWindowsWindow's WithinSetGeometry guard. Moving with
+                // SWP_NOSIZE when the current width fits lets Windows scale the
+                // old physical size cleanly by (newDpi / oldDpi) without a
+                // double-scaled frame.
+                const int curW = wr.right - wr.left;
+                if (curW > 0 && curW <= d.physicalRect.width()) {
+                    const int probeMaxX = qMax(d.physicalRect.x(),
+                                               d.physicalRect.x() + d.physicalRect.width() - curW);
+                    const int probeX = qBound(d.physicalRect.x(), physX, probeMaxX);
+                    SetWindowPos(hwnd, insertAfter, probeX, physY, 0, 0, zFlags | SWP_NOSIZE);
+                } else {
+                    SetWindowPos(hwnd, insertAfter, physX, physY, barPhysW, barPhysH, zFlags);
+                }
+            }
+        }
+    }
+
+    if (targetScreen) {
+        if (QWindow *wh = windowHandle(); wh && wh->screen() != targetScreen) {
+            wh->setScreen(targetScreen);
+        }
+    }
+    setGeometry(targetLogRect);
+    if (QWindow *wh = windowHandle(); wh && wh->geometry() != targetLogRect) {
+        wh->setGeometry(targetLogRect);
+    }
+
+    if (hwnd) {
+        RECT actual{};
+        if (GetWindowRect(hwnd, &actual)) {
+            const int actW = actual.right - actual.left;
+            const int actH = actual.bottom - actual.top;
+            if (qAbs(actual.left - physX) > 2 || qAbs(actual.top - physY) > 2
+                || qAbs(actW - barPhysW) > 1 || qAbs(actH - barPhysH) > 1) {
+                SetWindowPos(hwnd, insertAfter, physX, physY, barPhysW, barPhysH, zFlags);
+            }
+        }
+    }
+#else
+    if (targetScreen) {
+        if (!windowHandle()) {
+            winId();
+        }
+        if (QWindow *wh = windowHandle(); wh && wh->screen() != targetScreen) {
+            wh->setScreen(targetScreen);
+        }
+    }
+    setGeometry(targetLogRect);
+#endif
+
+    m_repositioning = false;
+
+    if (QLayout *lay = layout()) {
+        lay->invalidate();
+        lay->activate();
+    }
+    refreshLabels();
+    update();
+
+#ifdef _WIN32
+    if (crossMonitor || size() != QSize(kBarWidth, kBarHeight)) {
+        scheduleDpiSettle();
+    }
+#endif
+}
+
+void FullscreenControlBar::scheduleDpiSettle()
+{
+    if (!m_dpiSettleTimer || !m_active || m_alwaysHidden) {
+        return;
+    }
+    if (!m_dpiSettleTimer->isActive()) {
+        m_dpiSettleTimer->start();
+    }
+}
+
+void FullscreenControlBar::settleGeometryAfterDpiChange()
+{
+    if (!m_active || m_alwaysHidden || m_dragging || m_repositioning) {
+        return;
+    }
+    const auto d = resolveAnchorDisplay(m_state->target());
+    const QRect dispLog = d.logicalRect.isValid()
+                              ? d.logicalRect
+                              : platform::DisplayInfo::physicalToLogical(d.physicalRect);
+    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+    const bool shouldCenter = !m_hasCustomPos || !dispLog.contains(geometry().center());
+    const int targetX = shouldCenter
+                            ? clampXForDisplay(dispLog.x() + (dispLog.width() - kBarWidth) / 2, dispLog)
+                            : clampXForDisplay(x(), dispLog);
+    const int fixedY = dispLog.y() + kTopMargin;
+    const QRect targetLogRect(targetX, fixedY, kBarWidth, kBarHeight);
+
+    bool corrected = false;
+    m_repositioning = true;
+
+    if (QScreen *targetScreen = platform::DisplayInfo::screenForDisplay(d)) {
+        if (QWindow *wh = windowHandle(); wh && wh->screen() != targetScreen) {
+            wh->setScreen(targetScreen);
+            corrected = true;
+        }
+    }
+
+    const bool logPosMismatch = (qAbs(x() - targetX) > 1 || qAbs(y() - fixedY) > 1);
+    const bool logSizeMismatch = (size() != QSize(kBarWidth, kBarHeight));
+    if (logPosMismatch || logSizeMismatch) {
+        setGeometry(targetLogRect);
+        corrected = true;
+    }
+    if (QWindow *wh = windowHandle()) {
+        const QRect wg = wh->geometry();
+        if (qAbs(wg.x() - targetX) > 1 || qAbs(wg.y() - fixedY) > 1
+            || wg.size() != QSize(kBarWidth, kBarHeight)) {
+            wh->setGeometry(targetLogRect);
+            corrected = true;
+        }
+    }
+
+#ifdef _WIN32
+    if (HWND hwnd = reinterpret_cast<HWND>(winId())) {
+        RECT wr{};
+        if (GetWindowRect(hwnd, &wr)) {
+            const int barPhysW = qRound(kBarWidth * dpr);
+            const int barPhysH = qRound(kBarHeight * dpr);
+            const int marginPhys = qMin(qRound(kHorizontalEdgeMargin * dpr),
+                                        qMax(0, (d.physicalRect.width() - barPhysW) / 2));
+            const int minPhysX = d.physicalRect.x() + marginPhys;
+            const int maxPhysX = qMax(minPhysX, d.physicalRect.x() + d.physicalRect.width() - barPhysW - marginPhys);
+            const int rawPhysX = shouldCenter
+                                     ? (d.physicalRect.x() + (d.physicalRect.width() - barPhysW) / 2)
+                                     : (d.physicalRect.x() + qRound((targetX - dispLog.x()) * dpr));
+            const int physX = qBound(minPhysX, rawPhysX, maxPhysX);
+            const int physY = d.physicalRect.y() + qRound(kTopMargin * dpr);
+            const int curW = wr.right - wr.left;
+            const int curH = wr.bottom - wr.top;
+            if (qAbs(wr.left - physX) > 2 || qAbs(wr.top - physY) > 2
+                || qAbs(curW - barPhysW) > 1 || qAbs(curH - barPhysH) > 1) {
+                const UINT zFlags = isVisible() ? SWP_NOACTIVATE : (SWP_NOZORDER | SWP_NOACTIVATE);
+                SetWindowPos(hwnd, isVisible() ? HWND_TOPMOST : nullptr,
+                             physX, physY, barPhysW, barPhysH, zFlags);
+                corrected = true;
+            }
+        }
+    }
+#endif
+
+    m_repositioning = false;
+
+    if (QLayout *lay = layout()) {
+        lay->invalidate();
+        lay->activate();
+    }
+    refreshLabels();
+    update();
+
+    if (corrected && m_settleRetries < 3 && size() != QSize(kBarWidth, kBarHeight)) {
+        ++m_settleRetries;
+        scheduleDpiSettle();
+    } else {
+        m_settleRetries = 0;
+    }
 }
 
 bool FullscreenControlBar::isCursorNear() const
@@ -690,10 +905,12 @@ void FullscreenControlBar::mouseMoveEvent(QMouseEvent *event)
     if (m_dragging) {
         const QPoint curPhys = queryMessagePhysicalPos();
         const int deltaX = curPhys.x() - m_dragStartPhys.x();
-        const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
-        const int desiredX = m_dragAnchorLog.x() + qRound(deltaX / dpr);
         const auto d = resolveAnchorDisplay(m_state->target());
-        const QRect dispLog = platform::DisplayInfo::physicalToLogical(d.physicalRect);
+        const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : qMax<qreal>(1.0, devicePixelRatioF());
+        const int desiredX = m_dragAnchorLog.x() + qRound(deltaX / dpr);
+        const QRect dispLog = d.logicalRect.isValid()
+                                  ? d.logicalRect
+                                  : platform::DisplayInfo::physicalToLogical(d.physicalRect);
         const QPoint clamped(clampXForDisplay(desiredX, dispLog), dispLog.y() + kTopMargin);
         if (clamped != pos()) {
             move(clamped);
@@ -748,18 +965,49 @@ void FullscreenControlBar::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
+void FullscreenControlBar::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (m_active && !m_alwaysHidden) {
+        if (!m_repositioning && !m_dragging && size() != QSize(kBarWidth, kBarHeight)) {
+            scheduleDpiSettle();
+        } else {
+            refreshLabels();
+        }
+    }
+}
+
+bool FullscreenControlBar::event(QEvent *event)
+{
+    const bool handled = QWidget::event(event);
+    if (event
+        && (event->type() == QEvent::DevicePixelRatioChange
+            || event->type() == QEvent::ScreenChangeInternal)) {
+        if (m_active && !m_alwaysHidden && !m_repositioning && !m_dragging) {
+            m_settleRetries = 0;
+            scheduleDpiSettle();
+        }
+    }
+    return handled;
+}
+
 void FullscreenControlBar::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
     platform::setWindowAlwaysOnTop(this, true);
     platform::setWindowClickThrough(this, m_clickThrough);
     platform::setWindowExcludeFromCapture(this, m_excluded);
+    if (m_active && !m_alwaysHidden) {
+        m_settleRetries = 0;
+        scheduleDpiSettle();
+    }
 }
 
 void FullscreenControlBar::hideEvent(QHideEvent *event)
 {
     m_proximityTimer->stop();
     m_fadeDelayTimer->stop();
+    m_dpiSettleTimer->stop();
     m_fadeAnim->stop();
     m_dragging = false;
     clearHoverHint();
@@ -804,12 +1052,20 @@ void FullscreenControlBar::populateDisplayMenu(QMenu *dispMenu)
     });
     dispMenu->addSeparator();
 
+    bool anyDisplayMatched = false;
+    for (const auto &d : displays) {
+        if (curDispId.compare(d.deviceName, Qt::CaseInsensitive) == 0) {
+            anyDisplayMatched = true;
+            break;
+        }
+    }
     for (int i = 0; i < displays.size(); ++i) {
         const auto &d = displays[i];
         const QString text = QStringLiteral("%1 - %2x%3").arg(d.label).arg(d.physicalRect.width()).arg(d.physicalRect.height());
         QAction *a = dispMenu->addAction(text);
         a->setCheckable(true);
-        a->setChecked(curDispId == d.deviceName || (curDispId.isEmpty() && i == 0));
+        a->setChecked(curDispId.compare(d.deviceName, Qt::CaseInsensitive) == 0
+                      || (curDispId != QLatin1String("all") && !anyDisplayMatched && i == 0));
         connect(a, &QAction::triggered, this, [this, id = d.deviceName, label = d.label]() {
             CaptureTarget t = m_state->target();
             t.displayId = id;
@@ -838,13 +1094,15 @@ void FullscreenControlBar::showDisplayMenu()
     populateDisplayMenu(menu);
 
     const QPointer<FullscreenControlBar> guard(this);
+    const QString prevDevice = m_lastAnchorDevice;
     menu->exec(mapToGlobal(QPoint(m_resBtn->x(), height())));
     if (menuGuard) {
         menuGuard->deleteLater();
     }
     if (guard) {
         guard->m_menuOpen = false;
-        guard->evaluateVisibility(false);
+        const bool displayChanged = (guard->m_lastAnchorDevice.compare(prevDevice, Qt::CaseInsensitive) != 0);
+        guard->evaluateVisibility(displayChanged);
     }
 }
 
@@ -927,13 +1185,15 @@ void FullscreenControlBar::showHamburgerMenu()
             this, &FullscreenControlBar::exitAppRequested);
 
     const QPointer<FullscreenControlBar> guard(this);
+    const QString prevDevice = m_lastAnchorDevice;
     menu->exec(mapToGlobal(QPoint(10, height())));
     if (menuGuard) {
         menuGuard->deleteLater();
     }
     if (guard) {
         guard->m_menuOpen = false;
-        guard->evaluateVisibility(false);
+        const bool displayChanged = (guard->m_lastAnchorDevice.compare(prevDevice, Qt::CaseInsensitive) != 0);
+        guard->evaluateVisibility(displayChanged);
     }
 }
 

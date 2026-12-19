@@ -683,9 +683,14 @@ void MainWindow::openRecordingSettings(int initialTab, bool forceAudioOnly)
 
 QSize MainWindow::currentCaptureBaseSize() const
 {
-    const QRect g = activeDisplayGeometry();
     if (m_state->mode() == CaptureMode::Rectangle || m_state->mode() == CaptureMode::AroundMouse) {
         return m_state->target().regionRect.size();
+    }
+    if (m_state->mode() == CaptureMode::Fullscreen) {
+        const QRect b = currentCaptureBoundsPhysical();
+        if (b.isValid() && !b.isEmpty()) {
+            return b.size();
+        }
     }
     if (m_state->mode() == CaptureMode::SpecificWindow && m_state->target().windowRect.isValid()) {
         return m_state->target().windowRect.size();
@@ -699,7 +704,8 @@ QSize MainWindow::currentCaptureBaseSize() const
             return bs;
         }
     }
-    return !g.isEmpty() ? g.size() : QSize(1920, 1080);
+    const QRect pr = platform::DisplayInfo::primaryDisplay().physicalRect;
+    return !pr.isEmpty() ? pr.size() : QSize(1920, 1080);
 }
 
 void MainWindow::openFormatSettings(bool forceAudioOnly)
@@ -1238,16 +1244,15 @@ void MainWindow::maybeSyncDeviceNativeSize()
 
 QRect MainWindow::activeDisplayGeometry() const
 {
-    const QList<QScreen *> screens = QGuiApplication::screens();
-    if (m_state->mode() == CaptureMode::Fullscreen) {
-        for (QScreen *scr : screens) {
-            if (scr->name() == m_state->target().displayId) {
-                return scr->geometry();
-            }
+    if (m_state->mode() == CaptureMode::Fullscreen && m_state->target().displayId != QLatin1String("all")) {
+        const QRect lr = platform::DisplayInfo::findByDeviceName(m_state->target().displayId).logicalRect;
+        if (lr.isValid() && !lr.isEmpty()) {
+            return lr;
         }
     }
-    if (QScreen *primary = QGuiApplication::primaryScreen()) {
-        return primary->geometry();
+    const QRect pr = platform::DisplayInfo::primaryDisplay().logicalRect;
+    if (pr.isValid() && !pr.isEmpty()) {
+        return pr;
     }
     return QRect(0, 0, 1920, 1080);
 }
@@ -1580,13 +1585,7 @@ QRect MainWindow::currentCaptureBoundsPhysical() const
         if (t.displayId == QLatin1String("all")) {
             return platform::DisplayInfo::virtualPhysicalBounds();
         }
-        const auto displays = platform::DisplayInfo::enumerate();
-        for (const auto &d : displays) {
-            if (d.deviceName == t.displayId) {
-                return d.physicalRect;
-            }
-        }
-        return platform::DisplayInfo::primaryDisplay().physicalRect;
+        return platform::DisplayInfo::findByDeviceName(t.displayId).physicalRect;
     }
     return {};
 }

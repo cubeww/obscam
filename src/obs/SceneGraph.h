@@ -199,6 +199,8 @@ private:
     bool m_deviceFlipV = false;
     QRect m_activeMonitorRect;
     QRect m_activeRegionRect;
+    QVector<QRect> m_allDisplayRects;
+    QStringList m_allMonitorIds;
     int m_activeMethod = -1;
     bool m_pendingTeardown = false;
 };

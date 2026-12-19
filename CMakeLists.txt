@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     Obscam
-    VERSION 0.3.1
+    VERSION 0.3.2
     DESCRIPTION "Open-source Windows screen, game, device, and audio recorder"
     LANGUAGES C CXX
 )
@@ -75,15 +75,15 @@ add_library(obscam_core STATIC
     src/core/SettingsStore.cpp
     src/core/TextMacros.h
     src/core/TextMacros.cpp
+    src/platform/DisplayInfo.h
+    src/platform/DisplayInfo.cpp
 )
 target_include_directories(obscam_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(obscam_core PUBLIC Qt6::Core Qt6::Gui OBS::libobs)
+target_link_libraries(obscam_core PUBLIC Qt6::Core Qt6::Gui OBS::libobs user32)
 
 add_library(obscam_platform STATIC
     src/platform/AutoStart.h
     src/platform/AutoStart.cpp
-    src/platform/DisplayInfo.h
-    src/platform/DisplayInfo.cpp
     src/platform/HotkeyManager.h
     src/platform/HotkeyManager.cpp
     src/platform/InputHook.h

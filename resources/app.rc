@@ -3,8 +3,8 @@
 1 ICON "icons/obscam.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,3,1,0
- PRODUCTVERSION 0,3,1,0
+ FILEVERSION 0,3,2,0
+ PRODUCTVERSION 0,3,2,0
  FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
 #ifdef _DEBUG
  FILEFLAGS VS_FF_DEBUG
@@ -21,12 +21,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Obscam Contributors\0"
             VALUE "FileDescription", "Obscam Screen and Audio Recorder\0"
-            VALUE "FileVersion", "0.3.1.0\0"
+            VALUE "FileVersion", "0.3.2.0\0"
             VALUE "InternalName", "obscam\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Obscam Contributors (GPL-3.0-or-later)\0"
             VALUE "OriginalFilename", "obscam.exe\0"
             VALUE "ProductName", "Obscam\0"
-            VALUE "ProductVersion", "0.3.1.0\0"
+            VALUE "ProductVersion", "0.3.2.0\0"
         END
     END
     BLOCK "VarFileInfo"

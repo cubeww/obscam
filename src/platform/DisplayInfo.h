@@ -5,24 +5,30 @@
 #include <QString>
 #include <QVector>
 
+class QScreen;
+
 namespace obscam::platform {
 
 struct DisplayDescriptor {
-    int index = 0;         // 0-based index (primary is kept at index 0 when available)
-    QString deviceName;    // e.g. "\\\\.\\DISPLAY1"
-    QString label;         // e.g. "Display 1"
-    QRect physicalRect;    // Physical pixel bounds in virtual screen space
-    QRect workAreaRect;    // Physical pixel work area (excluding taskbar)
+    int index = 0;            // 0-based index (primary is kept at index 0 when available)
+    QString deviceName;       // Win32 GDI device name, e.g. "\\\\.\\DISPLAY1"
+    QString monitorDeviceId;  // Win32 monitor interface ID (matches OBS monitor_capture monitor_id)
+    QString label;            // Localized display label, e.g. "Display 1"
+    QRect physicalRect;       // Physical pixel bounds in virtual screen space
+    QRect workAreaRect;       // Physical pixel work area (excluding taskbar)
+    QRect logicalRect;        // Matching QScreen::geometry() in Qt logical coordinates
     qreal scaleFactor = 1.0;
     bool primary = false;
 };
 
 // Multi-monitor physical/logical geometry helper backed by Win32
-// EnumDisplayMonitors / GetDpiForMonitor (with QScreen fallback).
+// EnumDisplayMonitors / EnumDisplayDevicesW / GetDpiForMonitor paired with QScreen.
 class DisplayInfo {
 public:
     static QVector<DisplayDescriptor> enumerate();
     static DisplayDescriptor primaryDisplay();
+    static DisplayDescriptor findByDeviceName(const QString &deviceName, bool *matched = nullptr);
+    static QScreen *screenForDisplay(const DisplayDescriptor &display);
     static DisplayDescriptor displayContaining(const QPoint &physicalPoint);
     static QRect virtualPhysicalBounds();
 
@@ -30,8 +36,8 @@ public:
     // display containing its center (shrinking only if larger than the display).
     static QRect clampRectToDisplay(const QRect &rect, const QPoint &anchorPoint);
 
-    // Converts a physical screen point/rect to Qt's logical global coordinates
-    // using the matching screen's DPR (exact identity at 100% DPI).
+    // Converts between Win32 physical pixel coordinates and Qt's logical global
+    // coordinates using the exact matched display's physical/logical bounds.
     static QPoint physicalToLogical(const QPoint &pt);
     static QRect physicalToLogical(const QRect &rect);
     static QPoint logicalToPhysical(const QPoint &pt);

@@ -13,6 +13,7 @@ class QLabel;
 class QMenu;
 class QMouseEvent;
 class QPaintEvent;
+class QResizeEvent;
 class QShowEvent;
 class QTimer;
 class QToolButton;
@@ -71,6 +72,8 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    bool event(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
 
@@ -82,6 +85,8 @@ private:
     void refreshLabels();
     int clampXForDisplay(int desiredX, const QRect &dispLog) const;
     void positionOnTargetDisplay(bool forceRecenter);
+    void scheduleDpiSettle();
+    void settleGeometryAfterDpiChange();
     bool isCursorNear() const;
     qreal peakOpacity() const;
     void evaluateVisibility(bool initialShow);
@@ -105,6 +110,8 @@ private:
     bool m_menuOpen = false;
     bool m_dragging = false;
     bool m_hasCustomPos = false;
+    bool m_repositioning = false;
+    int m_settleRetries = 0;
     QPoint m_dragStartPhys;
     QPoint m_dragAnchorLog;
     QString m_lastAnchorDevice;
@@ -113,6 +120,7 @@ private:
 
     QTimer *m_proximityTimer = nullptr;
     QTimer *m_fadeDelayTimer = nullptr;
+    QTimer *m_dpiSettleTimer = nullptr;
     QVariantAnimation *m_fadeAnim = nullptr;
 
     QToolButton *m_menuBtn = nullptr;

@@ -383,11 +383,12 @@ QWidget *ModeDetailView::buildFullscreenPage()
     row->addWidget(makeBody(tr("Recording target:"), page));
     m_displayCombo = new QComboBox(page);
     m_displayCombo->setObjectName(QStringLiteral("DarkCombo"));
-    m_displayCombo->setFixedSize(196, 30);
+    m_displayCombo->setFixedSize(228, 30);
     connect(m_displayCombo, &QComboBox::activated, this, [this](int idx) {
         CaptureTarget t = m_state->target();
         t.displayId = m_displayCombo->itemData(idx).toString();
-        t.displayName = m_displayCombo->itemText(idx);
+        const QString cleanLabel = m_displayCombo->itemData(idx, Qt::UserRole + 1).toString();
+        t.displayName = cleanLabel.isEmpty() ? m_displayCombo->itemText(idx) : cleanLabel;
         m_state->setTarget(t);
     });
     row->addWidget(m_displayCombo);
@@ -636,16 +637,37 @@ void ModeDetailView::refreshDisplayCombo()
     m_displayCombo->clear();
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     if (displays.size() > 1) {
-        m_displayCombo->addItem(tr("All displays"), QStringLiteral("all"));
+        const QRect vb = platform::DisplayInfo::virtualPhysicalBounds();
+        m_displayCombo->addItem(
+            QStringLiteral("%1 - %2x%3").arg(tr("All displays")).arg(vb.width()).arg(vb.height()),
+            QStringLiteral("all"));
+        m_displayCombo->setItemData(m_displayCombo->count() - 1, tr("All displays"), Qt::UserRole + 1);
     }
     for (const auto &d : displays) {
-        m_displayCombo->addItem(d.label, d.deviceName);
+        const QString text = QStringLiteral("%1 - %2x%3")
+                                 .arg(d.label)
+                                 .arg(d.physicalRect.width())
+                                 .arg(d.physicalRect.height());
+        m_displayCombo->addItem(text, d.deviceName);
+        m_displayCombo->setItemData(m_displayCombo->count() - 1, d.label, Qt::UserRole + 1);
     }
     if (m_displayCombo->count() == 0) {
         m_displayCombo->addItem(tr("Display 1"), QStringLiteral("0"));
+        m_displayCombo->setItemData(0, tr("Display 1"), Qt::UserRole + 1);
     }
-    const int idx = m_displayCombo->findData(m_state->target().displayId);
-    m_displayCombo->setCurrentIndex(idx >= 0 ? idx : 0);
+    const QString curId = m_state->target().displayId;
+    int idx = -1;
+    for (int i = 0; i < m_displayCombo->count(); ++i) {
+        if (m_displayCombo->itemData(i).toString().compare(curId, Qt::CaseInsensitive) == 0) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) {
+        // Default to Display 1 (index 1 when "All displays" is at index 0), not "All displays".
+        idx = (displays.size() > 1 && m_displayCombo->count() > 1) ? 1 : 0;
+    }
+    m_displayCombo->setCurrentIndex(idx);
 }
 
 void ModeDetailView::refreshRectSizeCombo()

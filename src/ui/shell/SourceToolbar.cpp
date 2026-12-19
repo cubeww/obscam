@@ -868,7 +868,7 @@ void SourceToolbar::showScreenMenu()
     {
         bool anyDisplayMatched = false;
         for (const auto &d : displays) {
-            if (curTarget.displayId == d.deviceName) {
+            if (curTarget.displayId.compare(d.deviceName, Qt::CaseInsensitive) == 0) {
                 anyDisplayMatched = true;
                 break;
             }
@@ -885,9 +885,13 @@ void SourceToolbar::showScreenMenu()
         });
         for (int i = 0; i < displays.size(); ++i) {
             const auto &d = displays[i];
-            QAction *a = fullSub->addAction(d.label);
+            const QString itemText = QStringLiteral("%1 - %2x%3")
+                                         .arg(d.label)
+                                         .arg(d.physicalRect.width())
+                                         .arg(d.physicalRect.height());
+            QAction *a = fullSub->addAction(itemText);
             a->setCheckable(true);
-            a->setChecked(curTarget.displayId == d.deviceName
+            a->setChecked(curTarget.displayId.compare(d.deviceName, Qt::CaseInsensitive) == 0
                           || (curTarget.displayId != QLatin1String("all") && !anyDisplayMatched && i == 0));
             connect(a, &QAction::triggered, this, [this, id = d.deviceName, label = d.label, openHomeMode]() {
                 openHomeMode(CaptureMode::Fullscreen);

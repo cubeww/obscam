@@ -5,6 +5,7 @@
 #include <QScreen>
 #include <QtMath>
 #include <algorithm>
+#include <limits>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -42,6 +43,11 @@ BOOL CALLBACK enumMonitorProc(HMONITOR mon, HDC /*hdc*/, LPRECT /*lprc*/, LPARAM
     }
     DisplayDescriptor d;
     d.deviceName = QString::fromWCharArray(mi.szDevice);
+    DISPLAY_DEVICEW dd{};
+    dd.cb = sizeof(dd);
+    if (EnumDisplayDevicesW(mi.szDevice, 0, &dd, EDD_GET_DEVICE_INTERFACE_NAME)) {
+        d.monitorDeviceId = QString::fromWCharArray(dd.DeviceID);
+    }
     d.physicalRect = QRect(mi.rcMonitor.left, mi.rcMonitor.top,
                            mi.rcMonitor.right - mi.rcMonitor.left,
                            mi.rcMonitor.bottom - mi.rcMonitor.top);
@@ -55,6 +61,56 @@ BOOL CALLBACK enumMonitorProc(HMONITOR mon, HDC /*hdc*/, LPRECT /*lprc*/, LPARAM
 }
 #endif
 
+qint64 distSqToRect(const QRect &r, const QPoint &p)
+{
+    const qint64 dx = (p.x() < r.left()) ? (r.left() - p.x())
+                                         : (p.x() > r.right() ? (p.x() - r.right()) : 0);
+    const qint64 dy = (p.y() < r.top()) ? (r.top() - p.y())
+                                        : (p.y() > r.bottom() ? (p.y() - r.bottom()) : 0);
+    return dx * dx + dy * dy;
+}
+
+QPoint mapPointPhysToLog(const DisplayDescriptor &d, const QPoint &pt)
+{
+    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+    return QPoint(d.logicalRect.x() + qRound((pt.x() - d.physicalRect.x()) / dpr),
+                  d.logicalRect.y() + qRound((pt.y() - d.physicalRect.y()) / dpr));
+}
+
+QPoint mapPointLogToPhys(const DisplayDescriptor &d, const QPoint &pt)
+{
+    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+    return QPoint(d.physicalRect.x() + qRound((pt.x() - d.logicalRect.x()) * dpr),
+                  d.physicalRect.y() + qRound((pt.y() - d.logicalRect.y()) * dpr));
+}
+
+QRect mapRectWithinDisplay(const DisplayDescriptor &d, const QRect &rect)
+{
+    if (rect == d.physicalRect) {
+        return d.logicalRect;
+    }
+    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+    const QPoint tl = mapPointPhysToLog(d, rect.topLeft());
+    return QRect(tl.x(), tl.y(),
+                 qMax(1, qRound(rect.width() / dpr)),
+                 qMax(1, qRound(rect.height() / dpr)));
+}
+
+QScreen *matchQScreen(const DisplayDescriptor &d, const QList<QScreen *> &screens)
+{
+    for (QScreen *s : screens) {
+        if (s && s->name().compare(d.deviceName, Qt::CaseInsensitive) == 0) {
+            return s;
+        }
+    }
+    if (d.primary) {
+        if (QScreen *prim = QGuiApplication::primaryScreen()) {
+            return prim;
+        }
+    }
+    return nullptr;
+}
+
 } // namespace
 
 QVector<DisplayDescriptor> DisplayInfo::enumerate()
@@ -63,8 +119,8 @@ QVector<DisplayDescriptor> DisplayInfo::enumerate()
 #ifdef _WIN32
     EnumDisplayMonitors(nullptr, nullptr, enumMonitorProc, reinterpret_cast<LPARAM>(&list));
 #endif
+    const QList<QScreen *> screens = QGuiApplication::screens();
     if (list.isEmpty()) {
-        const QList<QScreen *> screens = QGuiApplication::screens();
         for (int i = 0; i < screens.size(); ++i) {
             QScreen *s = screens[i];
             const qreal dpr = s->devicePixelRatio();
@@ -74,9 +130,24 @@ QVector<DisplayDescriptor> DisplayInfo::enumerate()
             d.deviceName = s->name();
             d.physicalRect = QRect(g.x(), g.y(), qRound(g.width() * dpr), qRound(g.height() * dpr));
             d.workAreaRect = QRect(a.x(), a.y(), qRound(a.width() * dpr), qRound(a.height() * dpr));
+            d.logicalRect = g;
             d.scaleFactor = dpr;
             d.primary = (s == QGuiApplication::primaryScreen());
             list.push_back(d);
+        }
+    } else {
+        for (DisplayDescriptor &d : list) {
+            if (QScreen *s = matchQScreen(d, screens)) {
+                d.logicalRect = s->geometry();
+                if (s->devicePixelRatio() > 0.0) {
+                    d.scaleFactor = s->devicePixelRatio();
+                }
+            } else {
+                const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
+                d.logicalRect = QRect(d.physicalRect.x(), d.physicalRect.y(),
+                                      qMax(1, qRound(d.physicalRect.width() / dpr)),
+                                      qMax(1, qRound(d.physicalRect.height() / dpr)));
+            }
         }
     }
 
@@ -109,8 +180,39 @@ DisplayDescriptor DisplayInfo::primaryDisplay()
     fallback.deviceName = QStringLiteral("\\\\.\\DISPLAY1");
     fallback.physicalRect = QRect(0, 0, 1920, 1080);
     fallback.workAreaRect = QRect(0, 0, 1920, 1040);
+    fallback.logicalRect = QRect(0, 0, 1920, 1080);
     fallback.primary = true;
     return fallback;
+}
+
+DisplayDescriptor DisplayInfo::findByDeviceName(const QString &deviceName, bool *matched)
+{
+    if (matched) {
+        *matched = false;
+    }
+    const QVector<DisplayDescriptor> list = enumerate();
+    if (!deviceName.isEmpty()) {
+        for (const DisplayDescriptor &d : list) {
+            if (d.deviceName.compare(deviceName, Qt::CaseInsensitive) == 0
+                || (!d.monitorDeviceId.isEmpty()
+                    && d.monitorDeviceId.compare(deviceName, Qt::CaseInsensitive) == 0)) {
+                if (matched) {
+                    *matched = true;
+                }
+                return d;
+            }
+        }
+    }
+    return list.isEmpty() ? primaryDisplay() : list.first();
+}
+
+QScreen *DisplayInfo::screenForDisplay(const DisplayDescriptor &display)
+{
+    const QList<QScreen *> screens = QGuiApplication::screens();
+    if (QScreen *s = matchQScreen(display, screens)) {
+        return s;
+    }
+    return screens.isEmpty() ? nullptr : screens.first();
 }
 
 DisplayDescriptor DisplayInfo::displayContaining(const QPoint &physicalPoint)
@@ -120,6 +222,18 @@ DisplayDescriptor DisplayInfo::displayContaining(const QPoint &physicalPoint)
         if (d.physicalRect.contains(physicalPoint)) {
             return d;
         }
+    }
+    if (!list.isEmpty()) {
+        int best = 0;
+        qint64 bestDist = std::numeric_limits<qint64>::max();
+        for (int i = 0; i < list.size(); ++i) {
+            const qint64 dist = distSqToRect(list[i].physicalRect, physicalPoint);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+        return list[best];
     }
     return primaryDisplay();
 }
@@ -148,39 +262,77 @@ QRect DisplayInfo::clampRectToDisplay(const QRect &rect, const QPoint &anchorPoi
 
 QPoint DisplayInfo::physicalToLogical(const QPoint &pt)
 {
-    for (QScreen *s : QGuiApplication::screens()) {
-        const qreal dpr = s->devicePixelRatio();
-        const QRect g = s->geometry();
-        const QRect phys(g.x(), g.y(), qRound(g.width() * dpr), qRound(g.height() * dpr));
-        if (phys.contains(pt)) {
-            return QPoint(g.x() + qRound((pt.x() - g.x()) / dpr),
-                          g.y() + qRound((pt.y() - g.y()) / dpr));
+    const QVector<DisplayDescriptor> list = enumerate();
+    if (list.isEmpty()) {
+        return pt;
+    }
+    for (const DisplayDescriptor &d : list) {
+        if (d.physicalRect.contains(pt)) {
+            return mapPointPhysToLog(d, pt);
         }
     }
-    return pt;
+    int best = 0;
+    qint64 bestDist = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < list.size(); ++i) {
+        const qint64 dist = distSqToRect(list[i].physicalRect, pt);
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = i;
+        }
+    }
+    return mapPointPhysToLog(list[best], pt);
 }
 
 QRect DisplayInfo::physicalToLogical(const QRect &rect)
 {
-    const QPoint tl = physicalToLogical(rect.topLeft());
-    const DisplayDescriptor d = displayContaining(rect.center());
-    const qreal dpr = (d.scaleFactor > 0.0) ? d.scaleFactor : 1.0;
-    return QRect(tl.x(), tl.y(),
-                 qMax(1, qRound(rect.width() / dpr)),
-                 qMax(1, qRound(rect.height() / dpr)));
+    const QVector<DisplayDescriptor> list = enumerate();
+    if (list.isEmpty()) {
+        return rect;
+    }
+    for (const DisplayDescriptor &d : list) {
+        if (rect == d.physicalRect) {
+            return d.logicalRect;
+        }
+    }
+    int overlapCount = 0;
+    int singleIdx = -1;
+    QRect combined;
+    for (int i = 0; i < list.size(); ++i) {
+        const QRect inter = rect.intersected(list[i].physicalRect);
+        if (!inter.isEmpty()) {
+            ++overlapCount;
+            singleIdx = i;
+            combined = combined.united(mapRectWithinDisplay(list[i], inter));
+        }
+    }
+    if (overlapCount > 1 && !combined.isEmpty()) {
+        return combined;
+    }
+    const DisplayDescriptor d = (overlapCount == 1) ? list[singleIdx] : displayContaining(rect.center());
+    return mapRectWithinDisplay(d, rect);
 }
 
 QPoint DisplayInfo::logicalToPhysical(const QPoint &pt)
 {
-    for (QScreen *s : QGuiApplication::screens()) {
-        const QRect g = s->geometry();
-        if (g.contains(pt)) {
-            const qreal dpr = s->devicePixelRatio();
-            return QPoint(g.x() + qRound((pt.x() - g.x()) * dpr),
-                          g.y() + qRound((pt.y() - g.y()) * dpr));
+    const QVector<DisplayDescriptor> list = enumerate();
+    if (list.isEmpty()) {
+        return pt;
+    }
+    for (const DisplayDescriptor &d : list) {
+        if (d.logicalRect.contains(pt)) {
+            return mapPointLogToPhys(d, pt);
         }
     }
-    return pt;
+    int best = 0;
+    qint64 bestDist = std::numeric_limits<qint64>::max();
+    for (int i = 0; i < list.size(); ++i) {
+        const qint64 dist = distSqToRect(list[i].logicalRect, pt);
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = i;
+        }
+    }
+    return mapPointLogToPhys(list[best], pt);
 }
 
 } // namespace obscam::platform

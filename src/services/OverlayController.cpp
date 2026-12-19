@@ -127,15 +127,7 @@ QPoint OverlayController::captureOriginPhysical(const AppState *state)
         if (t.displayId == QLatin1String("all")) {
             return platform::DisplayInfo::virtualPhysicalBounds().topLeft();
         }
-        const auto displays = platform::DisplayInfo::enumerate();
-        for (const auto &d : displays) {
-            if (d.deviceName == t.displayId) {
-                return d.physicalRect.topLeft();
-            }
-        }
-        if (!displays.isEmpty()) {
-            return displays.first().physicalRect.topLeft();
-        }
+        return platform::DisplayInfo::findByDeviceName(t.displayId).physicalRect.topLeft();
     }
     return {0, 0};
 }

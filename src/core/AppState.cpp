@@ -1,6 +1,7 @@
 #include "core/AppState.h"
 
 #include "core/SettingsStore.h"
+#include "platform/DisplayInfo.h"
 
 #include <QGuiApplication>
 #include <QRegularExpression>
@@ -53,15 +54,12 @@ void AppState::setMode(CaptureMode mode)
         m_target.regionRect = m_settings.ui.lastRegionRect;
     } else if (mode == CaptureMode::AroundMouse) {
         const QSize sz = m_settings.ui.aroundMouseSize;
-        if (QScreen *scr = QGuiApplication::primaryScreen()) {
-            const QRect g = scr->geometry();
-            const qreal dpr = scr->devicePixelRatio();
-            const int pw = qRound(g.width() * dpr);
-            const int ph = qRound(g.height() * dpr);
-            const int left = qBound(0, (pw - sz.width()) / 2, qMax(0, pw - sz.width()));
-            const int top = qBound(0, (ph - sz.height()) / 2, qMax(0, ph - sz.height()));
-            m_target.regionRect = QRect(left, top, qMin(sz.width(), pw), qMin(sz.height(), ph));
-        }
+        const QRect pr = platform::DisplayInfo::primaryDisplay().physicalRect;
+        const int pw = pr.width();
+        const int ph = pr.height();
+        const int left = pr.x() + qBound(0, (pw - sz.width()) / 2, qMax(0, pw - sz.width()));
+        const int top = pr.y() + qBound(0, (ph - sz.height()) / 2, qMax(0, ph - sz.height()));
+        m_target.regionRect = QRect(left, top, qMin(sz.width(), pw), qMin(sz.height(), ph));
     }
 
     ensureValidSettingsPageForMode();
@@ -163,22 +161,13 @@ void AppState::setElevated(bool elevated)
 
 void AppState::refreshPrimaryDisplayTarget()
 {
-    const QList<QScreen *> screens = QGuiApplication::screens();
-    if (screens.isEmpty()) {
-        m_target.displayId = QStringLiteral("0");
-        m_target.displayName = tr("Display 1");
-        return;
-    }
     if (m_target.displayId == QStringLiteral("all")) {
         m_target.displayName = tr("All displays");
         return;
     }
-    QScreen *primary = QGuiApplication::primaryScreen();
-    if (!primary) {
-        primary = screens.first();
-    }
-    m_target.displayId = primary->name();
-    m_target.displayName = tr("Display 1");
+    const platform::DisplayDescriptor primary = platform::DisplayInfo::primaryDisplay();
+    m_target.displayId = primary.deviceName;
+    m_target.displayName = primary.label;
 }
 
 QString AppState::statusStripText() const
@@ -187,14 +176,12 @@ QString AppState::statusStripText() const
     case CaptureMode::None:
         return tr("Please select a recording mode");
     case CaptureMode::Fullscreen: {
-        const QList<QScreen *> screens = QGuiApplication::screens();
-        if (m_target.displayId == QStringLiteral("all") && !screens.isEmpty()) {
-            QRect bounds;
-            for (QScreen *scr : screens) {
-                const QRect g = scr->geometry();
-                const qreal dpr = scr->devicePixelRatio();
-                bounds = bounds.united(QRect(g.x(), g.y(), qRound(g.width() * dpr), qRound(g.height() * dpr)));
-            }
+        const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
+        if (displays.isEmpty()) {
+            return tr("No display detected");
+        }
+        if (m_target.displayId == QStringLiteral("all")) {
+            const QRect bounds = platform::DisplayInfo::virtualPhysicalBounds();
             return tr("%1x%2 - (%3, %4), (%5, %6) - All displays")
                 .arg(bounds.width())
                 .arg(bounds.height())
@@ -203,33 +190,16 @@ QString AppState::statusStripText() const
                 .arg(bounds.left() + bounds.width())
                 .arg(bounds.top() + bounds.height());
         }
-        QScreen *chosen = QGuiApplication::primaryScreen();
-        int idx = 1;
-        for (int i = 0; i < screens.size(); ++i) {
-            if (screens[i]->name() == m_target.displayId) {
-                chosen = screens[i];
-                idx = i + 1;
-                break;
-            }
-        }
-        if (!chosen && !screens.isEmpty()) {
-            chosen = screens.first();
-        }
-        if (chosen) {
-            const QRect g = chosen->geometry();
-            const qreal dpr = chosen->devicePixelRatio();
-            const int w = qRound(g.width() * dpr);
-            const int h = qRound(g.height() * dpr);
-            return tr("%1x%2 - (%3, %4), (%5, %6) - Display %7")
-                .arg(w)
-                .arg(h)
-                .arg(g.left())
-                .arg(g.top())
-                .arg(g.left() + w)
-                .arg(g.top() + h)
-                .arg(idx);
-        }
-        return tr("No display detected");
+        const platform::DisplayDescriptor chosen = platform::DisplayInfo::findByDeviceName(m_target.displayId);
+        const QRect r = chosen.physicalRect;
+        return tr("%1x%2 - (%3, %4), (%5, %6) - Display %7")
+            .arg(r.width())
+            .arg(r.height())
+            .arg(r.left())
+            .arg(r.top())
+            .arg(r.left() + r.width())
+            .arg(r.top() + r.height())
+            .arg(chosen.index + 1);
     }
     case CaptureMode::Rectangle:
     case CaptureMode::AroundMouse: {

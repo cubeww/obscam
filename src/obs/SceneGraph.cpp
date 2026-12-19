@@ -115,6 +115,8 @@ void SceneGraph::clearBaseSources()
     m_baseSources.clear();
     m_activeMode = CaptureMode::None;
     m_activeMonitorId.clear();
+    m_allDisplayRects.clear();
+    m_allMonitorIds.clear();
     m_activeWindowString.clear();
     m_activeGameWindowString.clear();
     m_activeDeviceId.clear();
@@ -590,9 +592,29 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
     const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
     const QVector<MonitorEntry> monitors = enumerateMonitors();
 
-    auto resolveMonitorIdForIndex = [&](int dispIdx) -> QString {
-        if (dispIdx >= 0 && dispIdx < monitors.size()) {
-            return monitors[dispIdx].id;
+    // Match each DisplayDescriptor to OBS monitor_capture's "monitor_id" by
+    // Win32 device interface ID (or GDI deviceName fallback) rather than array
+    // index, because DisplayInfo sorts primary-first whereas OBS enumerates in
+    // raw EnumDisplayMonitors order.
+    auto resolveMonitorIdForDisplay = [&](const platform::DisplayDescriptor &d) -> QString {
+        if (!d.monitorDeviceId.isEmpty()) {
+            for (const MonitorEntry &m : monitors) {
+                if (m.id.compare(d.monitorDeviceId, Qt::CaseInsensitive) == 0) {
+                    return m.id;
+                }
+            }
+            return d.monitorDeviceId;
+        }
+        if (!d.deviceName.isEmpty()) {
+            for (const MonitorEntry &m : monitors) {
+                if (m.id.compare(d.deviceName, Qt::CaseInsensitive) == 0) {
+                    return m.id;
+                }
+            }
+            return d.deviceName;
+        }
+        if (d.index >= 0 && d.index < monitors.size()) {
+            return monitors[d.index].id;
         }
         if (!monitors.isEmpty()) {
             return monitors.first().id;
@@ -602,16 +624,29 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
 
     if (mode == CaptureMode::Fullscreen && target.displayId == QLatin1String("all") && displays.size() > 1) {
         const QRect virtualBounds = platform::DisplayInfo::virtualPhysicalBounds();
+        QStringList desiredIds;
+        QVector<QRect> desiredRects;
+        desiredIds.reserve(displays.size());
+        desiredRects.reserve(displays.size());
+        for (const auto &d : displays) {
+            const QString monId = resolveMonitorIdForDisplay(d);
+            if (!monId.isEmpty()) {
+                desiredIds.push_back(monId);
+                desiredRects.push_back(d.physicalRect);
+            }
+        }
         const bool canReuse = (m_activeMode == CaptureMode::Fullscreen
                                && m_activeMonitorId == QLatin1String("all")
                                && m_activeMethod == method
-                               && m_baseSources.size() == qMin(displays.size(), monitors.size()));
+                               && m_activeMonitorRect == virtualBounds
+                               && m_baseSources.size() == desiredIds.size()
+                               && m_allMonitorIds == desiredIds
+                               && m_allDisplayRects == desiredRects);
         if (!canReuse) {
             clearBaseSources();
-            const int count = qMin(displays.size(), monitors.size());
-            for (int i = 0; i < count; ++i) {
+            for (int i = 0; i < desiredIds.size(); ++i) {
                 OBSDataAutoRelease s = obs_data_create();
-                obs_data_set_string(s, "monitor_id", monitors[i].id.toUtf8().constData());
+                obs_data_set_string(s, "monitor_id", desiredIds[i].toUtf8().constData());
                 obs_data_set_int(s, "method", method);
                 obs_data_set_bool(s, "capture_cursor", baseCursor);
                 const QByteArray srcName = QStringLiteral("obscam_display_%1").arg(i).toUtf8();
@@ -620,12 +655,14 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                     continue;
                 }
                 obs_sceneitem_t *item = obs_scene_add(m_scene, src);
-                const QRect sr = displays[i].physicalRect;
+                const QRect sr = desiredRects[i];
                 vec2 pos{static_cast<float>(sr.x() - virtualBounds.x()),
                          static_cast<float>(sr.y() - virtualBounds.y())};
                 obs_sceneitem_set_pos(item, &pos);
                 m_baseSources.push_back(src);
                 m_baseItems.push_back(item);
+                m_allMonitorIds.push_back(desiredIds[i]);
+                m_allDisplayRects.push_back(sr);
             }
             m_activeMonitorId = QStringLiteral("all");
             m_activeMonitorRect = virtualBounds;
@@ -653,29 +690,13 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
     }
 
     if (mode == CaptureMode::Fullscreen || mode == CaptureMode::Rectangle || mode == CaptureMode::AroundMouse) {
-        int chosenIdx = 0;
-        QRect monRect = displays.isEmpty() ? QRect(0, 0, 1920, 1080) : displays.first().physicalRect;
+        const platform::DisplayDescriptor chosen =
+            (mode == CaptureMode::Fullscreen)
+                ? platform::DisplayInfo::findByDeviceName(target.displayId)
+                : platform::DisplayInfo::displayContaining(target.regionRect.center());
+        const QRect monRect = chosen.physicalRect;
 
-        if (mode == CaptureMode::Fullscreen) {
-            for (int i = 0; i < displays.size(); ++i) {
-                if (displays[i].deviceName == target.displayId) {
-                    chosenIdx = i;
-                    monRect = displays[i].physicalRect;
-                    break;
-                }
-            }
-        } else {
-            const QPoint center = target.regionRect.center();
-            for (int i = 0; i < displays.size(); ++i) {
-                if (displays[i].physicalRect.contains(center)) {
-                    chosenIdx = i;
-                    monRect = displays[i].physicalRect;
-                    break;
-                }
-            }
-        }
-
-        const QString monitorId = resolveMonitorIdForIndex(chosenIdx);
+        const QString monitorId = resolveMonitorIdForDisplay(chosen);
         const bool canReuse = (m_baseSources.size() == 1 && m_baseItems.size() == 1
                                && (m_activeMode == CaptureMode::Fullscreen || m_activeMode == CaptureMode::Rectangle
                                    || m_activeMode == CaptureMode::AroundMouse)
@@ -694,8 +715,13 @@ void SceneGraph::configure(CaptureMode mode, const CaptureTarget &target, const 
                 obs_sceneitem_t *item = obs_scene_add(m_scene, src);
                 m_baseSources.push_back(src);
                 m_baseItems.push_back(item);
-                Log::info(kLogCategory, QStringLiteral("Created monitor_capture (index=%1, method=%2, id=%3)")
-                                            .arg(chosenIdx)
+                Log::info(kLogCategory, QStringLiteral("Created monitor_capture (display=%1 [%2 %3x%4 @ %5,%6], method=%7, id=%8)")
+                                            .arg(chosen.index + 1)
+                                            .arg(chosen.deviceName)
+                                            .arg(monRect.width())
+                                            .arg(monRect.height())
+                                            .arg(monRect.left())
+                                            .arg(monRect.top())
                                             .arg(method)
                                             .arg(monitorId));
             }
@@ -842,11 +868,12 @@ void SceneGraph::resetBaseTransforms()
         return;
     }
     if (m_activeMode == CaptureMode::Fullscreen && m_activeMonitorId == QLatin1String("all")) {
-        const QVector<platform::DisplayDescriptor> displays = platform::DisplayInfo::enumerate();
-        const QRect virtualBounds = platform::DisplayInfo::virtualPhysicalBounds();
-        for (int i = 0; i < m_baseItems.size() && i < displays.size(); ++i) {
+        const QRect virtualBounds = m_activeMonitorRect.isValid()
+                                        ? m_activeMonitorRect
+                                        : platform::DisplayInfo::virtualPhysicalBounds();
+        for (int i = 0; i < m_baseItems.size() && i < m_allDisplayRects.size(); ++i) {
             obs_sceneitem_set_scale(m_baseItems[i], &one);
-            const QRect sr = displays[i].physicalRect;
+            const QRect sr = m_allDisplayRects[i];
             vec2 pos{static_cast<float>(sr.x() - virtualBounds.x()),
                      static_cast<float>(sr.y() - virtualBounds.y())};
             obs_sceneitem_set_pos(m_baseItems[i], &pos);
