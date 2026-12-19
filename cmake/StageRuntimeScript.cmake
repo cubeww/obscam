@@ -67,6 +67,37 @@ foreach(_stale_ff IN ITEMS avcodec-61.dll avformat-61.dll avutil-59.dll swscale-
     endif()
 endforeach()
 
+# 1b. Bundle matching MSVC C++ runtime DLLs alongside obscam.exe so portable
+# builds work out of the box on clean Windows 10/11 machines regardless of
+# whether a matching VC++ 2015-2022 Redistributable (>= 14.40) is installed.
+if(NOT CONFIG STREQUAL "Debug")
+    if(NOT IS_DIRECTORY "${MSVC_CRT_DIR}")
+        message(FATAL_ERROR "MSVC CRT redist directory not found ('${MSVC_CRT_DIR}'). Cannot assemble self-contained runtime.")
+    endif()
+    set(_msvc_crt_required
+        msvcp140.dll
+        msvcp140_1.dll
+        msvcp140_2.dll
+        vcruntime140.dll
+        vcruntime140_1.dll
+    )
+    set(_msvc_crt_optional
+        msvcp140_atomic_wait.dll
+        msvcp140_codecvt_ids.dll
+        vcruntime140_threads.dll
+        concrt140.dll
+    )
+    foreach(_f IN LISTS _msvc_crt_required)
+        if(NOT EXISTS "${MSVC_CRT_DIR}/${_f}")
+            message(FATAL_ERROR "Required MSVC CRT runtime '${_f}' not found in '${MSVC_CRT_DIR}'.")
+        endif()
+        _copy_if_exists("${MSVC_CRT_DIR}/${_f}" "${_bin_dir}")
+    endforeach()
+    foreach(_f IN LISTS _msvc_crt_optional)
+        _copy_if_exists("${MSVC_CRT_DIR}/${_f}" "${_bin_dir}")
+    endforeach()
+endif()
+
 # 2. Core libobs binaries and helper executables (no obs-frontend-api or Qt).
 set(_sdk_bins
     obs.dll

@@ -12,11 +12,18 @@ Obscam provides a lightweight desktop recorder inspired by Bandicam's workflow, 
 ## Features
 
 - **Capture modes**: Rectangle area (with window/content snapping and resize magnifier), fullscreen and all displays, specific window, around mouse, DirectShow video devices, game recording (`game_capture`), and audio-only (MP3/WAV).
-- **Recording & output**: Hardware (NVENC, plus QSV/AMF when available) and CPU (x264) encoding via `libobs` and FFmpeg, Hybrid MP4 and AVI containers, pause/resume, still image capture (BMP/PNG/JPG), and non-destructive MP4/MKV/AVI recovery.
-- **Audio**: WASAPI speaker, microphone, and secondary device capture with up to 200% gain, live peak meters, mixed or multi-track output, optional sidecar WAV/MP3 tracks, and push-to-talk / push-to-mute.
-- **Overlays & annotation**: Webcam overlay (shapes, borders, chroma key, optional separate MP4 recording), logo, dynamic macro text, mouse effects, keystrokes, region blur, and live on-screen drawing / whiteboard.
-- **Automation & tools**: Global non-consuming hotkeys, auto-complete (time, size, or silence), auto-pause on idle, countdown timer, scheduled recording, built-in media library, and a standalone player with trim and export.
+- **Recording & output**: Hardware (NVIDIA NVENC, Intel QSV, AMD AMF — H.264 / HEVC / AV1) and CPU (x264, SVT-AV1, AOM-AV1) encoding via `libobs` and FFmpeg; crash-safe **MKV** and **Hybrid MP4** (plus legacy **AVI**); dual-layer Simple / native OBS encoder parameters; pause/resume; still image capture (BMP/PNG/JPG); and non-destructive MP4/MKV/AVI recovery.
+- **Audio**: WASAPI speaker, microphone, and secondary device capture with up to 200% gain, live peak meters, AAC / Opus / FLAC / PCM encoding, mixed or multi-track output, optional sidecar WAV/MP3 tracks, and push-to-talk / push-to-mute.
+- **Overlays & annotation**: Webcam overlay (shapes, borders, chroma key, optional separate MP4 recording), logo, dynamic macro text, GPU mouse effects, keystrokes, region blur, and live on-screen drawing / whiteboard.
+- **Automation & tools**: Global non-consuming hotkeys, auto-complete (time, size, or silence), auto-pause on idle, centered countdown overlay, scheduled recording, built-in media library, and a standalone player with **default lossless stream-copy trimming** (plus optional frame-accurate re-encode).
+- **Multi-language UI**: English and Simplified Chinese (`简体中文`), with automatic `libobs` plugin localization.
 - **Game FPS overlay**: Real-time Present FPS readout via Windows ETW with an external transparent click-through HUD (and optional video burn-in), preserving the official signed OBS `graphics-hook` binaries.
+
+## System Requirements
+
+- **OS**: Windows 10 version 1903 (Build 18362) or later (64-bit x64), or Windows 11.
+- **Graphics**: Direct3D 11-capable GPU and driver.
+- **Runtime**: Portable builds bundle Qt 6, `libobs`, FFmpeg, and the MSVC C++ runtime DLLs (no separate Visual C++ Redistributable install required). On Windows 10/11 **N / KN** editions, install Microsoft's **Media Feature Pack**.
 
 ## Current Limitations
 

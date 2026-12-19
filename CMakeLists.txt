@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     Obscam
-    VERSION 0.3.0
+    VERSION 0.3.1
     DESCRIPTION "Open-source Windows screen, game, device, and audio recorder"
     LANGUAGES C CXX
 )
@@ -319,6 +319,7 @@ if(MSVC)
             _UNICODE
             WIN32_LEAN_AND_MEAN
             NOMINMAX
+            _DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR
         )
     endforeach()
 endif()
