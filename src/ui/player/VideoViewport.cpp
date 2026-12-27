@@ -1,10 +1,12 @@
 #include "ui/player/VideoViewport.h"
 
+#include <QEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QtGlobal>
+#include <QtMath>
 
 namespace obscam::ui {
 
@@ -85,6 +87,21 @@ void VideoViewport::setProgressFraction(double fraction)
     }
 }
 
+void VideoViewport::setDropHighlight(bool active)
+{
+    if (m_dropHighlight == active) {
+        return;
+    }
+    m_dropHighlight = active;
+    update();
+}
+
+QSize VideoViewport::physicalViewportSize() const
+{
+    const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
+    return {qMax(320, qRound(width() * dpr)), qMax(180, qRound(height() * dpr))};
+}
+
 void VideoViewport::layoutOpenButton()
 {
     if (!m_openBtn) {
@@ -97,12 +114,34 @@ void VideoViewport::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     layoutOpenButton();
+    emit viewportSizeChanged(physicalViewportSize());
+}
+
+bool VideoViewport::event(QEvent *event)
+{
+    const bool handled = QWidget::event(event);
+    if (event
+        && (event->type() == QEvent::DevicePixelRatioChange
+            || event->type() == QEvent::ScreenChangeInternal)) {
+        emit viewportSizeChanged(physicalViewportSize());
+    }
+    return handled;
 }
 
 void VideoViewport::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     const QRect r = rect();
+
+    auto paintDropOverlay = [&]() {
+        if (!m_dropHighlight) {
+            return;
+        }
+        p.fillRect(r, QColor(0x2d, 0x92, 0xfe, 28));
+        p.setPen(QPen(QColor(0x38, 0xbd, 0xf8), 2.0));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(r.adjusted(1, 1, -2, -2));
+    };
 
     if (m_mode == Mode::Empty) {
         p.fillRect(r, QColor(0x03, 0x07, 0x0e));
@@ -111,25 +150,31 @@ void VideoViewport::paintEvent(QPaintEvent *)
         grad.setColorAt(0.0, QColor(14, 34, 62, 165));
         grad.setColorAt(1.0, Qt::transparent);
         p.fillRect(r, grad);
+        paintDropOverlay();
         return;
     }
 
     if (m_mode == Mode::Blank) {
         p.fillRect(r, QColor(0x00, 0x00, 0x00));
+        paintDropOverlay();
         return;
     }
 
     if (m_mode == Mode::Video) {
         p.fillRect(r, QColor(0x00, 0x00, 0x00));
         if (!m_frame.isNull()) {
-            p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
             const QSize fitted = m_frame.size().scaled(r.size(), Qt::KeepAspectRatio);
             const QRect dst((r.width() - fitted.width()) / 2,
                             (r.height() - fitted.height()) / 2,
                             fitted.width(),
                             fitted.height());
+            const bool exactFit = (qAbs(m_frame.width() - qRound(dst.width() * dpr)) <= 2
+                                   && qAbs(m_frame.height() - qRound(dst.height() * dpr)) <= 2);
+            p.setRenderHint(QPainter::SmoothPixmapTransform, !exactFit);
             p.drawImage(dst, m_frame);
         }
+        paintDropOverlay();
         return;
     }
 
@@ -158,6 +203,7 @@ void VideoViewport::paintEvent(QPaintEvent *)
                        (px <= splitX) ? QColor(0x38, 0xbd, 0xf8) : QColor(0x64, 0x74, 0x8b));
         }
     }
+    paintDropOverlay();
 }
 
 void VideoViewport::mousePressEvent(QMouseEvent *event)

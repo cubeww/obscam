@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.28)
 
 project(
     Obscam
-    VERSION 0.3.3
+    VERSION 0.4.0
     DESCRIPTION "Open-source Windows screen, game, device, and audio recorder"
     LANGUAGES C CXX
 )
@@ -138,6 +138,8 @@ target_include_directories(obscam_obs PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(obscam_obs PUBLIC obscam_core obscam_platform OBS::libobs ObsFFmpeg::FFmpeg)
 
 add_library(obscam_media STATIC
+    src/media/D3d11HwDecode.h
+    src/media/D3d11HwDecode.cpp
     src/media/MediaExporter.h
     src/media/MediaExporter.cpp
     src/media/MediaProbe.h
@@ -152,7 +154,7 @@ add_library(obscam_media STATIC
     src/media/WaveformGenerator.cpp
 )
 target_include_directories(obscam_media PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(obscam_media PUBLIC obscam_core Qt6::Core Qt6::Gui Qt6::Multimedia ObsFFmpeg::FFmpeg)
+target_link_libraries(obscam_media PUBLIC obscam_core Qt6::Core Qt6::Gui Qt6::Multimedia ObsFFmpeg::FFmpeg d3d11 dxgi)
 
 qt_add_executable(obscam WIN32
     src/main.cpp

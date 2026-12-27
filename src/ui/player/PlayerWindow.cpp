@@ -14,6 +14,10 @@
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDir>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -23,11 +27,13 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMetaObject>
+#include <QMimeData>
 #include <QPointer>
 #include <QPushButton>
 #include <QRunnable>
 #include <QShowEvent>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWindow>
 #include <functional>
@@ -45,6 +51,64 @@ constexpr int kDefaultH = 540;
 constexpr int kTitleBarH = 34;
 constexpr int kResizeBorderPx = 6;
 constexpr int kFilmstripTiles = 16;
+
+#ifdef _WIN32
+void ensureFramelessResizableStyle(QWidget *w, bool allowResize)
+{
+    if (!w) {
+        return;
+    }
+    HWND hwnd = reinterpret_cast<HWND>(w->winId());
+    if (!hwnd) {
+        return;
+    }
+    const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    LONG_PTR next = style;
+    if (allowResize) {
+        next |= (WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_SYSMENU);
+    } else {
+        next &= ~WS_THICKFRAME;
+    }
+    if (next != style) {
+        SetWindowLongPtrW(hwnd, GWL_STYLE, next);
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+}
+#endif
+
+bool isSupportedMediaExtension(const QString &suffix)
+{
+    static const QStringList kExts = {
+        QStringLiteral("mp4"),  QStringLiteral("mkv"),  QStringLiteral("avi"),
+        QStringLiteral("mov"),  QStringLiteral("m4v"),  QStringLiteral("webm"),
+        QStringLiteral("flv"),  QStringLiteral("ts"),   QStringLiteral("m2ts"),
+        QStringLiteral("wmv"),  QStringLiteral("asf"),  QStringLiteral("mpg"),
+        QStringLiteral("mpeg"), QStringLiteral("3gp"),  QStringLiteral("ogv"),
+        QStringLiteral("mp3"),  QStringLiteral("wav"),  QStringLiteral("flac"),
+        QStringLiteral("aac"),  QStringLiteral("ogg"),  QStringLiteral("opus"),
+        QStringLiteral("m4a"),  QStringLiteral("wma"),
+    };
+    return kExts.contains(suffix.toLower());
+}
+
+QString extractDroppedMediaPath(const QMimeData *mime)
+{
+    if (!mime || !mime->hasUrls()) {
+        return {};
+    }
+    for (const QUrl &url : mime->urls()) {
+        if (!url.isLocalFile()) {
+            continue;
+        }
+        const QString local = url.toLocalFile();
+        const QFileInfo fi(local);
+        if (fi.exists() && fi.isFile() && isSupportedMediaExtension(fi.suffix())) {
+            return local;
+        }
+    }
+    return {};
+}
 
 class LambdaRunnable final : public QRunnable {
 public:
@@ -175,6 +239,7 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
                    | Qt::WindowMaximizeButtonHint | Qt::WindowSystemMenuHint);
     setAttribute(Qt::WA_StyledBackground, true);
     setAttribute(Qt::WA_DeleteOnClose, true);
+    setAcceptDrops(true);
     setFocusPolicy(Qt::StrongFocus);
     setMinimumSize(560, 380);
     resize(kDefaultW, kDefaultH);
@@ -305,6 +370,8 @@ PlayerWindow::PlayerWindow(const QString &defaultFolder, QWidget *parent)
     root->addWidget(m_transport);
 
     m_backend = new media::PlayerBackend(this);
+    m_backend->setViewportSize(m_viewport->physicalViewportSize());
+    connect(m_viewport, &VideoViewport::viewportSizeChanged, m_backend, &media::PlayerBackend::setViewportSize);
     connect(m_viewport, &VideoViewport::togglePlayRequested, m_backend, &media::PlayerBackend::togglePlayPause);
     connect(m_transport, &TransportBar::playPauseRequested, m_backend, &media::PlayerBackend::togglePlayPause);
     connect(m_transport, &TransportBar::stopRequested, m_backend, &media::PlayerBackend::stop);
@@ -485,7 +552,10 @@ void PlayerWindow::toggleFullscreen()
                 setGeometry(m_normalGeomBeforeFs);
             }
         }
-        platform::applyWindows11RoundedCorners(this, true);
+#ifdef _WIN32
+        ensureFramelessResizableStyle(this, true);
+#endif
+        platform::applyWindows11RoundedCorners(this, !isMaximized());
     } else {
         m_wasMaximizedBeforeFs = isMaximized();
         if (!m_wasMaximizedBeforeFs) {
@@ -494,6 +564,9 @@ void PlayerWindow::toggleFullscreen()
         m_titleBar->setVisible(false);
         m_transport->setVisible(false);
         m_transport->setFullscreen(true);
+#ifdef _WIN32
+        ensureFramelessResizableStyle(this, false);
+#endif
         showFullScreen();
     }
     refreshWindowControls();
@@ -633,6 +706,9 @@ void PlayerWindow::keyPressEvent(QKeyEvent *event)
 void PlayerWindow::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
+#ifdef _WIN32
+    ensureFramelessResizableStyle(this, !isFullScreen());
+#endif
     if (!isFullScreen() && !isMaximized()) {
         platform::applyWindows11RoundedCorners(this, true);
     }
@@ -659,12 +735,70 @@ void PlayerWindow::closeEvent(QCloseEvent *event)
     QWidget::closeEvent(event);
 }
 
+void PlayerWindow::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (!extractDroppedMediaPath(event->mimeData()).isEmpty()) {
+        event->acceptProposedAction();
+        if (m_viewport) {
+            m_viewport->setDropHighlight(true);
+        }
+        return;
+    }
+    event->ignore();
+}
+
+void PlayerWindow::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (!extractDroppedMediaPath(event->mimeData()).isEmpty()) {
+        event->acceptProposedAction();
+        return;
+    }
+    event->ignore();
+}
+
+void PlayerWindow::dragLeaveEvent(QDragLeaveEvent *event)
+{
+    if (m_viewport) {
+        m_viewport->setDropHighlight(false);
+    }
+    QWidget::dragLeaveEvent(event);
+}
+
+void PlayerWindow::dropEvent(QDropEvent *event)
+{
+    if (m_viewport) {
+        m_viewport->setDropHighlight(false);
+    }
+    const QString path = extractDroppedMediaPath(event->mimeData());
+    if (path.isEmpty()) {
+        event->ignore();
+        return;
+    }
+    event->acceptProposedAction();
+    openFile(path, false);
+    raise();
+    activateWindow();
+}
+
 bool PlayerWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
 {
 #ifdef _WIN32
-    if (eventType == "windows_generic_MSG" && message && result && !isFullScreen()) {
+    if (eventType == "windows_generic_MSG" && message && result) {
         const auto *msg = static_cast<MSG *>(message);
-        if (msg->message == WM_NCHITTEST) {
+        if (msg->message == WM_NCCALCSIZE && msg->wParam == TRUE) {
+            auto *params = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg->lParam);
+            if (IsZoomed(msg->hwnd) && !isFullScreen()) {
+                HMONITOR mon = MonitorFromWindow(msg->hwnd, MONITOR_DEFAULTTONEAREST);
+                MONITORINFO mi{};
+                mi.cbSize = sizeof(mi);
+                if (mon && GetMonitorInfoW(mon, &mi)) {
+                    params->rgrc[0] = mi.rcWork;
+                }
+            }
+            *result = 0;
+            return true;
+        }
+        if (msg->message == WM_NCHITTEST && !isFullScreen()) {
             RECT wr{};
             if (GetWindowRect(msg->hwnd, &wr)) {
                 const int gx = GET_X_LPARAM(msg->lParam);

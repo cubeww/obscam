@@ -1,5 +1,8 @@
 #include "media/PlayerBackend.h"
 
+#include "core/Log.h"
+#include "media/D3d11HwDecode.h"
+
 #include <QAudio>
 #include <QAudioDevice>
 #include <QAudioFormat>
@@ -20,6 +23,7 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libavutil/avutil.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/hwcontext.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 }
@@ -32,7 +36,21 @@ constexpr int kOutChannels = 2;
 constexpr int kOutBytesPerSample = 2; // Int16
 constexpr int kMaxVideoQueue = 16;
 constexpr int kMaxAudioBufferBytes = kOutSampleRate * kOutChannels * kOutBytesPerSample / 2; // ~0.5 s
-constexpr int kMaxDecodeDim = 2560;
+constexpr int kMaxDecodeDim = 3840;
+
+QSize computeTargetFrameSize(int srcW, int srcH, int viewW, int viewH)
+{
+    if (srcW <= 0 || srcH <= 0) {
+        return {};
+    }
+    const int maxW = qBound(320, viewW > 0 ? viewW : 1920, kMaxDecodeDim);
+    const int maxH = qBound(180, viewH > 0 ? viewH : 1080, kMaxDecodeDim);
+    if (srcW <= maxW && srcH <= maxH) {
+        return {srcW, srcH};
+    }
+    const QSize fitted = QSize(srcW, srcH).scaled(maxW, maxH, Qt::KeepAspectRatio);
+    return {qMax(2, fitted.width()), qMax(2, fitted.height())};
+}
 
 int findPrimaryVideoStream(AVFormatContext *fmt)
 {
@@ -50,11 +68,18 @@ struct WorkerFfmpegState {
     AVFormatContext *fmt = nullptr;
     AVCodecContext *vDec = nullptr;
     AVCodecContext *aDec = nullptr;
+    AVBufferRef *hwDeviceCtx = nullptr;
     SwsContext *sws = nullptr;
     SwrContext *swr = nullptr;
     AVPacket *pkt = nullptr;
     AVFrame *frame = nullptr;
+    AVFrame *swFrame = nullptr;
     AVFrame *holdFrame = nullptr;
+#ifdef _WIN32
+    D3d11VideoConverter d3d11Conv;
+#endif
+    bool usingHwDecode = false;
+    bool loggedTransferFallback = false;
 
     int videoIdx = -1;
     int audioIdx = -1;
@@ -71,25 +96,96 @@ struct WorkerFfmpegState {
     double swrConfiguredRate = 0.0;
     std::vector<uint8_t> pcmScratch;
 
-    void closeInput()
+    // Independent compressed packet queues so files whose audio/video streams
+    // are interleaved seconds apart never starve one stream behind the other.
+    static constexpr size_t kMaxPendingPktsPerStream = 600;
+    std::deque<AVPacket *> pendingVideoPkts;
+    std::deque<AVPacket *> pendingAudioPkts;
+
+    void clearPendingPackets()
     {
-        if (swr) swr_free(&swr);
+        for (AVPacket *p : pendingVideoPkts) {
+            av_packet_free(&p);
+        }
+        pendingVideoPkts.clear();
+        for (AVPacket *p : pendingAudioPkts) {
+            av_packet_free(&p);
+        }
+        pendingAudioPkts.clear();
+    }
+
+    bool enqueuePacket(AVPacket *src)
+    {
+        if (!src) {
+            return false;
+        }
+        if (src->stream_index == videoIdx && vDec) {
+            AVPacket *clone = av_packet_alloc();
+            if (clone) {
+                av_packet_move_ref(clone, src);
+                pendingVideoPkts.push_back(clone);
+                return true;
+            }
+        } else if (src->stream_index == audioIdx && aDec) {
+            AVPacket *clone = av_packet_alloc();
+            if (clone) {
+                av_packet_move_ref(clone, src);
+                pendingAudioPkts.push_back(clone);
+                return true;
+            }
+        }
+        av_packet_unref(src);
+        return false;
+    }
+
+    bool readPacketIntoQueues(bool &localEof)
+    {
+        if (!fmt || localEof) {
+            return false;
+        }
+        const int r = av_read_frame(fmt, pkt);
+        if (r < 0) {
+            localEof = true;
+            return false;
+        }
+        enqueuePacket(pkt);
+        return true;
+    }
+
+    void closeVideoDecoder()
+    {
+        if (holdFrame) av_frame_unref(holdFrame);
+        if (swFrame) av_frame_unref(swFrame);
+        if (frame) av_frame_unref(frame);
+#ifdef _WIN32
+        d3d11Conv.reset();
+        d3d11Conv.resetFailureFlag();
+#endif
         if (sws) {
             sws_freeContext(sws);
             sws = nullptr;
         }
-        if (aDec) avcodec_free_context(&aDec);
         if (vDec) avcodec_free_context(&vDec);
+        if (hwDeviceCtx) av_buffer_unref(&hwDeviceCtx);
+        usingHwDecode = false;
+        loggedTransferFallback = false;
+        swsSrcW = swsSrcH = swsDstW = swsDstH = 0;
+        swsSrcFmt = AV_PIX_FMT_NONE;
+    }
+
+    void closeInput()
+    {
+        clearPendingPackets();
+        closeVideoDecoder();
+        if (swr) swr_free(&swr);
+        if (aDec) avcodec_free_context(&aDec);
         if (fmt) avformat_close_input(&fmt);
-        if (holdFrame) av_frame_unref(holdFrame);
         videoIdx = -1;
         audioIdx = -1;
         baseStartSec = 0.0;
         durationSec = 0.0;
         frameDurSec = 1.0 / 30.0;
         lastVideoPts = 0.0;
-        swsSrcW = swsSrcH = swsDstW = swsDstH = 0;
-        swsSrcFmt = AV_PIX_FMT_NONE;
         swrConfiguredRate = 0.0;
     }
 
@@ -97,6 +193,7 @@ struct WorkerFfmpegState {
     {
         closeInput();
         if (holdFrame) av_frame_free(&holdFrame);
+        if (swFrame) av_frame_free(&swFrame);
         if (frame) av_frame_free(&frame);
         if (pkt) av_packet_free(&pkt);
     }
@@ -105,8 +202,78 @@ struct WorkerFfmpegState {
     {
         if (!pkt) pkt = av_packet_alloc();
         if (!frame) frame = av_frame_alloc();
+        if (!swFrame) swFrame = av_frame_alloc();
         if (!holdFrame) holdFrame = av_frame_alloc();
-        return pkt && frame && holdFrame;
+        return pkt && frame && swFrame && holdFrame;
+    }
+
+    bool openVideoDecoder(bool tryHardware)
+    {
+        closeVideoDecoder();
+        if (!fmt || videoIdx < 0) {
+            return false;
+        }
+        const AVStream *vs = fmt->streams[videoIdx];
+        if (!vs || !vs->codecpar) {
+            return false;
+        }
+
+#ifdef _WIN32
+        if (tryHardware) {
+            // For AV1, obs-deps FFmpeg resolves avcodec_find_decoder(AV_CODEC_ID_AV1)
+            // to slow CPU libaom-av1; select FFmpeg's native "av1" decoder which
+            // supports D3D11VA hardware acceleration.
+            const AVCodec *hwCodec = (vs->codecpar->codec_id == AV_CODEC_ID_AV1)
+                                         ? avcodec_find_decoder_by_name("av1")
+                                         : avcodec_find_decoder(vs->codecpar->codec_id);
+            if (hwCodec) {
+                QString adapterName;
+                hwDeviceCtx = createD3d11HwDeviceForStream(vs->codecpar, &adapterName);
+                if (hwDeviceCtx) {
+                    vDec = avcodec_alloc_context3(hwCodec);
+                    if (vDec && avcodec_parameters_to_context(vDec, vs->codecpar) == 0) {
+                        vDec->hw_device_ctx = av_buffer_ref(hwDeviceCtx);
+                        vDec->get_format = selectD3d11PixFormat;
+                        vDec->thread_count = 1;
+                        vDec->extra_hw_frames = 4;
+                        if (avcodec_open2(vDec, hwCodec, nullptr) == 0) {
+                            usingHwDecode = true;
+                            Log::info(QStringLiteral("player"),
+                                      QStringLiteral("Opened D3D11VA hardware decoder '%1' (%2x%3) on %4")
+                                          .arg(QString::fromLatin1(hwCodec->name))
+                                          .arg(vs->codecpar->width)
+                                          .arg(vs->codecpar->height)
+                                          .arg(adapterName));
+                            return true;
+                        }
+                    }
+                    closeVideoDecoder();
+                }
+            }
+        }
+#else
+        Q_UNUSED(tryHardware)
+#endif
+
+        const AVCodec *vc = avcodec_find_decoder(vs->codecpar->codec_id);
+        if (!vc) {
+            return false;
+        }
+        vDec = avcodec_alloc_context3(vc);
+        if (vDec && avcodec_parameters_to_context(vDec, vs->codecpar) == 0) {
+            vDec->thread_count = 0;
+            vDec->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
+            if (avcodec_open2(vDec, vc, nullptr) == 0) {
+                Log::info(QStringLiteral("player"),
+                          QStringLiteral("Opened software video decoder '%1' (%2x%3)")
+                              .arg(QString::fromLatin1(vc->name))
+                              .arg(vs->codecpar->width)
+                              .arg(vs->codecpar->height));
+                return true;
+            }
+        }
+        closeVideoDecoder();
+        return false;
     }
 
     bool ensureSwr(double rate)
@@ -142,37 +309,81 @@ struct WorkerFfmpegState {
         return true;
     }
 
-    QImage frameToImage(const AVFrame *f)
+    QImage frameToImage(const AVFrame *f, int viewW, int viewH)
     {
         if (!f || f->width <= 0 || f->height <= 0 || f->format == AV_PIX_FMT_NONE) {
             return {};
         }
-        QSize dst(f->width, f->height);
-        if (dst.width() > kMaxDecodeDim || dst.height() > kMaxDecodeDim) {
-            dst = dst.scaled(kMaxDecodeDim, kMaxDecodeDim, Qt::KeepAspectRatio);
+        const QSize dst = computeTargetFrameSize(f->width, f->height, viewW, viewH);
+        if (!dst.isValid()) {
+            return {};
         }
-        if (!sws || swsSrcW != f->width || swsSrcH != f->height || swsSrcFmt != f->format
+
+        const AVFrame *swSrc = f;
+#ifdef _WIN32
+        if (f->format == AV_PIX_FMT_D3D11) {
+            if (hwDeviceCtx && !d3d11Conv.permanentlyFailed()) {
+                QImage gpuImg = d3d11Conv.convert(hwDeviceCtx, f, dst);
+                if (!gpuImg.isNull()) {
+                    return gpuImg;
+                }
+            }
+            // Tier 2 fallback: transfer NV12/P010 surface to CPU RAM and convert via sws_scale.
+            av_frame_unref(swFrame);
+            if (av_hwframe_transfer_data(swFrame, f, 0) < 0) {
+                return {};
+            }
+            if (!loggedTransferFallback) {
+                loggedTransferFallback = true;
+                Log::info(QStringLiteral("player"),
+                          QStringLiteral("D3D11 VideoProcessor unavailable; using D3D11VA hardware decode + CPU sws_scale"));
+            }
+            swFrame->colorspace = f->colorspace;
+            swFrame->color_range = f->color_range;
+            swSrc = swFrame;
+        }
+#endif
+
+        if (!swSrc || swSrc->width <= 0 || swSrc->height <= 0 || swSrc->format == AV_PIX_FMT_NONE) {
+            return {};
+        }
+        if (!sws || swsSrcW != swSrc->width || swsSrcH != swSrc->height || swsSrcFmt != swSrc->format
             || swsDstW != dst.width() || swsDstH != dst.height()) {
             if (sws) sws_freeContext(sws);
-            sws = sws_getContext(f->width, f->height, static_cast<AVPixelFormat>(f->format),
-                                 dst.width(), dst.height(), AV_PIX_FMT_RGBA,
-                                 SWS_BILINEAR, nullptr, nullptr, nullptr);
-            swsSrcW = f->width;
-            swsSrcH = f->height;
-            swsSrcFmt = f->format;
+            sws = sws_getContext(swSrc->width, swSrc->height, static_cast<AVPixelFormat>(swSrc->format),
+                                 dst.width(), dst.height(), AV_PIX_FMT_BGRA,
+                                 SWS_FAST_BILINEAR, nullptr, nullptr, nullptr);
+            swsSrcW = swSrc->width;
+            swsSrcH = swSrc->height;
+            swsSrcFmt = swSrc->format;
             swsDstW = dst.width();
             swsDstH = dst.height();
+            if (sws) {
+                const int csType = (swSrc->colorspace == AVCOL_SPC_BT470BG
+                                    || swSrc->colorspace == AVCOL_SPC_SMPTE170M
+                                    || swSrc->colorspace == AVCOL_SPC_SMPTE240M)
+                                       ? SWS_CS_ITU601
+                                       : SWS_CS_ITU709;
+                const int srcRange = (swSrc->color_range == AVCOL_RANGE_JPEG) ? 1 : 0;
+                const int *coeffs = sws_getCoefficients(csType);
+                sws_setColorspaceDetails(sws, coeffs, srcRange, coeffs, 1, 0, 1 << 16, 1 << 16);
+            }
         }
         if (!sws) {
             return {};
         }
-        QImage img(dst, QImage::Format_RGBA8888);
+        // AV_PIX_FMT_BGRA matches QImage::Format_RGB32 on little-endian Windows
+        // so Qt paints directly to the backing store without R<->B swizzling.
+        QImage img(dst, QImage::Format_RGB32);
         if (img.isNull()) {
             return {};
         }
         uint8_t *dstData[4] = {img.bits(), nullptr, nullptr, nullptr};
         int dstLine[4] = {static_cast<int>(img.bytesPerLine()), 0, 0, 0};
-        sws_scale(sws, f->data, f->linesize, 0, f->height, dstData, dstLine);
+        sws_scale(sws, swSrc->data, swSrc->linesize, 0, swSrc->height, dstData, dstLine);
+        if (swSrc == swFrame) {
+            av_frame_unref(swFrame);
+        }
         return img;
     }
 
@@ -231,7 +442,7 @@ PlayerBackend::PlayerBackend(QObject *parent)
     qRegisterMetaType<MediaDescriptor>("obscam::media::MediaDescriptor");
 
     m_tickTimer.setTimerType(Qt::PreciseTimer);
-    m_tickTimer.setInterval(12);
+    m_tickTimer.setInterval(8);
     connect(&m_tickTimer, &QTimer::timeout, this, &PlayerBackend::onTick);
 
     m_worker = std::thread(&PlayerBackend::workerLoop, this);
@@ -248,6 +459,7 @@ void PlayerBackend::shutdown()
         return;
     }
     m_shuttingDown = true;
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     m_tickTimer.stop();
     destroyAudioSink();
     postCommand(CommandKind::Quit);
@@ -279,6 +491,7 @@ void PlayerBackend::openFile(const QString &filePath, bool autoPlay)
         return;
     }
     m_tickTimer.stop();
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     destroyAudioSink();
     m_desc = MediaDescriptor{};
     m_positionSec = 0.0;
@@ -302,6 +515,7 @@ void PlayerBackend::closeMedia()
         return;
     }
     m_tickTimer.stop();
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     destroyAudioSink();
     m_desc = MediaDescriptor{};
     m_positionSec = 0.0;
@@ -367,6 +581,7 @@ void PlayerBackend::pause()
         emit positionChanged(m_positionSec);
     }
     m_tickTimer.stop();
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     if (m_audioSink && m_audioSink->state() == QAudio::ActiveState) {
         m_audioSink->suspend();
     }
@@ -391,6 +606,7 @@ void PlayerBackend::stop()
         return;
     }
     m_tickTimer.stop();
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     if (m_audioSink) {
         m_audioSink->stop();
         m_audioIo = nullptr;
@@ -410,6 +626,7 @@ void PlayerBackend::seek(double targetSec)
     m_positionSec = clamped;
     m_seeking = true;
     m_tickTimer.stop();
+    m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
     if (m_audioSink) {
         m_audioSink->stop();
         m_audioIo = nullptr;
@@ -509,6 +726,15 @@ void PlayerBackend::setTrimRange(bool active, double inSec, double outSec)
     std::lock_guard<std::mutex> lock(m_mutex);
     m_workerTrimActive = m_trimActive;
     m_workerTrimOutSec = m_trimOutSec;
+}
+
+void PlayerBackend::setViewportSize(const QSize &physicalSize)
+{
+    if (physicalSize.width() <= 0 || physicalSize.height() <= 0) {
+        return;
+    }
+    m_targetViewW.store(qBound(320, physicalSize.width(), kMaxDecodeDim), std::memory_order_relaxed);
+    m_targetViewH.store(qBound(180, physicalSize.height(), kMaxDecodeDim), std::memory_order_relaxed);
 }
 
 double PlayerBackend::seekBoundsMin() const
@@ -615,6 +841,19 @@ void PlayerBackend::feedAudioSink()
     m_cv.notify_one();
     const qint64 written = m_audioIo->write(chunk);
     if (written > 0) {
+        if (!m_audioBytesWritten) {
+            // If playback already advanced on the wall clock before the first
+            // audio bytes arrived (e.g. sparse audio starting mid-clip), never
+            // snap the master clock backwards.
+            const double wallNow = m_wallBaseSec
+                                   + (static_cast<double>(m_wallTimer.nsecsElapsed()) / 1000000000.0) * m_rate;
+            if (wallNow > m_audioAnchorSec + 0.05) {
+                m_audioAnchorSec = wallNow;
+                m_audioBaseProcessedUs = m_audioSink->processedUSecs();
+                m_audioLastProcessedUs = m_audioBaseProcessedUs;
+                m_audioAdvanceTimer.restart();
+            }
+        }
         m_audioBytesWritten = true;
     }
 }
@@ -624,6 +863,7 @@ void PlayerBackend::startPlaybackClock(double anchorSourceSec)
     m_wallBaseSec = anchorSourceSec;
     m_wallTimer.restart();
     m_audioClockValid = false;
+    m_playbackClockSec.store(anchorSourceSec, std::memory_order_relaxed);
 }
 
 double PlayerBackend::currentClockSec()
@@ -656,9 +896,11 @@ void PlayerBackend::onTick()
 
     feedAudioSink();
     const double clockSec = currentClockSec();
+    m_playbackClockSec.store(clockSec, std::memory_order_relaxed);
 
     if (m_trimActive && clockSec >= m_trimOutSec) {
         m_tickTimer.stop();
+        m_playbackClockSec.store(-1.0, std::memory_order_relaxed);
         if (m_audioSink) {
             m_audioSink->stop();
             m_audioIo = nullptr;
@@ -774,17 +1016,28 @@ void PlayerBackend::workerLoop()
     }
 
     bool localEof = false;
+    bool videoFlushed = false;
+    bool audioFlushed = true;
     double activeRate = 1.0;
+    int consecutiveLateSkips = 0;
 
     auto hasNewCommand = [&]() -> bool {
         return m_cmdKind != CommandKind::None;
     };
 
-    auto performSeek = [&](double targetSec, quint64 serial, QImage &outImg, bool &outHasFrame, double &outActualPts) -> bool {
+    auto performSeek = [&](double targetSec, quint64 serial, QImage &outImg, bool &outHasFrame, double &outActualPts,
+                           bool *outDecodeFailed = nullptr) -> bool {
         outImg = QImage();
         outHasFrame = false;
         outActualPts = qBound(0.0, targetSec, qMax(0.0, st.durationSec));
+        if (outDecodeFailed) {
+            *outDecodeFailed = false;
+        }
+        st.clearPendingPackets();
         localEof = false;
+        videoFlushed = (st.videoIdx < 0);
+        audioFlushed = (st.audioIdx < 0);
+        consecutiveLateSkips = 0;
         bool trimActive = false;
         double trimOutSec = 0.0;
         {
@@ -896,13 +1149,16 @@ void PlayerBackend::workerLoop()
                     }
                 }
             } else if (static_cast<int>(queuedExtraVideo.size()) < 4 && (!trimActive || pts <= trimOutSec + 1e-4)) {
-                QImage extra = st.frameToImage(f);
+                QImage extra = st.frameToImage(f,
+                                               m_targetViewW.load(std::memory_order_relaxed),
+                                               m_targetViewH.load(std::memory_order_relaxed));
                 if (!extra.isNull()) {
                     queuedExtraVideo.push_back(DecodedFrame{std::move(extra), pts});
                 }
             }
         };
 
+        int videoSendErrors = 0;
         while (!reached && decodedFrames < 1200) {
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
@@ -914,32 +1170,57 @@ void PlayerBackend::workerLoop()
                 break;
             }
             if (st.pkt->stream_index == st.videoIdx && st.vDec) {
-                const int sr = avcodec_send_packet(st.vDec, st.pkt);
-                av_packet_unref(st.pkt);
-                if (sr >= 0 || sr == AVERROR(EAGAIN)) {
+                int sr = avcodec_send_packet(st.vDec, st.pkt);
+                if (sr == AVERROR(EAGAIN)) {
                     while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
                         inspectVideoFrame(st.frame);
                         av_frame_unref(st.frame);
                     }
-                }
-            } else if (st.pkt->stream_index == st.audioIdx && st.aDec) {
-                if (avcodec_send_packet(st.aDec, st.pkt) >= 0) {
-                    while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
-                        const double pts = st.audioPtsSec(st.frame, targetSec);
-                        const double dur = static_cast<double>(st.frame->nb_samples) / static_cast<double>(qMax(1, st.aDec->sample_rate));
-                        if (pts + dur >= targetSec && queuedAudio.size() < kMaxAudioBufferBytes / 2) {
-                            queuedAudio.append(st.convertAudio(st.frame, activeRate));
-                        }
-                        av_frame_unref(st.frame);
-                    }
+                    sr = avcodec_send_packet(st.vDec, st.pkt);
                 }
                 av_packet_unref(st.pkt);
+                if (sr >= 0) {
+                    while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
+                        inspectVideoFrame(st.frame);
+                        av_frame_unref(st.frame);
+                    }
+                } else if (sr != AVERROR_EOF && ++videoSendErrors >= 4 && !haveHold) {
+                    if (outDecodeFailed) {
+                        *outDecodeFailed = true;
+                    }
+                    break;
+                }
+            } else if (st.pkt->stream_index == st.audioIdx && st.aDec) {
+                if (queuedAudio.size() >= kMaxAudioBufferBytes / 2) {
+                    st.enqueuePacket(st.pkt);
+                } else {
+                    if (avcodec_send_packet(st.aDec, st.pkt) >= 0) {
+                        while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
+                            const double pts = st.audioPtsSec(st.frame, targetSec);
+                            const double dur = static_cast<double>(st.frame->nb_samples)
+                                               / static_cast<double>(qMax(1, st.aDec->sample_rate));
+                            if (pts + dur >= targetSec) {
+                                QByteArray pcm = st.convertAudio(st.frame, activeRate);
+                                if (pts < targetSec && !pcm.isEmpty()) {
+                                    const double dropFrac = qBound(0.0, (targetSec - pts) / qMax(1e-6, dur), 1.0);
+                                    int dropBytes = static_cast<int>(dropFrac * pcm.size());
+                                    dropBytes -= dropBytes % (kOutChannels * kOutBytesPerSample);
+                                    pcm.remove(0, dropBytes);
+                                }
+                                queuedAudio.append(pcm);
+                            }
+                            av_frame_unref(st.frame);
+                        }
+                    }
+                    av_packet_unref(st.pkt);
+                }
             } else {
                 av_packet_unref(st.pkt);
             }
         }
 
         if (!reached && localEof && st.vDec) {
+            videoFlushed = true;
             if (avcodec_send_packet(st.vDec, nullptr) >= 0) {
                 while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
                     inspectVideoFrame(st.frame);
@@ -948,8 +1229,54 @@ void PlayerBackend::workerLoop()
             }
         }
 
+        // Pre-fill initial audio when the container interleaves audio packets
+        // after video packets (e.g. MP4s with ~1 s A/V mux offset). Compressed
+        // video packets encountered along the way are preserved in
+        // st.pendingVideoPkts so zero frames are dropped or re-read.
+        if (haveHold && st.audioIdx >= 0 && st.aDec && !localEof) {
+            const double audioStartTarget = qMax(0.0, holdPts);
+            while (queuedAudio.size() < kMaxAudioBufferBytes / 2
+                   && !localEof
+                   && st.pendingVideoPkts.size() < WorkerFfmpegState::kMaxPendingPktsPerStream) {
+                {
+                    std::lock_guard<std::mutex> lock(m_mutex);
+                    if (hasNewCommand()) return false;
+                }
+                const int r = av_read_frame(st.fmt, st.pkt);
+                if (r < 0) {
+                    localEof = true;
+                    break;
+                }
+                if (st.pkt->stream_index == st.audioIdx) {
+                    if (avcodec_send_packet(st.aDec, st.pkt) >= 0) {
+                        while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
+                            const double pts = st.audioPtsSec(st.frame, audioStartTarget);
+                            const double dur = static_cast<double>(st.frame->nb_samples)
+                                               / static_cast<double>(qMax(1, st.aDec->sample_rate));
+                            if (pts + dur >= audioStartTarget) {
+                                QByteArray pcm = st.convertAudio(st.frame, activeRate);
+                                if (pts < audioStartTarget && !pcm.isEmpty()) {
+                                    const double dropFrac = qBound(0.0, (audioStartTarget - pts) / qMax(1e-6, dur), 1.0);
+                                    int dropBytes = static_cast<int>(dropFrac * pcm.size());
+                                    dropBytes -= dropBytes % (kOutChannels * kOutBytesPerSample);
+                                    pcm.remove(0, dropBytes);
+                                }
+                                queuedAudio.append(pcm);
+                            }
+                            av_frame_unref(st.frame);
+                        }
+                    }
+                    av_packet_unref(st.pkt);
+                } else {
+                    st.enqueuePacket(st.pkt);
+                }
+            }
+        }
+
         if (haveHold) {
-            outImg = st.frameToImage(st.holdFrame);
+            outImg = st.frameToImage(st.holdFrame,
+                                     m_targetViewW.load(std::memory_order_relaxed),
+                                     m_targetViewH.load(std::memory_order_relaxed));
             outHasFrame = !outImg.isNull();
             outActualPts = holdPts;
             av_frame_unref(st.holdFrame);
@@ -966,8 +1293,10 @@ void PlayerBackend::workerLoop()
             if (!queuedAudio.isEmpty()) {
                 m_audioBuffer.append(queuedAudio);
             }
-            if (localEof) {
+            if (localEof && st.pendingVideoPkts.empty() && videoFlushed) {
                 m_eof = true;
+            }
+            if (localEof && st.pendingAudioPkts.empty() && audioFlushed) {
                 m_audioEof = true;
             }
         }
@@ -980,16 +1309,40 @@ void PlayerBackend::workerLoop()
         QString path;
         double seekSec = 0.0;
         bool autoPlay = false;
+        bool wantVideoNow = false;
+        bool wantAudioNow = false;
 
         {
             std::unique_lock<std::mutex> lock(m_mutex);
+            auto canWorkVideo = [&]() -> bool {
+                if (st.videoIdx < 0 || static_cast<int>(m_videoQueue.size()) >= kMaxVideoQueue) {
+                    return false;
+                }
+                if (!st.pendingVideoPkts.empty()) {
+                    return true;
+                }
+                if (localEof) {
+                    return !videoFlushed;
+                }
+                return st.pendingAudioPkts.size() < WorkerFfmpegState::kMaxPendingPktsPerStream;
+            };
+            auto canWorkAudio = [&]() -> bool {
+                if (st.audioIdx < 0 || m_audioBuffer.size() >= kMaxAudioBufferBytes) {
+                    return false;
+                }
+                if (!st.pendingAudioPkts.empty()) {
+                    return true;
+                }
+                if (localEof) {
+                    return !audioFlushed;
+                }
+                return st.pendingVideoPkts.size() < WorkerFfmpegState::kMaxPendingPktsPerStream;
+            };
+
             m_cv.wait(lock, [&]() {
                 if (hasNewCommand()) return true;
-                if (!st.fmt || localEof) return false;
-                if (st.videoIdx >= 0 && static_cast<int>(m_videoQueue.size()) >= kMaxVideoQueue * 3) return false;
-                const bool needVideo = (st.videoIdx >= 0 && static_cast<int>(m_videoQueue.size()) < kMaxVideoQueue);
-                const bool needAudio = (st.audioIdx >= 0 && m_audioBuffer.size() < kMaxAudioBufferBytes);
-                return needVideo || needAudio;
+                if (!st.fmt) return false;
+                return canWorkVideo() || canWorkAudio();
             });
             if (hasNewCommand()) {
                 cmd = m_cmdKind;
@@ -998,6 +1351,9 @@ void PlayerBackend::workerLoop()
                 seekSec = m_cmdSeekSec;
                 autoPlay = m_cmdAutoPlay;
                 m_cmdKind = CommandKind::None;
+            } else {
+                wantVideoNow = canWorkVideo();
+                wantAudioNow = canWorkAudio();
             }
             if (m_workerRateDirty) {
                 activeRate = m_workerRate;
@@ -1011,6 +1367,8 @@ void PlayerBackend::workerLoop()
         if (cmd == CommandKind::Close) {
             st.closeInput();
             localEof = false;
+            videoFlushed = true;
+            audioFlushed = true;
             std::lock_guard<std::mutex> lock(m_mutex);
             m_videoQueue.clear();
             m_audioBuffer.clear();
@@ -1021,6 +1379,8 @@ void PlayerBackend::workerLoop()
         if (cmd == CommandKind::Open) {
             st.closeInput();
             localEof = false;
+            videoFlushed = true;
+            audioFlushed = true;
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 m_videoQueue.clear();
@@ -1040,21 +1400,7 @@ void PlayerBackend::workerLoop()
                 ok = (st.videoIdx >= 0 || st.audioIdx >= 0);
             }
             if (ok && st.videoIdx >= 0) {
-                const AVStream *vs = st.fmt->streams[st.videoIdx];
-                const AVCodec *vc = avcodec_find_decoder(vs->codecpar->codec_id);
-                if (vc) {
-                    st.vDec = avcodec_alloc_context3(vc);
-                    if (st.vDec && avcodec_parameters_to_context(st.vDec, vs->codecpar) == 0) {
-                        st.vDec->thread_count = 0;
-                        st.vDec->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
-                        if (avcodec_open2(st.vDec, vc, nullptr) < 0) {
-                            avcodec_free_context(&st.vDec);
-                        }
-                    } else {
-                        avcodec_free_context(&st.vDec);
-                    }
-                }
-                if (!st.vDec) {
+                if (!st.openVideoDecoder(true)) {
                     st.videoIdx = -1;
                 }
             }
@@ -1130,8 +1476,21 @@ void PlayerBackend::workerLoop()
             QImage firstImg;
             bool hasFirst = false;
             double firstPts = 0.0;
-            if (!performSeek(0.0, serial, firstImg, hasFirst, firstPts)) {
+            bool decodeFailed = false;
+            if (!performSeek(0.0, serial, firstImg, hasFirst, firstPts, &decodeFailed)) {
                 continue;
+            }
+            // Layer 2 fallback: if D3D11VA hardware decode failed on the initial
+            // packet/frame (e.g. unsupported profile or driver quirk), seamlessly
+            // reopen with the software decoder so playback never breaks.
+            if (st.videoIdx >= 0 && st.usingHwDecode && (!hasFirst || decodeFailed)) {
+                Log::warning(QStringLiteral("player"),
+                             QStringLiteral("D3D11VA hardware decode failed on initial frame; falling back to software decoder"));
+                if (st.openVideoDecoder(false)) {
+                    if (!performSeek(0.0, serial, firstImg, hasFirst, firstPts)) {
+                        continue;
+                    }
+                }
             }
 
             QMetaObject::invokeMethod(
@@ -1158,48 +1517,80 @@ void PlayerBackend::workerLoop()
             continue;
         }
 
-        // Normal packet read & decode step.
-        if (!st.fmt || localEof) {
-            continue;
-        }
-        const int r = av_read_frame(st.fmt, st.pkt);
-        if (r < 0) {
-            localEof = true;
-            std::deque<DecodedFrame> tailVideo;
-            QByteArray tailAudio;
-            if (st.vDec && avcodec_send_packet(st.vDec, nullptr) >= 0) {
-                while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
-                    const double pts = st.videoPtsSec(st.frame);
-                    QImage img = st.frameToImage(st.frame);
-                    if (!img.isNull()) {
-                        tailVideo.push_back(DecodedFrame{std::move(img), pts});
-                    }
-                    av_frame_unref(st.frame);
-                }
-            }
-            if (st.aDec && avcodec_send_packet(st.aDec, nullptr) >= 0) {
-                while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
-                    tailAudio.append(st.convertAudio(st.frame, activeRate));
-                    av_frame_unref(st.frame);
-                }
-            }
-            std::lock_guard<std::mutex> lock(m_mutex);
-            if (!hasNewCommand()) {
-                for (auto &vf : tailVideo) m_videoQueue.push_back(std::move(vf));
-                if (!tailAudio.isEmpty()) m_audioBuffer.append(tailAudio);
-                m_eof = true;
-                m_audioEof = true;
-            }
+        // Normal decoupled demux & decode step: demux until the needed stream
+        // queue has a packet (or EOF / safety cap), then decode audio & video
+        // independently so interleaved A/V offsets never stall either stream.
+        if (!st.fmt) {
             continue;
         }
 
-        if (st.pkt->stream_index == st.videoIdx && st.vDec) {
-            const int sr = avcodec_send_packet(st.vDec, st.pkt);
-            av_packet_unref(st.pkt);
-            if (sr >= 0 || sr == AVERROR(EAGAIN)) {
+        if (wantAudioNow && st.pendingAudioPkts.empty() && !localEof) {
+            while (st.pendingAudioPkts.empty() && !localEof
+                   && st.pendingVideoPkts.size() < WorkerFfmpegState::kMaxPendingPktsPerStream) {
+                if (!st.readPacketIntoQueues(localEof)) {
+                    break;
+                }
+            }
+        }
+        if (wantVideoNow && st.pendingVideoPkts.empty() && !localEof) {
+            while (st.pendingVideoPkts.empty() && !localEof
+                   && st.pendingAudioPkts.size() < WorkerFfmpegState::kMaxPendingPktsPerStream) {
+                if (!st.readPacketIntoQueues(localEof)) {
+                    break;
+                }
+            }
+        }
+
+        if (wantAudioNow && st.aDec) {
+            if (!st.pendingAudioPkts.empty()) {
+                AVPacket *apkt = st.pendingAudioPkts.front();
+                st.pendingAudioPkts.pop_front();
+                if (avcodec_send_packet(st.aDec, apkt) >= 0) {
+                    while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
+                        QByteArray pcm = st.convertAudio(st.frame, activeRate);
+                        av_frame_unref(st.frame);
+                        if (!pcm.isEmpty()) {
+                            std::lock_guard<std::mutex> lock(m_mutex);
+                            if (!hasNewCommand()) {
+                                m_audioBuffer.append(pcm);
+                            }
+                        }
+                    }
+                }
+                av_packet_free(&apkt);
+            } else if (localEof && !audioFlushed) {
+                audioFlushed = true;
+                QByteArray tailAudio;
+                if (avcodec_send_packet(st.aDec, nullptr) >= 0) {
+                    while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
+                        tailAudio.append(st.convertAudio(st.frame, activeRate));
+                        av_frame_unref(st.frame);
+                    }
+                }
+                std::lock_guard<std::mutex> lock(m_mutex);
+                if (!hasNewCommand()) {
+                    if (!tailAudio.isEmpty()) m_audioBuffer.append(tailAudio);
+                    m_audioEof = true;
+                }
+            }
+        }
+
+        if (wantVideoNow && st.vDec) {
+            auto drainDecodedVideo = [&]() {
                 while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
                     const double pts = st.videoPtsSec(st.frame);
-                    QImage img = st.frameToImage(st.frame);
+                    const double clk = m_playbackClockSec.load(std::memory_order_relaxed);
+                    if (clk >= 0.0 && pts < clk - st.frameDurSec * 1.5 && consecutiveLateSkips < 4) {
+                        // Frame is already behind the master clock; skip color
+                        // conversion/readback so playback catches up immediately.
+                        ++consecutiveLateSkips;
+                        av_frame_unref(st.frame);
+                        continue;
+                    }
+                    consecutiveLateSkips = 0;
+                    QImage img = st.frameToImage(st.frame,
+                                                 m_targetViewW.load(std::memory_order_relaxed),
+                                                 m_targetViewH.load(std::memory_order_relaxed));
                     av_frame_unref(st.frame);
                     if (!img.isNull()) {
                         std::lock_guard<std::mutex> lock(m_mutex);
@@ -1208,23 +1599,41 @@ void PlayerBackend::workerLoop()
                         }
                     }
                 }
-            }
-        } else if (st.pkt->stream_index == st.audioIdx && st.aDec) {
-            if (avcodec_send_packet(st.aDec, st.pkt) >= 0) {
-                while (avcodec_receive_frame(st.aDec, st.frame) == 0) {
-                    QByteArray pcm = st.convertAudio(st.frame, activeRate);
-                    av_frame_unref(st.frame);
-                    if (!pcm.isEmpty()) {
-                        std::lock_guard<std::mutex> lock(m_mutex);
-                        if (!hasNewCommand()) {
-                            m_audioBuffer.append(pcm);
+            };
+
+            if (!st.pendingVideoPkts.empty()) {
+                AVPacket *vpkt = st.pendingVideoPkts.front();
+                st.pendingVideoPkts.pop_front();
+                int sr = avcodec_send_packet(st.vDec, vpkt);
+                if (sr == AVERROR(EAGAIN)) {
+                    drainDecodedVideo();
+                    sr = avcodec_send_packet(st.vDec, vpkt);
+                }
+                av_packet_free(&vpkt);
+                if (sr >= 0) {
+                    drainDecodedVideo();
+                }
+            } else if (localEof && !videoFlushed) {
+                videoFlushed = true;
+                std::deque<DecodedFrame> tailVideo;
+                if (avcodec_send_packet(st.vDec, nullptr) >= 0) {
+                    while (avcodec_receive_frame(st.vDec, st.frame) == 0) {
+                        const double pts = st.videoPtsSec(st.frame);
+                        QImage img = st.frameToImage(st.frame,
+                                                     m_targetViewW.load(std::memory_order_relaxed),
+                                                     m_targetViewH.load(std::memory_order_relaxed));
+                        if (!img.isNull()) {
+                            tailVideo.push_back(DecodedFrame{std::move(img), pts});
                         }
+                        av_frame_unref(st.frame);
                     }
                 }
+                std::lock_guard<std::mutex> lock(m_mutex);
+                if (!hasNewCommand()) {
+                    for (auto &vf : tailVideo) m_videoQueue.push_back(std::move(vf));
+                    m_eof = true;
+                }
             }
-            av_packet_unref(st.pkt);
-        } else {
-            av_packet_unref(st.pkt);
         }
     }
 }

@@ -5,6 +5,7 @@
 #include <QImage>
 #include <QMetaType>
 #include <QObject>
+#include <QSize>
 #include <QString>
 #include <QTimer>
 #include <atomic>
@@ -66,6 +67,7 @@ public:
     void setMuted(bool muted);
     void toggleMute();
     void setTrimRange(bool active, double inSec, double outSec);
+    void setViewportSize(const QSize &physicalSize);
 
     PlaybackState state() const { return m_state; }
     bool isLoaded() const { return m_state != PlaybackState::Closed; }
@@ -167,6 +169,9 @@ private:
     QByteArray m_audioBuffer;
     bool m_eof = false;
     std::atomic<bool> m_audioEof{false};
+    std::atomic<double> m_playbackClockSec{-1.0};
+    std::atomic<int> m_targetViewW{1920};
+    std::atomic<int> m_targetViewH{1080};
 
     std::thread m_worker;
 };
